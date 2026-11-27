@@ -103,6 +103,82 @@ def test_a_contact_has_the_chain_of_its_atom_where_chains_have_long_names(monkey
             {(("CA",), ("C1", "O1")), (("CA", "O"), ("C1",))}
 
 
+def _atoms_of(*residues):
+    """A structure of ``(chain, number, resname, x, names...)`` residues, the atoms of each in a row along x."""
+    from bindview.structure import Atom
+
+    rows = [(chain, number, resname, name, x + 1.4 * k)
+            for chain, number, resname, x, *names in residues for k, name in enumerate(names)]
+    return Structure(atoms=[Atom(i, name, name[0], resname, chain, number, "", x, 0.0, 0.0, resname == "LIG")
+                            for i, (chain, number, resname, name, x) in enumerate(rows)])
+
+
+def test_a_ring_of_two_residues_is_no_contact_of_a_ligand(monkeypatch):
+    """Where a model's atoms clash, OpenBabel finds a ring through the backbone of two residues (the C and O
+    of one, the N and CA of the next), and PLIP keeps it, or not, by the hash seed of the process. Such a ring
+    is no contact in any process; a ring, or a part of one, of one residue is."""
+    from types import SimpleNamespace as found
+
+    from bindview import detect
+
+    st = _atoms_of(("A", 10, "GLY", 0.0, "N", "CA", "C", "O"), ("A", 11, "GLY", 6.0, "N", "CA", "C", "O"),
+                   ("A", 301, "LIG", 20.0, "C1", "O1"))
+    key = st.select_ligand("A:301")
+    _, by_serial, _ = structure_to_pdb(st, key)
+    s = {(a.resnum, a.name): k for k, a in by_serial.items()}
+    group = lambda *atoms: found(atoms_orig_idx=[s[a] for a in atoms])  # noqa: E731
+    across = group((10, "C"), (10, "O"), (11, "N"), (11, "CA"))
+    at = lambda n: {"resnr": n, "restype": "GLY", "reschain": "A"}  # noqa: E731
+    plip = _stand_in_for_plip({
+        "pistacking": [found(proteinring=across, ligandring=group((301, "C1"), (301, "O1")), distance=4.5,
+                             angle=10.0, **at(10)),
+                       found(proteinring=group((10, "N"), (10, "CA")), ligandring=group((301, "C1"), (301, "O1")),
+                             distance=4.6, angle=12.0, **at(10))],
+        "pication_paro": [found(ring=across, charge=group((301, "C1")), protcharged=False, distance=4.3, **at(10))],
+        "pication_laro": [found(ring=group((301, "C1"), (301, "O1")), charge=group((11, "N")), protcharged=True,
+                                distance=4.2, **at(11))]})
+    monkeypatch.setattr(detect, "_load_plip", lambda: plip)
+    records = detect.detect_interactions(st, key)
+    assert {(r.type.value, r.residue_number, r.protein_atoms) for r in records} == {
+        ("pi_stacking", 10, ("N", "CA")), ("pi_cation", 11, ("N",))}
+
+
+def test_a_ring_of_two_residues_is_no_contact_of_an_interface(monkeypatch):
+    """As of a ligand: the 'ring' of DAAM1's His323 C, O and Glu324 N, CA, C, O, 1.6 Å from a lysine's NZ in
+    an AlphaFold model, was a pi-cation contact of His323 with six atoms, C and O twice, in some processes."""
+    from types import SimpleNamespace as found
+
+    from bindview import detect
+    from bindview.detect import _interface_pdb
+
+    st = _atoms_of(("A", 323, "HIS", 0.0, "N", "CA", "C", "O"), ("A", 324, "GLU", 6.0, "N", "CA", "C", "O"),
+                   ("A", 325, "PHE", 12.0, "CG", "CD1", "CD2", "CE1", "CE2", "CZ"),
+                   ("B", 133, "LYS", 30.0, "N", "CA", "C", "O", "CB", "CG", "CD", "CE", "NZ"),
+                   ("B", 134, "GLY", 45.0, "N", "CA", "C", "O"), ("B", 135, "GLY", 52.0, "N", "CA", "C", "O"))
+    _, by_serial, _ = _interface_pdb(st, {"A"})
+    s = {(a.chain, a.resnum, a.name): k for k, a in by_serial.items()}
+    group = lambda *atoms: found(atoms_orig_idx=[s[a] for a in atoms])  # noqa: E731
+    nz = group(("B", 133, "NZ"))
+    across = group(*[("A", 323, n) for n in ("C", "O")], *[("A", 324, n) for n in ("N", "CA", "C", "O")])
+    phe = group(*[("A", 325, n) for n in ("CG", "CD1", "CD2", "CE1", "CE2", "CZ")])
+    site = found(**{kind: [] for kind in _KINDS if kind != "pication_paro"},
+                 pication_paro=[found(ring=across, charge=nz, protcharged=True, distance=1.56),
+                                found(ring=phe, charge=nz, protcharged=True, distance=4.1)])
+
+    class Complex:
+        def load_pdb(self, text, as_string=False):
+            self.ligands = [found(hetid="GLU", chain="A", position=1)]
+            self.interaction_sets = {}
+
+        def characterize_complex(self, ligand):
+            self.interaction_sets[f"{ligand.hetid}:{ligand.chain}:{ligand.position}"] = site
+
+    monkeypatch.setattr(detect, "_load_plip", lambda: (found(PEPTIDES=[], NOFIXFILE=False), Complex))
+    contacts = detect.detect_interface(st, ["A"], ["B"])
+    assert [(c.type.value, c.number_a, c.atoms_a, c.number_b, c.atoms_b) for c in contacts] == [
+        ("pi_cation", 325, ("CG", "CD1", "CD2", "CE1", "CE2", "CZ"), 133, ("NZ",))]
+
+
 def _key(r):
     return (r.type.value, r.residue_number, r.distance)
 

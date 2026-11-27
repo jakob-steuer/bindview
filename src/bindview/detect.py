@@ -29,6 +29,18 @@ T = InteractionType
 _PLIP_HETID = "LIG"
 
 
+def _of_one_residue(atoms: "Any") -> bool:
+    """Are the atoms of a group PLIP reports (a ring, a charge) of one residue?
+
+    Where a model's atoms clash, OpenBabel finds a ring through the backbone of
+    two residues (the C and O of one, the N, CA, C and O of the next), and PLIP
+    keeps it as aromatic or not by the first of a set of their residue names,
+    which is a different one in another process (the hash seed). Such a group
+    is no contact, in every process.
+    """
+    return len({a.residue for a in atoms if a is not None}) <= 1
+
+
 def _atom_name_field(name: str, element: str) -> str:
     """PDB columns 13-16: one-letter elements start in column 14."""
     if len(name) >= 4:
@@ -147,6 +159,9 @@ def detect_interactions(structure: "Structure | str | Path", ligand: "ResidueKey
         atom = by_serial.get(int(serial))
         return atom is not None and atom.residue == key
 
+    def one_residue(group: Any) -> bool:
+        return _of_one_residue(by_serial.get(int(s)) for s in group.atoms_orig_idx)
+
     out: list[Interaction] = []
     for c in site.hydrophobic_contacts:
         out.append(Interaction(**base(T.HYDROPHOBIC, c, c.bsatom_orig_idx), protein_atom=name(c.bsatom_orig_idx),
@@ -172,11 +187,15 @@ def detect_interactions(structure: "Structure | str | Path", ligand: "ResidueKey
     for c in list(site.saltbridge_lneg) + list(site.saltbridge_pneg):
         prot_group = c.positive if c.protispos else c.negative
         lig_group = c.negative if c.protispos else c.positive
+        if not one_residue(prot_group):
+            continue
         out.append(Interaction(**base(T.SALTBRIDGE, c, prot_group.atoms_orig_idx[0]),
                                distance=round(float(c.distance), 2),
                                protein_atoms=names(prot_group.atoms_orig_idx),
                                ligand_atoms=names(lig_group.atoms_orig_idx)))
     for c in site.pistacking:
+        if not one_residue(c.proteinring):
+            continue
         out.append(Interaction(**base(T.PI_STACKING, c, c.proteinring.atoms_orig_idx[0]),
                                distance=round(float(c.distance), 2), angle=round(float(c.angle), 2),
                                protein_atoms=names(c.proteinring.atoms_orig_idx),
@@ -185,6 +204,8 @@ def detect_interactions(structure: "Structure | str | Path", ligand: "ResidueKey
         ring_names, charge_names = names(c.ring.atoms_orig_idx), names(c.charge.atoms_orig_idx)
         prot, lig = (charge_names, ring_names) if c.protcharged else (ring_names, charge_names)
         theirs = c.charge if c.protcharged else c.ring
+        if not one_residue(theirs):
+            continue
         out.append(Interaction(**base(T.PI_CATION, c, theirs.atoms_orig_idx[0]), distance=round(float(c.distance), 2),
                                protein_atoms=prot, ligand_atoms=lig))
     for c in site.metal_complexes:
@@ -282,6 +303,7 @@ def detect_interface(structure: "Structure | str | Path", chains_a: "Sequence[st
     What PLIP does not do here: a cap (``ACE``) is not part of the peptide and
     its contacts are not reported, and a phosphate or sulfate on a residue is
     not seen as a charged group, so its salt bridges come out as hydrogen bonds.
+    A ring or charged group of the atoms of two residues is no contact.
     """
     from .interface import InterfaceContact
 
@@ -308,7 +330,7 @@ def detect_interface(structure: "Structure | str | Path", chains_a: "Sequence[st
 
     def side(serials: Any) -> "tuple[Atom, tuple[str, ...]] | None":
         found = [x for x in (by_serial.get(int(s)) for s in serials) if x is not None]
-        return (found[0], tuple(x.name for x in found)) if found else None
+        return (found[0], tuple(x.name for x in found)) if found and _of_one_residue(found) else None
 
     def add(kind: InteractionType, pep: Any, other: Any, **more: Any) -> None:
         if pep is None or other is None or pep[0].chain not in peptides or other[0].chain not in partners:

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: where a model's atoms clash, PLIP could report a "ring" through the backbone of two residues (the C and O of one, the N, CA, C and O of the next) as a pi contact of the first, with the other's atoms as its own, and did so in some processes and not in others (the order of a set, by Python's hash seed). A ring or charged group of the atoms of two residues is now no contact, in every process; detection on such a model gives the same contacts every time.
+
 ## 0.1.1 - 2026-11-27
 
 - `bindview compare --min-fraction`: how much of the smallest ligand the common substructure covers to be aligned on, as `Comparison(min_fraction=)` takes it (0.6).
