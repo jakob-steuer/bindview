@@ -430,3 +430,97 @@ def group(cx: Complex) -> None:
             cx.residues[i].region = int(np.argmin(near))
     cx.n_regions = g.k
 
+
+@dataclass
+class Whole(Residue):
+    """A partner that is one piece and no chain of residues, a ligand: it is named as a whole."""
+
+    shown: str = ""
+
+    @property
+    def label(self) -> str:
+        return self.shown or self.name
+
+
+def partner_residues(st: Structure, chain: str) -> list:
+    """The residues of a chain that a ligand can be in contact with: its polymer as the library tells one
+    (a backbone of N, CA and C) and, where the chain has none, its nucleotides (a ribose: C1' and C4'),
+    which the library does not count as a polymer."""
+    found = list(st.polymer_residues(chain))
+    if found:
+        return found
+    return [k for k in st.residues() if k.chain == chain
+            and {"C1'", "C4'"} <= {a.name.replace("*", "'") for a in st.residue_atoms(k)}]
+
+
+def load_ligand(diagram, names: "tuple[str, str] | None" = None, title: str = "") -> Complex:
+    """A ligand in its pocket as a complex of two partners: the protein, and the ligand as one piece.
+
+    ``diagram`` is a bindview ``Diagram`` made from a structure: its ligand, and its contacts as the
+    library resolved them to atoms. The plane the book opens on is laid through the ligand alone, which
+    for a flat ligand is the ligand's own plane: cut there, each half of the pocket has one face of the
+    ligand on it.
+    """
+    st, key = diagram.structure, diagram.ligand_key
+    xyz: "list[Any]" = []
+    elements: "list[str]" = []
+    side: "list[int]" = []
+    residue_of: "list[int]" = []
+    residues: "list[Residue]" = []
+    atom_names: "list[str]" = []
+    confidence: "dict[int, float]" = {}
+    index: "dict[tuple[str, int, str], int]" = {}
+    atom_at: "dict[tuple[int, str], int]" = {}
+    for chain in sorted({x.chain for x in st.atoms}):
+        for k in partner_residues(st, chain):
+            atoms = [x for x in st.residue_atoms(k) if x.element.upper() != "H"]
+            if k == key or not atoms:
+                continue
+            first = len(xyz)
+            for x in atoms:
+                atom_at[(len(residues), x.name)] = len(xyz)
+                xyz.append(x.xyz)
+                elements.append(x.element)
+                atom_names.append(x.name)
+                side.append(0)
+                residue_of.append(len(residues))
+            index[(k.chain, k.number, k.icode)] = len(residues)
+            ca = next((first + n for n, x in enumerate(atoms) if x.name == "CA"), -1)
+            residues.append(Residue(0, k.chain, k.number, k.icode, atoms[0].resname, np.arange(first, len(xyz)),
+                                    index=len(residues), ca=ca))
+            if st.plddt_scale is not None:
+                values = [x.b_iso for x in atoms if x.b_iso is not None]
+                if values:
+                    confidence[len(residues) - 1] = float(np.mean(values)) * st.plddt_scale
+    # The ligand, atom for atom in the order the library has it: its contacts name atoms by that order.
+    own = {x.name: x for x in st.residue_atoms(key)}
+    first = len(xyz)
+    for name in diagram.ligand.names:
+        x = own[name]
+        xyz.append(x.xyz)
+        elements.append(x.element)
+        atom_names.append(name)
+        side.append(1)
+        residue_of.append(len(residues))
+    pair: Any = tuple(names) if names else ("the protein", diagram.name or st.residue_name(key))
+    ligand = Whole(1, key.chain, key.number, key.icode, st.residue_name(key), np.arange(first, len(xyz)),
+                   index=len(residues), shown=pair[1])
+    residues.append(ligand)
+    cx = Complex(title, pair, np.array(xyz, dtype=float), elements, np.array(side), np.array(residue_of), residues, [],
+                 atoms=atom_names)
+    typed = []
+    for r in diagram.interactions:
+        ia = index.get((r.residue.chain, r.residue.number, r.residue.icode)) if r.residue is not None else None
+        if ia is None or r.ligand is None:
+            continue                                    # a water, a metal, or a contact that found no atom
+        theirs = tuple(first + i for i in r.ligand.atoms)
+        mine = tuple(atom_at[(ia, n)] for n in r.protein.atoms if (ia, n) in atom_at)
+        if not mine:                                    # the residue as a whole: its atom nearest to the ligand's
+            d = np.linalg.norm(cx.xyz[residues[ia].atoms][:, None, :] - cx.xyz[list(theirs)][None, :, :], axis=2)
+            mine = (int(residues[ia].atoms[int(np.argmin(d.min(axis=1)))]),)
+        typed.append((ia, ligand.index, r.type.value, r.record.distance, mine, theirs))
+    _complete(cx, typed, several=True, plane=cx.side == 1)
+    cx.plddt = confidence
+    group(cx)
+    return cx
+

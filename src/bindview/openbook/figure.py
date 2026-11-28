@@ -1408,3 +1408,23 @@ def draw(cx: book.Complex, colour: str = "area", names: str = "contacts", lines:
     facts = facts_of(cx, names, kinds)
     facts["surfaces"] = surfaces
     return svg + "\n", facts, theme_name
+
+
+def tied(scope: str, names: "dict[str, str]", atoms: bool) -> str:
+    """The style sheet of a figure of the library over a sketch: what is pointed at, or kept, in one steps the rest
+    of the other back, and the page around the two can ask for a residue of both (``data-active`` on the root).
+    ``names`` says which residue of the one (``data-residue``) is which mark of the other (``data-id``); ``atoms``:
+    the sketch has the atoms of a residue to bring up."""
+    rules = []
+    for ident, key in names.items():
+        chain = ident.split(":", 1)[0]
+        mine = f':is(.res,.link):not([data-id="{key}"],[data-a="{key}"])'
+        here = f':is(svg.bindview :is(g.residue,g.interaction):not([data-residue="{ident}"]),{mine})'
+        there = f'{scope}:has(svg.bindview [data-residue="{ident}"]:is(:hover,:focus))'
+        page = scope + asked_by_page(chain, key[1 + len(chain):], ".res:hover,svg.bindview [data-residue]:is(:hover,:focus)")
+        rules.append(f"{there} {mine}{{opacity:.16}}")
+        if atoms:
+            rules.append(f':is({there},{page}) .res[data-id="{key}"] :is(.sticks,.reach){{opacity:1}}')
+        rules.append(f':is({scope}:has(.res[data-id="{key}"]:hover),{page}) {here}{{opacity:.16}}')
+    return "".join(rules)
+
