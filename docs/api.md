@@ -119,6 +119,9 @@ A ligand, its named atoms, and the interactions resolved onto them.
 | `.render(style='detailed', theme='light', *, metrics=None, graph=None, **options)` | Lay out and draw the diagram. |
 | `.render_svg(path=None, style='detailed', theme='light', **options)` | Render and, when `path` is given and there is a figure, write it. |
 | `.arrange(path=None, style='detailed', *, title=None, port=0, browser=True, **options)` | Arrange the figure by hand, in a browser (`bindview.arrange`). |
+| `.book(colour='area', *, cut=None, theme='light', colors='standard', surfaces='webp', interactive=True, title=None)` | The ligand in its pocket opened like a book (`bindview.openbook.ligand`), in four panels: **a** the complex as it stands, from the side, **b** opened, **c** the face that holds the ligand, large, with the ligand as licorice and its contacts from atom to atom, **d** the same frame as a flat map, with a box for every residue that makes a contact. |
+| `.pocket(style='detailed', colour='area', *, residues=False, effort='full', theme='light', colors='standard', surfaces='webp', interactive=True, title=None)` | The diagram, and under it the pocket in three panels (`bindview.openbook.pocket`): **a** the pocket from its most open side, the ligand as licorice, showing through pale where the protein covers it; **b**, **c** the pocket cut along the ligand's own plane and opened like a book, each half seen from the cut. |
+| `.sticks(style='detailed', *, effort='full', plddt_colors=False, labels=True, distances=True, lean='auto', kinds=None, backdrop=False, theme='light', colors='standard', surfaces='webp', interactive=True, title=None)` | The diagram, and under it the ligand and the residues it is in contact with as sticks in three dimensions (`bindview.openbook.view3d`), seen from where the diagram is drawn from: a residue is at about the same place in both. The contacts run from atom to atom, with their lengths. |
 
 ### `RenderResult`
 

@@ -21,7 +21,6 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from ..theme import LIGHT
 from . import model as book
 from . import figure as openbook
 from . import sight
@@ -55,7 +54,8 @@ CARBONS = ((0.93, 0.62, 0.20), (0.16, 0.60, 0.62), (0.58, 0.40, 0.78), (0.38, 0.
 
 
 def colour_of(kind: str) -> str:
-    return LIGHT.tokens()[kind]
+    """The colour of a contact's line, as a token of the palette of the pictures (:func:`figure.paint`)."""
+    return f"@pic:{kind}@"
 
 
 #: A contact pointed at: the colour and the dashes of its line, by its kind.
@@ -121,7 +121,7 @@ def _names(cx: book.Complex, view: np.ndarray, mine, px, box, size: float = 9.5,
 
 def panels(cx: book.Complex, colour: str = "area", residues: bool = False) -> openbook.Sketch:
     """The three panels for a ligand loaded with :func:`book.load_ligand`."""
-    metric = openbook.metric_of(cx, openbook._one_of(colour, COLOURS, "colour"))
+    metric = openbook.metric_of(cx, openbook._one_of(colour, COLOURS, "colour"), openbook.PICTURES.get())
     colours = openbook.atom_colours(cx, metric)
     protein, ligand = cx.side == 0, cx.side == 1
     shut = cx.closed()
@@ -198,25 +198,25 @@ def panels(cx: book.Complex, colour: str = "area", residues: bool = False) -> op
         d = f' stroke-dasharray="{dash}"' if dash else ""
         if kind in LINED:
             key += f'<line x1="{x}" y1="{height - 56}" x2="{x + 22}" y2="{height - 56}" stroke="{colour_of(kind)}" stroke-width="1.5"{d}/>'
-            key += openbook.text(x + 28, height - 53, label, 9.5, openbook.QUIET)
+            key += openbook.text(x + 28, height - 53, label, 9.5, openbook.PAGE_QUIET)
             x += 28 + 5.3 * len(label)
         else:
-            key += openbook.text(x, height - 53, f"{label}: a name, no line", 9.5, openbook.QUIET)
+            key += openbook.text(x, height - 53, f"{label}: a name, no line", 9.5, openbook.PAGE_QUIET)
             x += 5.3 * (len(label) + 16)
     carbon = openbook.as_hex(np.array(openbook.CARBON))
     key += (f'<line x1="0" y1="{height - 24}" x2="22" y2="{height - 24}" stroke="{carbon}" stroke-width="4.5" '
             f'stroke-linecap="round"/>'
             + openbook.text(28, height - 21, f"atoms of {b_name} (carbon; nitrogen blue, oxygen red, sulfur yellow); pale: "
                                              f"behind the protein; hatched: where the protein is cut through", 9.5,
-                            openbook.QUIET)
+                            openbook.PAGE_QUIET)
             + f'<line x1="0" y1="{height - 6}" x2="22" y2="{height - 6}" stroke="{openbook.STICK}" stroke-width="2.2" '
               f'stroke-linecap="round"/>'
             + openbook.text(28, height - 3, ("atoms of a residue that makes a contact, faint; " if residues else "")
                             + "pointing at a name shows its residue's atoms and every contact it makes, from atom "
-                              "to atom", 9.5, openbook.QUIET))
+                              "to atom", 9.5, openbook.PAGE_QUIET))
     bar = (f'<line x1="{width - 10 * scale:.1f}" y1="{height - 70}" x2="{width:.1f}" y2="{height - 70}" '
-           f'stroke="{openbook.INK}" stroke-width="1.2"/>'
-           + openbook.text(width, height - 74, "10 Å", 9.5, openbook.QUIET, "end"))
+           f'stroke="{openbook.PAGE_INK}" stroke-width="1.2"/>'
+           + openbook.text(width, height - 74, "10 Å", 9.5, openbook.PAGE_QUIET, "end"))
     svg = (f'<svg class="book" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width:.0f} {height:.0f}" '
            f'width="{width:.0f}" font-family="{openbook.FONT}">' + "".join(parts) + key + bar + "</svg>")
     across = sight.page(cx, 0)
@@ -235,7 +235,8 @@ def panels(cx: book.Complex, colour: str = "area", residues: bool = False) -> op
 
 
 def figure(diagram: Diagram, style: str = "detailed", colour: str = "area", residues: bool = False,
-           effort: str = "full") -> openbook.Sketch:
+           effort: str = "full", theme: Any = "light", colors: str = "standard", interactive: bool = True
+           ) -> openbook.Sketch:
     """A ligand's diagram as the library draws it, and its pocket in three dimensions under it.
 
     ``diagram`` is a ``bindview.Diagram`` made from a structure. ``style`` is that of the diagram on top
@@ -247,12 +248,13 @@ def figure(diagram: Diagram, style: str = "detailed", colour: str = "area", resi
     the other way round, by a style sheet in the figure, and whichever way it is pointed at, its
     atoms and every contact it makes are then drawn in full. The page around the figure can do the same,
     with ``data-active="712"`` on its root. ``effort`` is the diagram's (``"quick"``: one that is too
-    crowded is given up early).
+    crowded is given up early), and so are ``theme`` and ``colors``. Without ``interactive`` nothing answers
+    the pointer.
     """
     openbook._one_of(style, STYLES, "style")
     cx = book.load_ligand(diagram, ("the protein", diagram.name or "the ligand"))
     under = panels(cx, colour, residues)
-    flat = diagram.render(style=style, interactive=True, effort=effort)
+    flat = diagram.render(style=style, theme=theme, colors=colors, interactive=interactive, effort=effort)
     w2, h2 = openbook.size_of(under.svg)
     parts, top = [], 0.0
     if flat.svg is not None:
@@ -268,8 +270,9 @@ def figure(diagram: Diagram, style: str = "detailed", colour: str = "area", resi
     # the other back. A rule for each residue of the pocket, in the scope of this one figure.
     names = {f"{r.chain}:{r.name}{r.number}{r.icode}": r.key for r in cx.residues if r.side == 0 and len(r.near)}
     scope = "svg.pk-" + hashlib.sha1(json.dumps([cx.names[1], sorted(names)]).encode()).hexdigest()[:8]
+    rules = f"<style>{openbook.tied(scope, names, True)}</style>" if interactive else ""
     svg = (f'<svg class="book pocket {scope[4:]}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w2:.0f} '
-           f'{top + h2:.0f}" width="{w2:.0f}" font-family="{openbook.FONT}"><style>{openbook.tied(scope, names, True)}</style>'
+           f'{top + h2:.0f}" width="{w2:.0f}" font-family="{openbook.FONT}">{rules}'
            + "".join(parts) + "</svg>")
     facts = dict(under.facts, style=style, diagram=flat.status)
     return openbook.Sketch(svg, "a pocket in three dimensions", facts, warnings=list(flat.warnings))

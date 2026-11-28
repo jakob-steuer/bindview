@@ -230,6 +230,9 @@ def named(cx: book.Complex, names: str, kinds) -> "set[int]":
 
 #: How a picture is stored in the figure while one is drawn (:func:`draw`): ``"webp"`` or ``"png"``.
 ENCODING: "ContextVar[str]" = ContextVar("openbook_encoding", default="png")
+#: The palette of what lies on a picture (the light one of the scheme, or a palette of your own), for the figures
+#: of a ligand (:mod:`.ligand`, :mod:`.pocket`, :mod:`.view3d`), which ask for it where they colour something.
+PICTURES: "ContextVar[Palette]" = ContextVar("openbook_pictures", default=LIGHT)
 
 
 def address(rgba: np.ndarray) -> str:
@@ -1340,7 +1343,8 @@ def paint(svg: str, page: Palette, pictures: Palette, dark: "Palette | None" = N
         return f'style="{what}:var({name},{value(token, on_page, False)})"'
 
     out = _PAINT.sub(one, svg)
-    assert "@" not in re.sub(r"<title>.*?</title>|<text[^>]*>.*?</text>", "", out), "a colour token was left over"
+    assert "@" not in re.sub(r"<title>.*?</title>|<text[^>]*>.*?</text>|<style>.*?</style>", "", out), \
+        "a colour token was left over"
     if dark is not None:
         own = ";".join(f"--bk-{k}:{v[0]}" for k, v in sorted(OWN.items()))
         own_dark = ";".join(f"--bk-{k}:{v[1]}" for k, v in sorted(OWN.items()))
@@ -1350,6 +1354,64 @@ def paint(svg: str, page: Palette, pictures: Palette, dark: "Palette | None" = N
         at = out.index(">") + 1
         out = out[:at] + f"<style>{''.join(rules)}</style>" + out[at:]
     return out
+
+
+def settings(theme: "str | Palette", colors: str, surfaces: "str | bool"
+             ) -> "tuple[Palette, Palette, Palette | None, str, bool]":
+    """What a figure of this module draws with: the palette of the page, that of the pictures, the dark palette where
+    the figure follows the reader (``"auto"``), the name of its theme, and whether the page is the dark one."""
+    if surfaces not in SURFACES or isinstance(surfaces, bool) and surfaces:
+        raise ValueError(f"surfaces={surfaces!r} is not one of 'webp', 'png' or False")
+    if surfaces == "webp":
+        from PIL import features
+
+        if not features.check("webp"):
+            raise ValueError("this Pillow writes no WebP: ask for surfaces='png'")
+    auto = isinstance(theme, str) and theme.lower() == "auto"
+    light, dark = scheme(colors)
+    page = light if auto else get_palette(theme, colors)
+    pictures = page if isinstance(theme, Palette) else light
+    theme_name = "auto" if auto else page.name if isinstance(theme, Palette) else str(theme).lower()
+    return page, pictures, dark if auto else None, theme_name, not auto and page is dark
+
+
+def framed(svg: str, words: str) -> str:
+    """The figure as a figure of the package: a class the theme's rules find, a name, and the page under it."""
+    width, height = size_of(svg)
+    at = svg.index(">") + 1
+    return (svg[:at].replace('class="book', 'class="book bindview', 1).replace(">", ' role="img">', 1)
+            + f"<title>{html.escape(words)}</title>"
+            + f'<rect class="background" width="{width:.0f}" height="{height:.0f}" fill="@background@"/>' + svg[at:])
+
+
+def nested(light: Palette, dark: Palette) -> str:
+    """For a figure that holds one of the library (``theme="auto"``): where the page sets ``data-theme`` on the outer
+    figure, the inner one follows it, and not the reader's setting. (The inner figure's own rules look at its own
+    root, which the page does not reach.)"""
+    rules = _css_rules(light, dark)
+    own = {name: rule[rule.index("{") + 1:-1] for name, rule in (("light", rules[0]), ("dark", rules[-1]))}
+    return "".join(f"svg.bindview[data-theme={name}] svg.bindview{{{decl}}}" for name, decl in own.items())
+
+
+def finished(make: "Callable[[], Sketch]", words: str, theme: "str | Palette", colors: str, surfaces: "str | bool",
+             inner: bool = False) -> "tuple[str, Sketch, str]":
+    """A figure of a ligand (:mod:`.ligand`, :mod:`.pocket`, :mod:`.view3d`) as a figure of the package: ``make``
+    draws it with the palette of the pictures and the encoding of ``surfaces``; it is then framed, named ``words``,
+    and painted for ``theme`` and ``colors``. ``inner``: it holds a figure of the library, drawn for the same theme.
+    Returns the SVG, the sketch, and the name of the theme."""
+    page, pictures, dark, theme_name, page_is_dark = settings(theme, colors, surfaces)
+    encoding = ENCODING.set("png" if surfaces is False else str(surfaces))
+    palette = PICTURES.set(pictures)
+    try:
+        sketch = make()
+    finally:
+        ENCODING.reset(encoding)
+        PICTURES.reset(palette)
+    svg = paint(framed(sketch.svg, words), page, pictures, dark, page_is_dark)
+    if inner and dark is not None:
+        at = svg.index(">") + 1
+        svg = svg[:at] + f"<style>{nested(page, dark)}</style>" + svg[at:]
+    return svg + "\n", sketch, theme_name
 
 
 def draw(cx: book.Complex, colour: str = "area", names: str = "contacts", lines: str = "all", regions: bool = True,
@@ -1366,18 +1428,7 @@ def draw(cx: book.Complex, colour: str = "area", names: str = "contacts", lines:
     in the others, with its partners, its atoms and its contacts, by a style sheet in the figure; a page can ask for
     one with ``data-active`` on the figure (its number, or its chain and number).
     """
-    if surfaces not in SURFACES or isinstance(surfaces, bool) and surfaces:
-        raise ValueError(f"surfaces={surfaces!r} is not one of 'webp', 'png' or False")
-    if surfaces == "webp":
-        from PIL import features
-
-        if not features.check("webp"):
-            raise ValueError("this Pillow writes no WebP: ask for surfaces='png'")
-    auto = isinstance(theme, str) and theme.lower() == "auto"
-    light, dark = scheme(colors)
-    page = light if auto else get_palette(theme, colors)
-    pictures = page if isinstance(theme, Palette) else light
-    theme_name = "auto" if auto else page.name if isinstance(theme, Palette) else str(theme).lower()
+    page, pictures, dark, theme_name, page_is_dark = settings(theme, colors, surfaces)
     kinds = _KINDS[_one_of(lines, LINES, "lines")]
     token = ENCODING.set("png" if surfaces is False else str(surfaces))
     try:
@@ -1391,12 +1442,7 @@ def draw(cx: book.Complex, colour: str = "area", names: str = "contacts", lines:
             svg = panels(cx, colour, names, lines, regions, sticks, light=pictures).svg
     finally:
         ENCODING.reset(token)
-    width, height = size_of(svg)
-    words = title if title is not None else f"{cx.names[0]} and {cx.names[1]}, opened like a book"
-    at = svg.index(">") + 1
-    svg = (svg[:at].replace('class="book"', 'class="book bindview"', 1).replace(">", ' role="img">', 1)
-           + f"<title>{html.escape(words)}</title>"
-           + f'<rect class="background" width="{width:.0f}" height="{height:.0f}" fill="@background@"/>' + svg[at:])
+    svg = framed(svg, title if title is not None else f"{cx.names[0]} and {cx.names[1]}, opened like a book")
     svg = numbered(svg, cx.residues)
     if interactive:
         ids = sorted({i for i in named(cx, names, kinds)})
@@ -1404,7 +1450,7 @@ def draw(cx: book.Complex, colour: str = "area", names: str = "contacts", lines:
         keys = {cx.residues[i].key: {cx.residues[j].key for j in js} for i, js in partners.items()}
         mark = "bk-" + hashlib.sha1(json.dumps([list(cx.names), sorted(keys)]).encode()).hexdigest()[:8]
         svg = answering(svg, [cx.residues[i] for i in ids], keys, mark)
-    svg = paint(svg, page, pictures, dark if auto else None, page_is_dark=not auto and page is dark)
+    svg = paint(svg, page, pictures, dark, page_is_dark)
     facts = facts_of(cx, names, kinds)
     facts["surfaces"] = surfaces
     return svg + "\n", facts, theme_name

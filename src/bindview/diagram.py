@@ -1019,6 +1019,101 @@ class Diagram:
             return arrange.page(self, path, title, **options)
         return arrange.serve(self, title, port=port, browser=browser, **options)
 
+    def book(self, colour: str = "area", *, cut: "bool | None" = None, theme: "str | Palette" = "light",
+             colors: str = "standard", surfaces: "str | bool" = "webp", interactive: bool = True,
+             title: "str | None" = None) -> RenderResult:
+        """The ligand in its pocket opened like a book (:mod:`bindview.openbook.ligand`), in four panels: **a** the
+        complex as it stands, from the side, **b** opened, **c** the face that holds the ligand, large, with the
+        ligand as licorice and its contacts from atom to atom, **d** the same frame as a flat map, with a box for
+        every residue that makes a contact.
+
+        ``colour``: what the residues of the pocket are coloured by, ``"area"`` (what the ligand covers of a residue),
+        ``"class"``, or ``"plddt"`` for a model that states it. ``cut``: whether the protein is cut along the
+        ligand's plane, the two halves of the pocket then being the two pages; by default it is cut where the
+        halves show more of what the ligand covers than a look from the ligand's side does. ``surfaces``: ``"webp"``
+        or ``"png"``, how the pictures are stored. ``theme`` and ``colors`` as for :meth:`render`; the pictures are
+        light in every theme. ``interactive``: pointing at a residue in c or d marks it in both (a style sheet in the
+        figure, no script), and so does a page with ``data-active`` on the figure.
+
+        Needs a diagram made from a structure. Returns a :class:`RenderResult` whose ``data["book"]`` says what the
+        figure holds.
+        """
+        from .openbook import ligand
+
+        name = self.name or "the ligand"
+        return self._sketch("book", lambda: ligand.panels(self, colour, cut, interactive),
+                            title if title is not None else f"{name} in its pocket, opened like a book",
+                            theme, colors, surfaces, inner=False)
+
+    def pocket(self, style: str = "detailed", colour: str = "area", *, residues: bool = False,
+               effort: str = "full", theme: "str | Palette" = "light", colors: str = "standard",
+               surfaces: "str | bool" = "webp", interactive: bool = True, title: "str | None" = None) -> RenderResult:
+        """The diagram, and under it the pocket in three panels (:mod:`bindview.openbook.pocket`): **a** the pocket
+        from its most open side, the ligand as licorice, showing through pale where the protein covers it; **b**,
+        **c** the pocket cut along the ligand's own plane and opened like a book, each half seen from the cut.
+
+        ``style``, ``effort``, ``theme`` and ``colors`` are those of the diagram (:meth:`render`); the pictures are
+        light in every theme. ``colour``: what the pocket is coloured by, ``"area"``, ``"class"``, ``"contacts"``,
+        or ``"plddt"`` for a model that states it. ``residues``: the residues that make a contact drawn into the
+        two halves, faintly, as thin sticks. ``surfaces`` as for :meth:`book`. ``interactive``: a residue pointed
+        at in the diagram is marked in the panels and the other way round.
+
+        Needs a diagram made from a structure. Returns a :class:`RenderResult` whose ``data["pocket"]`` says what
+        the figure holds; the warnings are the diagram's.
+        """
+        from .openbook import pocket
+
+        name = self.name or "the ligand"
+        return self._sketch("pocket", lambda: pocket.figure(self, style, colour, residues, effort, theme, colors,
+                                                            interactive),
+                            title if title is not None else f"{name}: its diagram, and its pocket in three dimensions",
+                            theme, colors, surfaces, inner=True)
+
+    def sticks(self, style: str = "detailed", *, effort: str = "full", plddt_colors: bool = False,
+               labels: bool = True, distances: bool = True, lean: Any = "auto", kinds: "Sequence[str] | None" = None,
+               backdrop: bool = False, theme: "str | Palette" = "light", colors: str = "standard",
+               surfaces: "str | bool" = "webp", interactive: bool = True, title: "str | None" = None) -> RenderResult:
+        """The diagram, and under it the ligand and the residues it is in contact with as sticks in three
+        dimensions (:mod:`bindview.openbook.view3d`), seen from where the diagram is drawn from: a residue is at
+        about the same place in both. The contacts run from atom to atom, with their lengths.
+
+        ``style``, ``effort``, ``theme`` and ``colors`` are those of the diagram (:meth:`render`); the view is on
+        white in every theme. ``plddt_colors``: a model's pLDDT in AlphaFold's colours, not by weight. ``labels``
+        names the residues, ``distances`` writes the length of every contact that has a direction. ``lean``:
+        ``"auto"`` leans the ligand's plane by a few degrees where that uncovers what lies in front of the ligand
+        or behind it, ``0`` keeps it flat (the diagram's pose exactly), or two angles in degrees (back, to the
+        left). ``kinds``: only these kinds of contact and the residues that make them. ``backdrop``: the protein
+        behind the middle of the ligand, cut and pale, under the sticks, stored as ``surfaces`` says.
+        ``interactive``: a residue pointed at in the diagram is marked in the view and the other way round.
+
+        Needs a diagram made from a structure. Returns a :class:`RenderResult` whose ``data["sticks"]`` says what
+        the figure holds, with where it is seen from (``camera``) and every contact it draws with its atoms
+        (``contacts``): what a structure viewer needs to show the same thing from the same place.
+        """
+        from .openbook import view3d
+
+        name = self.name or "the ligand"
+        options = {"plddt_colors": plddt_colors, "labels": labels, "distances": distances, "lean": lean,
+                   "kinds": kinds, "backdrop": backdrop}
+        return self._sketch("sticks", lambda: view3d.figure(self, style, effort, theme, colors, interactive, **options),
+                            title if title is not None else f"{name}: its diagram, and its contacts in three dimensions",
+                            theme, colors, surfaces, inner=True)
+
+    def _sketch(self, what: str, make: Any, words: str, theme: "str | Palette", colors: str, surfaces: "str | bool",
+                inner: bool) -> RenderResult:
+        """One of the figures of :mod:`bindview.openbook` for this ligand, as a result of the package."""
+        from .errors import BindviewError
+        from .openbook import figure
+
+        if self.structure is None or self.ligand_key is None:
+            raise BindviewError(f"Diagram.{what}() draws the ligand in its structure: make the diagram from one")
+        try:
+            svg, sketch, theme_name = figure.finished(make, words, theme, colors, surfaces, inner=inner)
+        except ValueError as exc:
+            raise BindviewError(str(exc)) from None
+        return RenderResult(status="ok", svg=svg, figure=what, warnings=list(sketch.warnings), style=what,
+                            theme=theme_name, data={what: sketch.facts})
+
     def _compose(self, style_obj: Any, palette: Palette, m: Metrics, opts: RenderOptions,
                  drawable: Sequence[ResolvedInteraction], given: Graph | None = None, haste: int = 0) -> _Composed:
         if given is not None:

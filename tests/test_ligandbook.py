@@ -1,0 +1,139 @@
+"""The three figures of a ligand in its pocket (:meth:`bindview.Diagram.book`, :meth:`~bindview.Diagram.pocket`,
+:meth:`~bindview.Diagram.sticks`).
+
+What a page needs of them is what it needs of the open book of an interface (``test_openbook.py``): no ``id`` and no
+script, ``data-residue-number`` on the residues, the theme of the page, small pictures. The drawing of each figure of
+imatinib in c-Kit, with every picture named by its size, is stored in ``tests/golden/openbook`` and compared byte for
+byte where the stored figures were made; elsewhere, what it holds is compared. To store them again, after looking:
+
+    pytest tests/test_ligandbook.py --update-golden
+"""
+
+from __future__ import annotations
+
+import re
+from collections import Counter
+from dataclasses import replace
+
+import pytest
+
+import conftest
+from conftest import GOLDEN, on_golden_platform
+from test_openbook import PICTURE, drawing
+
+from bindview import BindviewError, Diagram
+from bindview.theme import DARK, LIGHT
+
+FIGURES = ("book", "pocket", "sticks")
+
+
+@pytest.fixture(scope="module")
+def kit():
+    """Imatinib in c-Kit (1T46): hydrogen bonds, a salt bridge, ring stacking, a ring over a charged group, two
+    water bridges; the protein is cut along the ligand."""
+    return conftest.fresh_diagram("kit_imatinib")
+
+
+def held(svg: str) -> dict:
+    """What a figure holds that does not depend on the last digits of a coordinate."""
+    return {"residues": Counter(re.findall(r'data-residue-number="([^"]+)"', svg)),
+            "links": svg.count('class="link"'), "pictures": len(PICTURE.findall(svg))}
+
+
+@pytest.mark.parametrize("what", FIGURES)
+def test_the_drawing_is_the_stored_one(kit, what, request):
+    stored = GOLDEN / "openbook" / f"kit_imatinib.{what}.light.svg"
+    svg = drawing(getattr(kit, what)(surfaces="png").svg)
+    if request.config.getoption("--update-golden"):
+        stored.parent.mkdir(exist_ok=True)
+        stored.write_text(svg, encoding="utf-8")
+        return
+    expected = stored.read_text(encoding="utf-8")
+    if on_golden_platform():
+        assert svg == expected, f"the {what} of imatinib drifted from the stored one"
+    else:
+        assert held(svg) == held(expected)
+
+
+@pytest.mark.parametrize("what", FIGURES)
+def test_a_page_can_hold_many_of_them(kit, what):
+    svg = getattr(kit, what)(theme="auto").svg
+    assert " id=" not in svg and "<script" not in svg
+    assert not re.search(r'="@[a-z_:]+@"', svg), "a colour was left as a token"
+    assert 'data-residue-number="' in svg
+    assert "prefers-color-scheme:dark" in svg and "[data-theme=dark]" in svg
+    assert re.match(r'<svg class="book bindview[^"]*\b(lb|pk|i3)-[0-9a-f]{8}\b', svg), "the pointer's rules are scoped"
+    assert not re.search(r"<[^>]*style=[^>]*style=", svg)
+
+
+@pytest.mark.parametrize("what", ("pocket", "sticks"))
+def test_the_diagram_inside_follows_the_page_s_data_theme(kit, what):
+    """The diagram over the panels is a figure of its own, whose rules look at its own root: where a page sets
+    ``data-theme`` on the outer figure, the outer figure tells the inner one."""
+    svg = getattr(kit, what)(theme="auto").svg
+    for name, palette in (("light", LIGHT), ("dark", DARK)):
+        rule = re.search(rf"svg\.bindview\[data-theme={name}\] svg\.bindview\{{([^}}]*)\}}", svg)
+        assert rule and f"--lf-background:{palette.background}" in rule.group(1)
+
+
+def test_webp_by_default(kit):
+    webp, png = kit.book(), kit.book(surfaces="png")
+    assert {kind for kind, _ in PICTURE.findall(webp.svg)} == {"webp"}
+    assert len(webp.svg) < 0.7 * len(png.svg)
+    assert "<image" not in kit.sticks().svg
+
+
+@pytest.mark.parametrize("what", FIGURES)
+def test_the_page_follows_the_theme_and_the_pictures_do_not(kit, what):
+    light, dark = getattr(kit, what)(), getattr(kit, what)(theme="dark")
+    assert light.theme == "light" and dark.theme == "dark"
+    assert f'fill="{DARK.text_muted}"' in dark.svg and f'fill="{DARK.text_muted}"' not in light.svg
+    assert f'fill="{DARK.background}"' in dark.svg
+    assert PICTURE.findall(light.svg) == PICTURE.findall(dark.svg)
+
+
+def test_a_palette_of_your_own_colours_the_contacts(kit):
+    mine = replace(LIGHT, name="mine", hbond="#123456")
+    for what in FIGURES:
+        r = getattr(kit, what)(theme=mine)
+        assert r.theme == "mine" and 'stroke="#123456"' in r.svg, what
+
+
+@pytest.mark.parametrize("what", FIGURES)
+def test_without_the_pointer(kit, what):
+    with_, without = getattr(kit, what)(), getattr(kit, what)(interactive=False)
+    assert "data-active" in with_.svg and "data-active" not in without.svg
+    assert len(without.svg) < len(with_.svg)
+
+
+def test_what_they_say_of_themselves(kit):
+    book, pocket, sticks = kit.book(), kit.pocket(), kit.sticks()
+    assert book.data["book"]["cut"] is True and book.data["book"]["kinds"]["hbond"] >= 4
+    assert pocket.data["pocket"]["seen_cut"] > pocket.data["pocket"]["seen_across"]
+    assert set(sticks.data["sticks"]["camera"]) == {"across", "up", "towards_the_reader", "centre"}
+    assert {c["kind"] for c in sticks.data["sticks"]["contacts"]} >= {"hbond", "saltbridge", "pi_stacking"}
+    assert book.figure == "book" and pocket.style == "pocket" and sticks.status == "ok"
+
+
+def test_a_model_s_own_confidence():
+    """On the model with a made-up pLDDT: the book draws the piece of the model that holds the ligand, and the
+    residues can be coloured by their pLDDT; the sticks show it in AlphaFold's colours."""
+    model = conftest.predicted_diagram("kit_imatinib")
+    book = model.book("plddt")
+    assert book.status == "ok" and book.data["book"]["drawn"] <= book.data["book"]["of"]
+    assert model.sticks(plddt_colors=True).data["sticks"]["plddt"] is True
+
+
+def test_what_is_refused(kit):
+    bare = Diagram(kit.ligand, kit.interactions, name=kit.name)
+    for what in FIGURES:
+        with pytest.raises(BindviewError, match="structure"):
+            getattr(bare, what)()
+    with pytest.raises(BindviewError, match="colour"):
+        kit.book("shiny")
+    with pytest.raises(BindviewError, match="style"):
+        kit.pocket("sketchy")
+    with pytest.raises(BindviewError, match="surfaces"):
+        kit.pocket(surfaces="gif")
+    with pytest.raises(BindviewError, match="kinds"):
+        kit.sticks(kinds="hbond")

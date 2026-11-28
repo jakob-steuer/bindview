@@ -16,19 +16,17 @@ a structure viewer needs to show the same thing from the same place.
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import html
 import json
 import math
 import re
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 from ..confidence import BAND_LABELS, band_of, Look, look_of, occupancy_factors, PLAIN
-from ..theme import LIGHT
 from . import model as book
 from . import figure as openbook
 from . import pocket
@@ -112,9 +110,9 @@ SAME_FIT = 1.15          # two faces of a ligand fit its diagram alike when one 
 
 def _headline(x: float, y: float, letter: str, words: str) -> str:
     """The line over a view, with its letter where a figure has several."""
-    mark = (f'<tspan font-weight="700" fill="{openbook.INK}">{letter}</tspan><tspan dx="7">{words}</tspan>'
+    mark = (f'<tspan font-weight="700" fill="{openbook.PAGE_INK}">{letter}</tspan><tspan dx="7">{words}</tspan>'
             if letter else words)
-    return openbook.text(x, y, mark, 11.5, openbook.QUIET)
+    return openbook.text(x, y, mark, 11.5, openbook.PAGE_QUIET)
 
 
 def _lines(words: str, room: float, per: float = 5.0) -> "list[str]":
@@ -137,7 +135,7 @@ def _mix(colour, fog: float) -> np.ndarray:
     return np.asarray(colour, dtype=float) * (1.0 - fog) + fog
 
 
-_OTHER = {k.upper(): _rgb(v) for k, v in LIGHT.elements.items() if k != "*"}
+_OTHER: "dict[int, dict[str, np.ndarray]]" = {}         # the elements of a palette, by the palette
 
 
 def element_colour(symbol: str, carbon) -> np.ndarray:
@@ -148,7 +146,11 @@ def element_colour(symbol: str, carbon) -> np.ndarray:
         return np.asarray(carbon, dtype=float)
     if e in surface.ELEMENT:
         return np.asarray(surface.ELEMENT[e], dtype=float)
-    return _OTHER.get(e, _rgb(LIGHT.elements["*"]))
+    palette = openbook.PICTURES.get()
+    if id(palette) not in _OTHER:
+        _OTHER[id(palette)] = {k.upper(): _rgb(v) for k, v in palette.elements.items()}
+    other = _OTHER[id(palette)]
+    return other.get(e, other["*"])
 
 
 @dataclass
@@ -529,7 +531,8 @@ def _draw(diagram: Diagram, style: str = "detailed", plddt_colors: bool = False,
         values = [of_atom[cx.atoms[a]] for a in atoms if cx.atoms[a] in of_atom]
         return look_of(min(values), by_colour=plddt_colors) if values else PLAIN
 
-    parts = [_headline(0, 14, letter, _heading(cx, pose, bool(others)))]
+    parts = [_headline(0, 14, letter, _heading(cx, pose, bool(others))),
+             f'<rect x="0" y="{head:.1f}" width="{w:.1f}" height="{h:.1f}" fill="#ffffff"/>']
     if backdrop:
         parts.append(_backdrop(cx, at, (x0, x1, y0, y1), scale, head))
 
@@ -703,7 +706,7 @@ def _draw(diagram: Diagram, style: str = "detailed", plddt_colors: bool = False,
     width_, height_ = max(w, 420.0), head + h + 12.0 + key_h
     for row in _lines(footnote, width_):
         height_ += 14.0
-        parts.append(openbook.text(0, height_ - 4.0, html.escape(row), 9.5, openbook.QUIET))
+        parts.append(openbook.text(0, height_ - 4.0, html.escape(row), 9.5, openbook.PAGE_QUIET))
     svg = (f'<svg class="book" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width_:.0f} {height_:.0f}" '
            f'width="{width_:.0f}" font-family="{openbook.FONT}">' + "".join(parts) + "</svg>")
     present = [k for k in kinds if any(c.kind == k for c in cx.contacts)]
@@ -777,7 +780,7 @@ def _backdrop(cx: book.Complex, at: np.ndarray, bounds, scale: float, head: floa
     s = np.clip(edge, 0.0, 1.0)
     img = img.copy()
     img[..., 3] = (img[..., 3] * (s * s * (3.0 - 2.0 * s))).astype(np.uint8)
-    src = "data:image/png;base64," + base64.b64encode(surface.png(img)).decode("ascii")
+    src = openbook.address(img)
     return (f'<image href="{src}" x="0" y="{head:.1f}" width="{(x1 - x0) * scale:.1f}" height="{(y1 - y0) * scale:.1f}" '
             f'opacity="0.42"><title>the protein behind the middle of the ligand, cut on a plane that faces the reader'
             f'</title></image>')
@@ -801,7 +804,7 @@ def _key(cx: book.Complex, width: float, top: float, plddt_colors: bool, stated:
         if x > 0.0 and x + need > room:
             x, y = 0.0, y + 17.0
         out.append(sample.replace("{x}", f"{x:.1f}").replace("{x2}", f"{x + sample_w:.1f}").replace("{y}", f"{y - 3.5:.1f}"))
-        out.append(openbook.text(x + sample_w + 6.0, y, words, 9.5, openbook.QUIET))
+        out.append(openbook.text(x + sample_w + 6.0, y, words, 9.5, openbook.PAGE_QUIET))
         x += need
 
     def row() -> None:
@@ -856,7 +859,7 @@ def _key(cx: book.Complex, width: float, top: float, plddt_colors: bool, stated:
         row()
     if stated and plddt_colors:
         out.append(openbook.text(x, y, "pLDDT, in colour: of a residue (all its atoms), of each atom of the ligand:", 9.5,
-                                 openbook.QUIET))
+                                 openbook.PAGE_QUIET))
         x += 372.0
         for band, colour in openbook.BANDS.items():
             item(f'<rect x="{{x}}" y="{{y}}" width="11" height="11" rx="2" fill="{colour}" transform="translate(0 -5.5)"/>',
@@ -864,7 +867,7 @@ def _key(cx: book.Complex, width: float, top: float, plddt_colors: bool, stated:
         row()
     elif stated:
         grey = openbook.as_hex(np.array(SLATE))
-        out.append(openbook.text(x, y, "pLDDT of the model, in weight:", 9.5, openbook.QUIET))
+        out.append(openbook.text(x, y, "pLDDT of the model, in weight:", 9.5, openbook.PAGE_QUIET))
         x += 160.0
         for words, look in (("70 or more", look_of(95.0)), ("50 to 70", look_of(60.0)), ("below 50", look_of(30.0))):
             w = RESIDUE_W * max(0.6, look.width)
@@ -874,15 +877,16 @@ def _key(cx: book.Complex, width: float, top: float, plddt_colors: bool, stated:
     if shared:
         n = 1 + len(more)
         out.append(openbook.text(x, y, f"a contact is drawn for the first ligand, and weighted by how many of the "
-                                       f"{n} ligands make it with that residue (k/{n})", 9.5, openbook.QUIET))
+                                       f"{n} ligands make it with that residue (k/{n})", 9.5, openbook.PAGE_QUIET))
         y += 17.0
     bar_y = top - 12.0                                          # in the corner of the picture, over the key
-    out.append(f'<line x1="{room - 5 * scale:.1f}" y1="{bar_y}" x2="{room:.1f}" y2="{bar_y}" stroke="{openbook.INK}" '
-               f'stroke-width="1.2"/>' + openbook.text(room, bar_y - 4.0, "5 Å", 9.5, openbook.QUIET, "end"))
+    out.append(f'<line x1="{room - 5 * scale:.1f}" y1="{bar_y}" x2="{room:.1f}" y2="{bar_y}" '
+               f'stroke="{openbook.INK}" stroke-width="1.2"/>'          # (on the view, which is on white)
+               + openbook.text(room, bar_y - 4.0, "5 Å", 9.5, openbook.QUIET, "end"))
     return "".join(out), y - top + 4.0
 
 
-def _over(flat: "str | None", under: str, names: "dict[str, str]", what) -> str:
+def _over(flat: "str | None", under: str, names: "dict[str, str]", what, interactive: bool = True) -> str:
     """The library's figure over the view, the two tied by a style sheet (as in :func:`pocket.figure`):
     what is pointed at, or kept, in one steps the rest of the other back. ``names`` says which residue
     of the one (``data-residue``) is which group of the other (``data-id``)."""
@@ -898,27 +902,30 @@ def _over(flat: "str | None", under: str, names: "dict[str, str]", what) -> str:
         top = h1 + 14.0
     parts.append(openbook.nest(under, (wide - w2) / 2.0, top))
     scope = "svg.i3-" + hashlib.sha1(json.dumps([list(what), sorted(names)]).encode()).hexdigest()[:8]
+    rules = f"<style>{openbook.tied(scope, names, False)}</style>" if interactive else ""
     return (f'<svg class="book interact {scope[4:]}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {wide:.0f} '
-            f'{top + h2:.0f}" width="{wide:.0f}" font-family="{openbook.FONT}"><style>{openbook.tied(scope, names, False)}</style>'
+            f'{top + h2:.0f}" width="{wide:.0f}" font-family="{openbook.FONT}">{rules}'
             + "".join(parts) + "</svg>")
 
 
-def figure(diagram: Diagram, style: str = "detailed", effort: str = "full", **options) -> openbook.Sketch:
+def figure(diagram: Diagram, style: str = "detailed", effort: str = "full", theme: Any = "light",
+           colors: str = "standard", interactive: bool = True, **options: Any) -> openbook.Sketch:
     """The library's diagram of a ligand, and under it the same ligand in three dimensions, in the same pose.
 
-    ``style`` and ``effort`` are those of the diagram. The other options are those of :func:`view`. A residue
-    pointed at in the diagram is marked in the view and the other way round, by a style sheet in the figure, and
-    so is one that the page around the figure asks for (``data-active`` on the root).
+    ``style``, ``effort``, ``theme`` and ``colors`` are those of the diagram. The other options are those of
+    :func:`view`. A residue pointed at in the diagram is marked in the view and the other way round, by a style
+    sheet in the figure, and so is one that the page around the figure asks for (``data-active`` on the root);
+    without ``interactive``, nothing answers the pointer.
     """
     if style not in ("detailed", "schematic"):
         raise ValueError(f"style={style!r} is not one of 'detailed', 'schematic'")
-    flat = diagram.render(style=style, interactive=True, effort=effort)
+    flat = diagram.render(style=style, theme=theme, colors=colors, interactive=interactive, effort=effort)
     got = _draw(diagram, style, flat=flat, **options)
     cx = got.cx
     held = {c.a for c in cx.contacts if c.kind in pocket.KINDS}      # (one that reaches through a water is not near)
     names = {f"{r.chain}:{r.name}{r.number}{r.icode}": r.key for r in cx.residues
              if r.side == 0 and (len(r.near) or r.index in held)}
-    svg = _over(flat.svg, openbook.numbered(got.sketch.svg, cx.residues), names, [cx.names[1]])
+    svg = _over(flat.svg, openbook.numbered(got.sketch.svg, cx.residues), names, [cx.names[1]], interactive)
     return openbook.Sketch(svg, "a diagram and its ligand in three dimensions",
                            dict(got.sketch.facts, style=style, diagram=flat.status), warnings=list(flat.warnings))
 
