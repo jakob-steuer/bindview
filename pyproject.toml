@@ -27,6 +27,8 @@ classifiers = [
 dependencies = [
     "numpy>=2.0",
     "rdkit>=2026.9.1",
+    # The pictures of the open book, as WebP. RDKit's own package requires it already.
+    "Pillow>=10.0",
 ]
 
 [project.optional-dependencies]

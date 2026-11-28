@@ -7,8 +7,12 @@ of the second on it as licorice, **d** the same face as a flat map of residues.
 from __future__ import annotations
 
 import base64
+import hashlib
 import html
+import io
+import json
 import re
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
@@ -16,7 +20,8 @@ import numpy as np
 
 from ..confidence import BAND_LABELS, band_of
 from ..residues import residue_class
-from ..theme import LIGHT
+from ..svg import _css_rules
+from ..theme import LIGHT, Palette, fixed_tokens, get_palette, scheme
 from . import model as book
 from . import route, surface
 
@@ -25,6 +30,11 @@ FONT = "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
 
 
 INK, QUIET, FAINT = "#1f2933", "#52606d", "#9aa5b1"
+#: The colours of the page around the pictures, by the token of the palette that gives them (:func:`paint`): what
+#: follows the reader's theme. A colour on a picture is ``@pic:<token>@``, of the light palette in every theme, since
+#: the pictures are light in every theme. ``bk:`` names a colour of the book's own, which no palette holds.
+PAGE_INK, PAGE_QUIET, PAGE_FAINT, PAGE_SECOND = "@text@", "@text_muted@", "@bk:faint@", "@bk:second@"
+OWN = {"faint": ("#9aa5b1", "#64748b"), "second": ("#9a3412", "#fdba74")}    # light, dark
 
 
 RAMP = ("#dcebf2", "#9fd0e3", "#4a9cc5", "#14608f")      # area a residue loses to its partner, little to much
@@ -33,12 +43,19 @@ RAMP = ("#dcebf2", "#9fd0e3", "#4a9cc5", "#14608f")      # area a residue loses 
 CAP = 120.0          # Å²; a residue that loses more is drawn as one that loses this much
 
 
-STROKES = {"saltbridge": ("#c026d3", "", 1.6), "hbond": ("#1d4ed8", "4 2.5", 1.3),
-           "hydrophobic": ("#3f8f5a", "1.5 2.5", 1.2), "near": ("#9aa5b1", "", 0.6)}
+#: A kind of contact as a line: the token of its colour, its dashes, its width.
+STROKES = {"saltbridge": ("saltbridge", "", 1.6), "hbond": ("hbond", "4 2.5", 1.3),
+           "pi_cation": ("pi_cation", "6 2", 1.3), "pi_stacking": ("pi_stacking", "2 2", 1.3),
+           "halogen": ("halogen", "4 2.5", 1.3), "water_bridge": ("water_bridge", "1 2", 1.3),
+           "metal": ("metal", "", 1.3), "hydrophobic": ("hydrophobic", "1.5 2.5", 1.2), "near": ("bk:faint", "", 0.6)}
+#: The order lines are drawn in, the weakest first, so that a strong one is on top.
+DRAWN_FIRST = {"near": 0, "hydrophobic": 1, "pi_stacking": 2, "pi_cation": 3, "metal": 4, "halogen": 5,
+               "water_bridge": 6, "hbond": 7, "saltbridge": 8}
 
 
 KIND = {"saltbridge": "salt bridge", "hbond": "hydrogen bond", "hydrophobic": "hydrophobic contact",
-        "near": "atoms within 4 Å, no kind given"}
+        "pi_stacking": "π stacking", "pi_cation": "cation–π", "halogen": "halogen bond", "water_bridge": "water bridge",
+        "metal": "metal contact", "near": "atoms within 4 Å, no kind given"}
 
 
 CLASSES = ("hydrophobic", "polar", "positive", "negative", "glycine")
@@ -105,7 +122,8 @@ LINES = ("all", "polar")
 STICKS = ("element",)                                      # the licorice by element; or by anything of the above
 
 
-_KINDS = {"all": ("saltbridge", "hbond", "hydrophobic"), "polar": ("saltbridge", "hbond")}
+_KINDS = {"all": ("saltbridge", "hbond", "pi_cation", "pi_stacking", "halogen", "water_bridge", "metal", "hydrophobic"),
+          "polar": ("saltbridge", "hbond", "halogen", "water_bridge", "metal")}
 
 
 #: What every sketch carries for the pointer, so that no page has to: what is pointed at stands out far
@@ -210,6 +228,24 @@ def named(cx: book.Complex, names: str, kinds) -> "set[int]":
     return {i for c in cx.contacts if names == "touching" or c.kind in kinds for i in (c.a, c.b)}
 
 
+#: How a picture is stored in the figure while one is drawn (:func:`draw`): ``"webp"`` or ``"png"``.
+ENCODING: "ContextVar[str]" = ContextVar("openbook_encoding", default="png")
+
+
+def address(rgba: np.ndarray) -> str:
+    """A picture (height, width, RGBA in bytes) as the data address of an ``<image>``: a PNG, or WebP at quality 80
+    (Pillow, which RDKit brings along), as :data:`ENCODING` says. WebP is about a seventh of the size, and a picture
+    of a surface reads the same in it. (Its slowest method packs 5 % tighter, at a hundred times the time.)"""
+    if ENCODING.get() == "webp":
+        from PIL import Image
+
+        out = io.BytesIO()
+        Image.fromarray(np.ascontiguousarray(rgba, dtype=np.uint8), "RGBA").save(out, format="WEBP", quality=80,
+                                                                                 method=4)
+        return "data:image/webp;base64," + base64.b64encode(out.getvalue()).decode("ascii")
+    return "data:image/png;base64," + base64.b64encode(surface.png(rgba)).decode("ascii")
+
+
 def rgb(colour: str) -> np.ndarray:
     return np.array([int(colour[i:i + 2], 16) for i in (1, 3, 5)]) / 255.0
 
@@ -244,7 +280,7 @@ def colours_of(cx: book.Complex) -> "tuple[str, ...]":
     return COLOURS + tuple(n for n, values in have if values) + tuple(cx.given)
 
 
-def metric_of(cx: book.Complex, colour: str) -> Metric:
+def metric_of(cx: book.Complex, colour: str, light: Palette = LIGHT) -> Metric:
     """The colouring of that name for this complex.
 
     ``"area"``: what the partner covers of a residue. ``"class"``: the kind of residue. ``"region"``:
@@ -253,7 +289,8 @@ def metric_of(cx: book.Complex, colour: str) -> Metric:
     that says so much of itself: ``"plddt"`` (AlphaFold's four bands in their usual colours),
     ``"pae"`` (the mean predicted aligned error to the residues it touches), ``"ipsae"`` (its term of
     ipSAE) and ``"ensemble"`` (in how many of several models it is at the interface). And any name of
-    ``cx.given``: numbers from outside.
+    ``cx.given``: numbers from outside. ``light`` is the palette the kinds of residue are coloured from: the light
+    one of a colour scheme, since the pictures are light in every theme.
     """
     top = top_of(cx)
     if colour == "area":
@@ -261,9 +298,9 @@ def metric_of(cx: book.Complex, colour: str) -> Metric:
                       lambda x, y: ramp_key(x, y, RAMP, "area", "area the partner covers, per residue", "0",
                                             f"{top:.0f} Å²" + (" or more" if top >= CAP else "")))
     if colour == "class":
-        return Metric(colour, lambda r: rgb(LIGHT.residue_class(residue_class(r.name))),
+        return Metric(colour, lambda r: rgb(light.residue_class(residue_class(r.name))),
                       lambda x, y: swatch_key(x, y, "kind of residue",
-                                              [(name, LIGHT.residue_classes[name]) for name in CLASSES]))
+                                              [(name, light.residue_classes[name]) for name in CLASSES]))
     if colour == "region":
         return Metric(colour, lambda r: rgb(PATCHES[r.region % len(PATCHES)]) if r.region >= 0 else None,
                       lambda x, y: swatch_key(x, y, "part of the interface: the same colour lies on the same colour",
@@ -485,8 +522,7 @@ def _picture(xyz: np.ndarray, elements, colours: np.ndarray, bounds, scale: floa
                           np.minimum(np.arange(h)[:, None], np.arange(h)[::-1, None])) / n
         s = np.clip(edge, 0.0, 1.0)
         img[..., 3] = (img[..., 3] * (s * s * (3.0 - 2.0 * s))).astype(np.uint8)
-    data = base64.b64encode(surface.png(img)).decode("ascii")
-    return "data:image/png;base64," + data, img.shape[1], img.shape[0], front
+    return address(img), img.shape[1], img.shape[0], front
 
 
 def picture(view: np.ndarray, cx: book.Complex, colours: np.ndarray, bounds, scale: float, which=None,
@@ -516,26 +552,31 @@ def text(x: float, y: float, words: str, size: float = 10.5, fill: str = INK, an
 
 def heading(x: float, y: float, letter: str, words: str) -> str:
     """The line over a panel, with its letter where the figure has several."""
-    mark = f'<tspan font-weight="700" fill="{INK}">{letter}</tspan><tspan dx="7">{words}</tspan>' if letter else words
-    return text(x, y, mark, 11.5, QUIET)
+    mark = (f'<tspan font-weight="700" fill="{PAGE_INK}">{letter}</tspan><tspan dx="7">{words}</tspan>' if letter
+            else words)
+    return text(x, y, mark, 11.5, PAGE_QUIET)
 
 
 def ramp_key(x: float, y: float, stops, ident: str, says: str, left: str, right: str, w: float = 120.0
              ) -> "tuple[str, float]":
-    """A scale from one colour to another, with what it measures over it and its ends under it."""
-    marks = "".join(f'<stop offset="{i / (len(stops) - 1):.3f}" stop-color="{c}"/>' for i, c in enumerate(stops))
-    return (f'<defs><linearGradient id="ramp-{ident}">{marks}</linearGradient></defs>'
-            f'<rect x="{x}" y="{y}" width="{w}" height="9" rx="2" fill="url(#ramp-{ident})" stroke="{FAINT}" '
-            f'stroke-width="0.5"/>' + text(x, y + 21, left, 9.5, QUIET) + text(x + w, y + 21, right, 9.5, QUIET, "end")
-            + text(x, y - 5, says, 9.5, QUIET)), x + max(w, 12.0 + 4.9 * len(says))
+    """A scale from one colour to another, with what it measures over it and its ends under it. It is drawn in thin
+    slices and not as a gradient, which would need an ``id``: a page with many figures has to have none."""
+    n = 48
+    marks = "".join(f'<rect x="{x + w * k / n:.2f}" y="{y}" width="{w / n + 0.3:.2f}" height="9" '
+                    f'fill="{as_hex(blend(stops, k / (n - 1)))}"/>' for k in range(n))
+    return (f'<g>{marks}<rect x="{x}" y="{y}" width="{w}" height="9" rx="2" fill="none" stroke="{PAGE_FAINT}" '
+            f'stroke-width="0.5"/></g>' + text(x, y + 21, left, 9.5, PAGE_QUIET)
+            + text(x + w, y + 21, right, 9.5, PAGE_QUIET, "end")
+            + text(x, y - 5, says, 9.5, PAGE_QUIET)), x + max(w, 12.0 + 4.9 * len(says))
 
 
 def swatch_key(x: float, y: float, says: str, items) -> "tuple[str, float]":
     """A square of colour for each of a few things, named beside it."""
-    out, start = [text(x, y - 5, says, 9.5, QUIET)], x
+    out, start = [text(x, y - 5, says, 9.5, PAGE_QUIET)], x
     for name, colour in items:
         out.append(f'<rect x="{x}" y="{y}" width="11" height="11" rx="2" fill="{colour}" '
-                   f'stroke="{FAINT}" stroke-width="0.5"/>' + text(x + 15, y + 9.5, html.escape(name), 9.5, QUIET))
+                   f'stroke="{PAGE_FAINT}" stroke-width="0.5"/>'
+                   + text(x + 15, y + 9.5, html.escape(name), 9.5, PAGE_QUIET))
         x += 22 + 5.4 * len(name)
     return "".join(out), max(x, start + 12.0 + 4.9 * len(says))
 
@@ -545,25 +586,31 @@ def shape_key(x: float, y: float, cx: book.Complex) -> "tuple[str, float]":
     a, b = html.escape(cx.names[0]), html.escape(cx.names[1])
     second = x + 34 + 5.3 * len(cx.names[0]) + 16
     return (f'<rect x="{x}" y="{y - 9}" width="24" height="12" rx="1.5" fill="#fff" stroke="{EDGE[0]}" '
-            f'stroke-width="0.9"/>' + text(x + 30, y, a, 9.5, QUIET)
+            f'stroke-width="0.9"/>' + text(x + 30, y, a, 9.5, PAGE_QUIET)
             + f'<ellipse cx="{second + 13}" cy="{y - 3}" rx="13" ry="7" fill="#fff" stroke="{EDGE[1]}" '
-              f'stroke-width="1.3"/>' + text(second + 32, y, b, 9.5, QUIET)), second + 36 + 5.3 * len(cx.names[1])
+              f'stroke-width="1.3"/>' + text(second + 32, y, b, 9.5, PAGE_QUIET)), second + 36 + 5.3 * len(cx.names[1])
 
 
 def ribbon_key(x: float, y: float) -> "tuple[str, float]":
     """What the pale bands under the marks are."""
     says = "next residue in the chain (dotted: one residue between)"
     return (f'<line x1="{x + 3}" y1="{y - 3}" x2="{x + 25}" y2="{y - 3}" stroke="{TRACE[0]}" stroke-width="6" '
-            f'stroke-linecap="round"/>' + text(x + 34, y, says, 9.5, QUIET)), x + 34 + 5.0 * len(says)
+            f'stroke-linecap="round"/>' + text(x + 34, y, says, 9.5, PAGE_QUIET)), x + 34 + 5.0 * len(says)
+
+
+def present(cx: book.Complex, kinds) -> "list[str]":
+    """Those of ``kinds`` that a contact of the complex is of: what a key of lines names."""
+    made = {c.kind for c in cx.contacts}
+    return [k for k in kinds if k in made]
 
 
 def line_key(x: float, y: float, kinds) -> "tuple[str, float]":
     out = []
     for kind in kinds:
-        stroke, dash, width = STROKES[kind]
+        token, dash, width = STROKES[kind]
         d = f' stroke-dasharray="{dash}"' if dash else ""
-        out.append(f'<line x1="{x}" y1="{y - 3}" x2="{x + 22}" y2="{y - 3}" stroke="{stroke}" '
-                   f'stroke-width="{max(width, 1.0)}"{d}/>' + text(x + 28, y, KIND[kind], 9.5, QUIET))
+        out.append(f'<line x1="{x}" y1="{y - 3}" x2="{x + 22}" y2="{y - 3}" stroke="@{token}@" '
+                   f'stroke-width="{max(width, 1.0)}"{d}/>' + text(x + 28, y, KIND[kind], 9.5, PAGE_QUIET))
         x += 34 + 5.3 * len(KIND[kind]) + 14
     return "".join(out), x
 
@@ -657,13 +704,14 @@ def lands(boxes_of, w: float, h: float, top: float, reach: float = 21.0, fine: i
     rgba[..., 3] = 0.75 * alpha
     small = rgba[:(rows // fine) * fine, :(cols // fine) * fine].reshape(rows // fine, fine, cols // fine, fine, 4)
     img = (np.clip(small.mean(axis=(1, 3)), 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)
-    src = "data:image/png;base64," + base64.b64encode(surface.png(img)).decode("ascii")
+    src = address(img)
     return src, img.shape[1], img.shape[0], who[::fine, ::fine]
 
 
 # ---------------------------------------------------------------------------------------- the whole, closed and opened
-def overview(cx: book.Complex, colour: str = "area", regions: bool = False, letters=("", ""), key: bool = True) -> str:
-    metric = metric_of(cx, colour)
+def overview(cx: book.Complex, colour: str = "area", regions: bool = False, letters=("", ""), key: bool = True,
+             light: Palette = LIGHT) -> str:
+    metric = metric_of(cx, colour, light)
     colours = atom_colours(cx, metric)
     shut, opened = cx.closed(), cx.opened()
     pad = 3.0
@@ -702,22 +750,23 @@ def overview(cx: book.Complex, colour: str = "area", regions: bool = False, lett
              f'<image href="{src2}" x="{x2}" y="{y2:.1f}" width="{w2}" height="{h2}"/>']
     # The spine in the closed view, and where it went.
     sx = (0.0 - b1[0]) * k1
-    parts.append(f'<line x1="{sx:.1f}" y1="{y1 - 4:.1f}" x2="{sx:.1f}" y2="{y1 + h1 + 4:.1f}" stroke="{INK}" '
+    parts.append(f'<line x1="{sx:.1f}" y1="{y1 - 4:.1f}" x2="{sx:.1f}" y2="{y1 + h1 + 4:.1f}" stroke="{PAGE_INK}" '
                  f'stroke-width="0.9" stroke-dasharray="5 3"/>')
-    parts.append(f'<path d="M {sx - 20:.1f} {y1 - 9:.1f} q 20 -13 40 0" fill="none" stroke="{INK}" stroke-width="0.9"/>'
-                 f'<path d="M {sx - 20:.1f} {y1 - 9:.1f} l 7.5 -1 l -4.6 -6.2 z" fill="{INK}"/>'
-                 f'<path d="M {sx + 20:.1f} {y1 - 9:.1f} l -7.5 -1 l 4.6 -6.2 z" fill="{INK}"/>')
+    parts.append(f'<path d="M {sx - 20:.1f} {y1 - 9:.1f} q 20 -13 40 0" fill="none" stroke="{PAGE_INK}" '
+                 f'stroke-width="0.9"/>'
+                 f'<path d="M {sx - 20:.1f} {y1 - 9:.1f} l 7.5 -1 l -4.6 -6.2 z" fill="{PAGE_INK}"/>'
+                 f'<path d="M {sx + 20:.1f} {y1 - 9:.1f} l -7.5 -1 l 4.6 -6.2 z" fill="{PAGE_INK}"/>')
     mid = x2 + (0.0 - b2[0]) * k2
-    parts.append(f'<line x1="{mid:.1f}" y1="{y2 + 6:.1f}" x2="{mid:.1f}" y2="{y2 + h2 - 6:.1f}" stroke="{FAINT}" '
+    parts.append(f'<line x1="{mid:.1f}" y1="{y2 + 6:.1f}" x2="{mid:.1f}" y2="{y2 + h2 - 6:.1f}" stroke="{PAGE_FAINT}" '
                  f'stroke-width="0.8" stroke-dasharray="5 3"/>')
     under = [(shut[cx.side == s, 0].mean() - b1[0]) * k1 for s in (0, 1)]
     close = abs(under[1] - under[0]) < 3.3 * (len(cx.names[0]) + len(cx.names[1]))
     for s in (0, 1):
         m = cx.side == s
         parts.append(text(min(max(under[s], 40.0), w1 - 20.0), y1 + h1 + 16 + (13 if close and s else 0),
-                          html.escape(cx.names[s]), 11, EDGE[1] if s else INK, "middle", "600"))
+                          html.escape(cx.names[s]), 11, PAGE_SECOND if s else PAGE_INK, "middle", "600"))
         cx2 = x2 + (opened[m, 0].mean() - b2[0]) * k2
-        parts.append(text(cx2, y2 + h2 + 16, html.escape(cx.names[s]), 11, INK, "middle", "600"))
+        parts.append(text(cx2, y2 + h2 + 16, html.escape(cx.names[s]), 11, PAGE_INK, "middle", "600"))
     # A name on the surface for whoever points at a residue.
     for i in cx.at_interface(0) + cx.at_interface(1):
         r = cx.residues[i]
@@ -741,8 +790,8 @@ def overview(cx: book.Complex, colour: str = "area", regions: bool = False, lett
             x = 190.0
             for n, chain in enumerate(chains):
                 parts.append(f'<rect x="{x}" y="{height - 31}" width="11" height="11" rx="2" '
-                             f'fill="{as_hex(np.array(CHAINS[n % 2]))}" stroke="{FAINT}" stroke-width="0.6"/>'
-                             + text(x + 16, height - 22, f"chain {chain}", 9.5, QUIET))
+                             f'fill="{as_hex(np.array(CHAINS[n % 2]))}" stroke="{PAGE_FAINT}" stroke-width="0.6"/>'
+                             + text(x + 16, height - 22, f"chain {chain}", 9.5, PAGE_QUIET))
                 x += 66
     parts.append("</svg>")
     return "".join(parts)
@@ -913,7 +962,8 @@ def routed(cx: book.Complex, contacts, marks, casing: bool = False, wrap: float 
     for n, c in enumerate(contacts):
         (pa, wa, ha), (pb, wb, hb) = marks[c.a], marks[c.b]
         pa, pb = np.asarray(pa, dtype=float), np.asarray(pb, dtype=float)
-        colour, dash, stroke = STROKES[c.kind]
+        token, dash, stroke = STROKES[c.kind]
+        colour = f"@{token}@"
         look = (f'class="link" data-a="{cx.residues[c.a].key}" data-b="{cx.residues[c.b].key}" fill="none" '
                 f'stroke="{colour}" stroke-width="{max(stroke, 0.8)}"' + (f' stroke-dasharray="{dash}"' if dash else ""))
         said = (f'<title>{cx.residues[c.a].label} – {cx.residues[c.b].label}: {KIND[c.kind]}, {c.distance:.1f} Å'
@@ -954,7 +1004,7 @@ def frame_of(cx: book.Complex, margin: float = 6.0, room: float = 980.0, gap: fl
     return f, at, bounds, min(13.0, (room - gap) / 2.0 / (bounds[1] - bounds[0]))
 
 
-def stick_colours(cx: book.Complex, sticks: str = "element") -> np.ndarray:
+def stick_colours(cx: book.Complex, sticks: str = "element", light: Palette = LIGHT) -> np.ndarray:
     """A colour for every atom where it is drawn as licorice. ``"element"``: nitrogen blue, oxygen red,
     sulfur yellow, and carbon in the colour of its partner. Anything else is a name :func:`metric_of`
     takes: every atom of a residue of the second partner in the colour that gives the residue (grey
@@ -962,7 +1012,7 @@ def stick_colours(cx: book.Complex, sticks: str = "element") -> np.ndarray:
     col = np.array([surface.ELEMENT.get(e.upper(), CARBON if s else CARBON_A) for e, s in zip(cx.elements, cx.side)],
                    dtype=float)
     if sticks != "element":
-        by = metric_of(cx, sticks)
+        by = metric_of(cx, sticks, light)
         for r in cx.residues:
             if r.side == 1:
                 own = by.of(r)
@@ -971,7 +1021,7 @@ def stick_colours(cx: book.Complex, sticks: str = "element") -> np.ndarray:
 
 
 def face(cx: book.Complex, f, at, bounds, scale: float, colour: str, names: str, kinds, regions: bool,
-         letter: str = "", sticks: str = "element") -> str:
+         letter: str = "", sticks: str = "element", light: Palette = LIGHT) -> str:
     """The face of A with the atoms of B on it as licorice: the whole of B where B is small, the residues
     of B at the interface where it is not. Hydrogen bonds and salt bridges run from atom to atom.
     ``sticks`` says what that licorice is coloured by (:func:`stick_colours`).
@@ -988,9 +1038,9 @@ def face(cx: book.Complex, f, at, bounds, scale: float, colour: str, names: str,
     for r in b_residues:
         if whole or len(r.near):
             drawn[r.atoms] = True
-    tints = stick_colours(cx, sticks)
+    tints = stick_colours(cx, sticks, light)
     licorice = surface.sticks(f[drawn], [e for e, k in zip(cx.elements, drawn) if k], CARBON, colours=tints[drawn])
-    src, w, h, front = picture(f, cx, atom_colours(cx, metric_of(cx, colour)), bounds, scale, which=cx.side == 0,
+    src, w, h, front = picture(f, cx, atom_colours(cx, metric_of(cx, colour, light)), bounds, scale, which=cx.side == 0,
                                fade=2.0, regions=regions, licorice=licorice)
 
     def px(p) -> np.ndarray:
@@ -1002,7 +1052,8 @@ def face(cx: book.Complex, f, at, bounds, scale: float, colour: str, names: str,
         if c.kind not in kinds or c.kind not in _KINDS["polar"] or not c.atoms_a or not c.atoms_b:
             continue
         pa, pb = px(f[list(c.atoms_a)].mean(axis=0)), px(f[list(c.atoms_b)].mean(axis=0))
-        stroke, dash, width = STROKES[c.kind]
+        token, dash, width = STROKES[c.kind]
+        stroke = f"@pic:{token}@"
         element = cx.elements[c.atoms_a[0]].upper()
         dot = as_hex(np.array(surface.ELEMENT.get(element, (0.35, 0.38, 0.42))))
         bonds.append(
@@ -1024,7 +1075,7 @@ def face(cx: book.Complex, f, at, bounds, scale: float, colour: str, names: str,
     labels = [cx.residues[i].label + (f" {cx.residues[i].chain}" if several else "") for i in shown]
     half_w = np.array([len(t) * size * 0.29 + 3.0 for t in labels])
     want = np.array([px(f[cx.residues[i].atoms][:, :2].mean(axis=0)) for i in shown]).reshape(-1, 2)
-    look = {k: STROKES[k][:2] for k in kinds}
+    look = {k: (f"@pic:{STROKES[k][0]}@", STROKES[k][1]) for k in kinds}
     page = (2, head + 2, w - 2, head + h - 2)
     sticks_at = licorice_points(cx, drawn, f, px)
     middle = sticks_at[:int(drawn.sum())].mean(axis=0) if drawn.any() else np.array([w / 2.0, head + h / 2.0])
@@ -1082,7 +1133,7 @@ def face(cx: book.Complex, f, at, bounds, scale: float, colour: str, names: str,
 
 def sheet(cx: book.Complex, f, at, bounds, scale: float, colour: str, names: str, kinds, regions: bool,
           letter: str = "", key: bool = True, background=None, title: str = "the same face as a flat map of residues",
-          wrap: float = 0.0) -> str:
+          wrap: float = 0.0, light: Palette = LIGHT) -> str:
     """One sheet with both partners on it: a box for a residue of the first, an ellipse for a residue of
     the second, laid where it sits. Partners are neighbours here, so a contact is a short line. A pale
     band runs from a residue to the next one of its chain, so a loop or a strand is seen as one.
@@ -1091,7 +1142,7 @@ def sheet(cx: book.Complex, f, at, bounds, scale: float, colour: str, names: str
     of the first partner in the frame ``f``. ``wrap`` is the width of a sheet that is slit open and
     closes on itself (see :func:`unrolled`).
     """
-    metric = metric_of(cx, colour)
+    metric = metric_of(cx, colour, light)
     x0, x1, y0, y1 = bounds
     head, foot = 30.0, (84.0 if key else 0.0)
     if background is None:
@@ -1139,7 +1190,7 @@ def sheet(cx: book.Complex, f, at, bounds, scale: float, colour: str, names: str
         badges = numerals(cx, 0, middles, [b for boxes in boxes_of.values() for b in boxes], (0, head, w, head + h),
                           who, radius=8.0)
 
-    order = {"near": 0, "hydrophobic": 1, "hbond": 2, "saltbridge": 3}
+    order = DRAWN_FIRST
     drawn = [c for c in sorted(cx.contacts, key=lambda c: order[c.kind])
              if c.kind in kinds and c.a in where and c.b in where]
     lines = routed(cx, drawn, {i: (pos[n], half_w[n], half_h[n]) for i, n in where.items()}, wrap=wrap, width=w)
@@ -1154,7 +1205,7 @@ def sheet(cx: book.Complex, f, at, bounds, scale: float, colour: str, names: str
     legend = ""
     if key:
         legend, x = metric.key(0, height - 52)
-        legend += line_key(x + 16, height - 43, kinds)[0]
+        legend += line_key(x + 16, height - 43, present(cx, kinds))[0]
         shapes, x = shape_key(0, height - 6, cx)
         legend += shapes + ribbon_key(x + 20, height - 6)[0]
     return (f'<svg class="book" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width:.0f} {height:.0f}" '
@@ -1189,7 +1240,7 @@ def facts_of(cx: book.Complex, names: str, kinds) -> dict:
         "named": [sum(1 for i in at[0] if i in shown), sum(1 for i in at[1] if i in shown)],
         "area": round(sum(cx.residues[i].buried for i in at[0] + at[1])),
         "pairs": len(cx.contacts),
-        "kinds": {k: n[k] for k in ("saltbridge", "hbond", "hydrophobic", "near")},
+        "kinds": {k: n[k] for k in (*_KINDS["all"], "near")},
         "lines": sum(1 for c in cx.contacts if c.kind in kinds),
         "regions": cx.n_regions,
         "between_regions": sum(1 for c in cx.contacts if cx.residues[c.a].region != cx.residues[c.b].region),
@@ -1200,7 +1251,7 @@ def facts_of(cx: book.Complex, names: str, kinds) -> dict:
 
 
 def panels(cx: book.Complex, colour: str = "area", names: str = "contacts", lines: str = "all",
-           regions: bool = True, sticks: str = "element") -> Sketch:
+           regions: bool = True, sticks: str = "element", light: Palette = LIGHT) -> Sketch:
     """Four panels. **a** the complex as it stands, **b** opened like a book, **c** the face of the first
     partner with the atoms of the second on it as licorice, **d** the same face as a flat map of residues.
     Panels c and d are the same frame at the same scale, so a residue is at the same place in both, and
@@ -1216,18 +1267,18 @@ def panels(cx: book.Complex, colour: str = "area", names: str = "contacts", line
     kinds = _KINDS[_one_of(lines, LINES, "lines")]
     _one_of(names, NAMES, "names")
     _one_of(sticks, STICKS + colours_of(cx), "sticks")
-    metric = metric_of(cx, colour)
-    first = overview(cx, colour, regions, letters=("a", "b"), key=False)
+    metric = metric_of(cx, colour, light)
+    first = overview(cx, colour, regions, letters=("a", "b"), key=False, light=light)
     f, at, bounds, scale = frame_of(cx)
-    third = face(cx, f, at, bounds, scale, colour, names, kinds, regions, letter="c", sticks=sticks)
-    fourth = sheet(cx, f, at, bounds, scale, colour, names, kinds, regions, letter="d", key=False)
+    third = face(cx, f, at, bounds, scale, colour, names, kinds, regions, letter="c", sticks=sticks, light=light)
+    fourth = sheet(cx, f, at, bounds, scale, colour, names, kinds, regions, letter="d", key=False, light=light)
     (w1, h1), (w3, h3), (w4, h4) = size_of(first), size_of(third), size_of(fourth)
     gap = 26.0
     width = max(w1, w3 + gap + w4, 760.0)
     y2 = h1 + 10.0
     y3 = y2 + max(h3, h4) + 34.0
     key, x = metric.key(0, y3)
-    more, x = line_key(x + 16, y3 + 9, kinds)
+    more, x = line_key(x + 16, y3 + 9, present(cx, kinds))
     # What the licorice of panel c is: by element, or a residue in the colour of a key (its own, where
     # that is not the key of the surface).
     b_name, row, own_key = html.escape(cx.names[1]), y3 + 40.0, ""
@@ -1240,9 +1291,9 @@ def panels(cx: book.Complex, colour: str = "area", names: str = "contacts", line
     else:
         said = f"atoms of {b_name}: a residue in the colour the key under this line gives it (grey: no value)"
         swatch = as_hex(np.array(NO_VALUE))
-        own_key = metric_of(cx, sticks).key(28.0, row + 24.0)[0]
+        own_key = metric_of(cx, sticks, light).key(28.0, row + 24.0)[0]
     marks = (f'<line x1="0" y1="{row - 3}" x2="22" y2="{row - 3}" stroke="{swatch}" stroke-width="4.5" '
-             f'stroke-linecap="round"/>' + text(28, row, said, 9.5, QUIET) + own_key)
+             f'stroke-linecap="round"/>' + text(28, row, said, 9.5, PAGE_QUIET) + own_key)
     if own_key:
         row += 66.0
         marks += ribbon_key(0, row)[0]
@@ -1250,10 +1301,110 @@ def panels(cx: book.Complex, colour: str = "area", names: str = "contacts", line
         marks += ribbon_key(52 + 4.9 * len(said), row)[0]
     marks += shape_key(0, row + 22, cx)[0]
     bar = (f'<line x1="{w3 + gap + w4 - 10 * scale:.1f}" y1="{y3 - 14}" x2="{w3 + gap + w4:.1f}" y2="{y3 - 14}" '
-           f'stroke="{INK}" stroke-width="1.2"/>' + text(w3 + gap + w4, y3 - 18, "10 Å", 9.5, QUIET, "end"))
+           f'stroke="{PAGE_INK}" stroke-width="1.2"/>' + text(w3 + gap + w4, y3 - 18, "10 Å", 9.5, PAGE_QUIET, "end"))
     height = row + 32.0
     svg = (f'<svg class="book" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width:.0f} {height:.0f}" '
            f'width="{width:.0f}" font-family="{FONT}">' + nest(first, 0, 0) + nest(third, 0, y2)
            + nest(fourth, w3 + gap, y2) + bar + key + more + marks + "</svg>")
     return Sketch(svg, "four panels", facts_of(cx, names, kinds))
 
+
+
+# ---------------------------------------------------------------------------------------- the figure of the package
+SURFACES = ("webp", "png", False)
+_PAINT = re.compile(r'(fill|stroke)="@(pic:)?([a-z_:]+)@"')
+
+
+def paint(svg: str, page: Palette, pictures: Palette, dark: "Palette | None" = None, page_is_dark: bool = False
+          ) -> str:
+    """The figure in colours: every ``@token@`` of the page in the colour ``page`` gives it, or, with ``dark``, as a
+    custom property that follows the reader's theme (``page`` is then the light palette of the two); every
+    ``@pic:token@`` in the colour ``pictures`` gives it, whatever the theme."""
+    def tokens(p: Palette) -> "dict[str, str]":
+        return {**fixed_tokens(), **p.tokens()}
+
+    on_page, on_pictures = tokens(page), tokens(pictures)
+
+    def value(token: str, held: "dict[str, str]", darker: bool) -> str:
+        if token.startswith("bk:"):
+            return OWN[token[3:]][1 if darker else 0]
+        return held[token]
+
+    def one(m: "re.Match[str]") -> str:
+        what, pic, token = m.groups()
+        if pic:
+            return f'{what}="{value(token, on_pictures, False)}"'
+        if dark is None:
+            return f'{what}="{value(token, on_page, page_is_dark)}"'
+        name = f"--bk-{token[3:]}" if token.startswith("bk:") else f"--lf-{token.replace('_', '-')}"
+        return f'style="{what}:var({name},{value(token, on_page, False)})"'
+
+    out = _PAINT.sub(one, svg)
+    assert "@" not in re.sub(r"<title>.*?</title>|<text[^>]*>.*?</text>", "", out), "a colour token was left over"
+    if dark is not None:
+        own = ";".join(f"--bk-{k}:{v[0]}" for k, v in sorted(OWN.items()))
+        own_dark = ";".join(f"--bk-{k}:{v[1]}" for k, v in sorted(OWN.items()))
+        rules = _css_rules(page, dark) + [f"svg.book{{{own}}}",
+                                          f"@media (prefers-color-scheme:dark){{svg.book:not([data-theme=light]){{"
+                                          f"{own_dark}}}}}", f"svg.book[data-theme=dark]{{{own_dark}}}"]
+        at = out.index(">") + 1
+        out = out[:at] + f"<style>{''.join(rules)}</style>" + out[at:]
+    return out
+
+
+def draw(cx: book.Complex, colour: str = "area", names: str = "contacts", lines: str = "all", regions: bool = True,
+         sticks: str = "element", surfaces: "str | bool" = "webp", theme: "str | Palette" = "light",
+         colors: str = "standard", interactive: bool = True, title: "str | None" = None
+         ) -> "tuple[str, dict, str]":
+    """The open book as a figure of the package: the SVG, what it says as data, and its theme.
+
+    ``surfaces``: ``"webp"`` (the default) or ``"png"``, how the pictures of the surfaces are stored, or ``False`` for
+    no picture at all: the flat map of residues (panel d) alone, every line of it drawn. ``theme``: ``"light"``,
+    ``"dark"``, ``"auto"`` (one file that follows the reader's setting), or a palette of your own; the page follows
+    it, and the pictures, which are light in every theme, keep the colours of the light palette. ``colors``: the
+    colour scheme (:data:`bindview.theme.SCHEMES`). ``interactive``: pointing at a residue in one panel brings it up
+    in the others, with its partners, its atoms and its contacts, by a style sheet in the figure; a page can ask for
+    one with ``data-active`` on the figure (its number, or its chain and number).
+    """
+    if surfaces not in SURFACES or isinstance(surfaces, bool) and surfaces:
+        raise ValueError(f"surfaces={surfaces!r} is not one of 'webp', 'png' or False")
+    if surfaces == "webp":
+        from PIL import features
+
+        if not features.check("webp"):
+            raise ValueError("this Pillow writes no WebP: ask for surfaces='png'")
+    auto = isinstance(theme, str) and theme.lower() == "auto"
+    light, dark = scheme(colors)
+    page = light if auto else get_palette(theme, colors)
+    pictures = page if isinstance(theme, Palette) else light
+    theme_name = "auto" if auto else page.name if isinstance(theme, Palette) else str(theme).lower()
+    kinds = _KINDS[_one_of(lines, LINES, "lines")]
+    token = ENCODING.set("png" if surfaces is False else str(surfaces))
+    try:
+        if surfaces is False:
+            f, at, bounds, scale = frame_of(cx)
+            said = (f"the face of {html.escape(cx.names[0])} as a flat map of residues, with those of "
+                    f"{html.escape(cx.names[1])} it touches")
+            svg = Sketch(re.sub(r"<image [^>]*/>", "", sheet(cx, f, at, bounds, scale, colour, names, kinds, regions,
+                                                              title=said, light=pictures)), "flat map").svg
+        else:
+            svg = panels(cx, colour, names, lines, regions, sticks, light=pictures).svg
+    finally:
+        ENCODING.reset(token)
+    width, height = size_of(svg)
+    words = title if title is not None else f"{cx.names[0]} and {cx.names[1]}, opened like a book"
+    at = svg.index(">") + 1
+    svg = (svg[:at].replace('class="book"', 'class="book bindview"', 1).replace(">", ' role="img">', 1)
+           + f"<title>{html.escape(words)}</title>"
+           + f'<rect class="background" width="{width:.0f}" height="{height:.0f}" fill="@background@"/>' + svg[at:])
+    svg = numbered(svg, cx.residues)
+    if interactive:
+        ids = sorted({i for i in named(cx, names, kinds)})
+        partners = partners_of(cx, ids, kinds)
+        keys = {cx.residues[i].key: {cx.residues[j].key for j in js} for i, js in partners.items()}
+        mark = "bk-" + hashlib.sha1(json.dumps([list(cx.names), sorted(keys)]).encode()).hexdigest()[:8]
+        svg = answering(svg, [cx.residues[i] for i in ids], keys, mark)
+    svg = paint(svg, page, pictures, dark if auto else None, page_is_dark=not auto and page is dark)
+    facts = facts_of(cx, names, kinds)
+    facts["surfaces"] = surfaces
+    return svg + "\n", facts, theme_name

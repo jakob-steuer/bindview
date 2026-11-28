@@ -38,14 +38,18 @@ def test_only_the_detector_module_names_plip():
     assert offenders == {"detect.py": ["plip"]}
 
 
-def test_third_party_imports_are_rdkit_and_numpy_only():
+def test_third_party_imports_are_rdkit_and_numpy_and_pillow_for_the_open_book():
+    """Pillow (MIT-CMU), which RDKit's own package requires, writes the pictures of the open book, and is imported
+    nowhere else."""
     stdlib = set(sys.stdlib_module_names)
-    third = set()
+    third: dict[str, set[str]] = {}
     for p in SRC.rglob("*.py"):
         if p.name == "detect.py":
             continue
-        third |= {m for m in _imports(p) if m not in stdlib and m != "bindview"}
-    assert third == {"numpy", "rdkit"}
+        for m in _imports(p) - stdlib - {"bindview"}:
+            third.setdefault(m, set()).add(str(p.relative_to(SRC)))
+    assert set(third) == {"numpy", "rdkit", "PIL"}
+    assert third["PIL"] == {"openbook/figure.py"}
 
 
 def test_no_script_or_sketch_imports_plip():

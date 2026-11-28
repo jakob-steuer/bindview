@@ -6,7 +6,8 @@ run in order from the root of the repository, on the files in `testdata/`, and w
 
 ## The first figure
 
-bindview needs Python 3.12 or newer (it is tested on 3.12, on macOS and Linux), RDKit and NumPy; `pip install .` in
+bindview needs Python 3.12 or newer (it is tested on 3.12, on macOS and Linux), RDKit and NumPy (and Pillow, which RDKit's
+package brings along); `pip install .` in
 the repository installs it and the command `bindview`. A figure needs a structure, the ligand in it, its SMILES and a
 table of contacts:
 
@@ -554,7 +555,8 @@ with a figure you will want to draw again.
 ## Environment and licence
 
 bindview reads no environment variable and fetches nothing from the network; `arrange()` serves its page on 127.0.0.1
-alone. Its core imports RDKit and NumPy (both BSD) and nothing else, under the MIT licence. PLIP (GPL-2.0) is imported
+alone. Its core imports RDKit and NumPy (both BSD), and the open book Pillow (MIT-CMU), which RDKit's own package
+requires, for its pictures; nothing else, under the MIT licence. PLIP (GPL-2.0) is imported
 by `bindview.detect` alone, and only when a detection is asked for (`interactions=None`, `--detect`, a report without a
 table). Install the `plip` extra and pass the combination on, and PLIP's terms apply to what you pass on; a caller
 that brings its own tables runs no GPL code.

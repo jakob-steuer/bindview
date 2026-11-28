@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `Interface.book()`: the interface of two participants opened like a book, in four panels (the complex as it stands; opened, both faces to the reader; the face of the first with the atoms of the second on it; the same face as a flat map of residues), from the interface's own contacts, of every kind. Light, dark or `"auto"`, in any colour scheme (`colors=`); pointing at a residue in one panel brings it up in the others, by a style sheet in the figure. The pictures of the surfaces are WebP (about a quarter of the size of PNG), or PNG (`surfaces="png"`), or left out (`surfaces=False`: the flat map alone). Until now a sketch in `prototype/ppi_openbook`. Pillow, which RDKit's package requires, is now named as a dependency: it writes the WebP.
 - Fixed: where a model's atoms clash, PLIP could report a "ring" through the backbone of two residues (the C and O of one, the N, CA, C and O of the next) as a pi contact of the first, with the other's atoms as its own, and did so in some processes and not in others (the order of a set, by Python's hash seed). A ring or charged group of the atoms of two residues is now no contact, in every process; detection on such a model gives the same contacts every time.
 
 ## 0.1.1 - 2026-11-27

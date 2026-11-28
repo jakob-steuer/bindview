@@ -58,7 +58,7 @@ class Residue:
 class Contact:
     a: int                                   # index of the residue on side A
     b: int
-    kind: str                                # "saltbridge", "hbond", "hydrophobic" or "near"
+    kind: str                                # a kind of contact (as a table names it), or "near"
     distance: float
     atoms_a: "tuple[int, ...]" = ()          # the atoms that make it, as indices into the atom arrays
     atoms_b: "tuple[int, ...]" = ()
@@ -158,10 +158,12 @@ def accessible(which: np.ndarray, xyz: np.ndarray, rad: np.ndarray, among: np.nd
 
 
 def load(path: "str | Path | Structure", chains_a, chains_b, names, title: str = "",
-         pae: "str | Path | Pae | None" = None) -> Complex:
+         pae: "str | Path | Pae | None" = None, contacts: "list | None" = None) -> Complex:
     """A complex of two partners, each a list of chains. ``pae`` is the model's matrix of predicted
     aligned errors (AlphaFold 3's ``confidences.json``, the AlphaFold database's ``predicted_aligned_error``
-    file, Boltz's ``pae_*.npz``), for a model that has one."""
+    file, Boltz's ``pae_*.npz``), for a model that has one. ``contacts`` are those of the interface, as
+    :class:`~bindview.interface.InterfaceContact` records in either orientation (an :class:`~bindview.Interface`'s);
+    without them, the plain table of heavy-atom distances (:func:`~bindview.distance_table.interface_contacts`)."""
     st = path if isinstance(path, Structure) else read_structure(path)
     xyz: "list[Any]" = []
     elements: "list[str]" = []
@@ -197,7 +199,9 @@ def load(path: "str | Path | Structure", chains_a, chains_b, names, title: str =
     cx = Complex(title, tuple(names), np.array(xyz, dtype=float), elements, np.array(side), np.array(residue_of),
                  residues, [], atoms=atom_names)
     typed = []
-    for c in interface_contacts(st, list(chains_a), list(chains_b)):
+    if contacts is None:
+        contacts = interface_contacts(st, list(chains_a), list(chains_b))
+    for c in (c if c.chain_a in chains_a else c.flipped() for c in contacts):
         ia = index.get((0, c.chain_a, int(c.number_a), c.icode_a))
         ib = index.get((1, c.chain_b, int(c.number_b), c.icode_b))
         if ia is not None and ib is not None:
@@ -231,6 +235,15 @@ def _complete(cx: Complex, typed, several: bool = False, plane: "np.ndarray | No
     near = np.zeros(len(cx.xyz), dtype=bool)
     near[a[d.min(axis=1) <= NEAR]] = True
     near[b[d.min(axis=0) <= NEAR]] = True
+    # A contact of the table is at the interface, however long it is (PLIP's reach to 6 Å and more): the atoms that
+    # make it, or, where it names none, the atom of each residue that is nearest the other.
+    for ia, ib, _, _, mine, theirs in typed:
+        for r, own, other in ((residues[ia], mine, residues[ib]), (residues[ib], theirs, residues[ia])):
+            if own:
+                near[list(own)] = True
+            else:
+                gap = np.linalg.norm(cx.xyz[r.atoms][:, None, :] - cx.xyz[other.atoms][None, :, :], axis=2)
+                near[r.atoms[int(gap.min(axis=1).argmin())]] = True
     for r in residues:
         r.near = r.atoms[near[r.atoms]]
     closest: "dict[tuple[int, int], float]" = {}
@@ -252,7 +265,8 @@ def _complete(cx: Complex, typed, several: bool = False, plane: "np.ndarray | No
             residues[ib].partners += 1
     else:
         # What kind of contact: the plain distance table, strongest kind per pair.
-        rank = {"saltbridge": 0, "hbond": 1, "hydrophobic": 2, "near": 3}
+        rank = {"saltbridge": 0, "hbond": 1, "pi_cation": 2, "pi_stacking": 3, "halogen": 4, "water_bridge": 5,
+                "metal": 6, "hydrophobic": 7, "near": 8}
         kinds: "dict[tuple[int, int], tuple[str, float]]" = {q: ("near", dist) for q, dist in closest.items()}
         atoms: "dict[tuple[int, int], tuple[tuple[int, ...], tuple[int, ...]]]" = {
             q: ((pair[0],), (pair[1],)) for q, pair in by.items()}

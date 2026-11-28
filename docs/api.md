@@ -368,6 +368,7 @@ The contacts between two (or three) polymer participants as one figure.
 | `.title` | What the figure is called unless it is given a title. |
 | `.render(style='detailed', **options)` | Render the figure. When the site that was chosen cannot be drawn legibly and nobody asked for it by name, the figure narrows to a smaller one, twice at most, and says so. |
 | `.render_svg(path=None, style='detailed', **options)` | Draw the interface and write it to `path`, where one is given. |
+| `.book(colour='area', *, theme='light', colors='standard', surfaces='webp', names='contacts', lines='all', regions=True, sticks='element', interactive=True, title=None)` | The interface opened like a book (`bindview.openbook`), in four panels: **a** the complex as it stands, **b** opened, both faces to the reader, **c** the face of the first participant with the atoms of the second on it, **d** the same face as a flat map of residues, at the scale of c. |
 
 ### `Participant`
 

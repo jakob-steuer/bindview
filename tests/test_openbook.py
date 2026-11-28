@@ -1,0 +1,166 @@
+"""The open book of an interface (:meth:`bindview.Interface.book`): four panels, three of them pictures of surfaces.
+
+What a page needs of the figure: no ``id`` and no script, ``data-residue-number`` on the residues of the first
+participant, the theme of the page, and pictures that are small. The drawing of one figure, with each picture named
+by its size, is stored in ``tests/golden/openbook`` and compared byte for byte where the stored figures were made;
+elsewhere, what it holds is compared: its residues and its lines by kind. To store it again, after looking at it:
+
+    pytest tests/test_openbook.py --update-golden
+"""
+
+from __future__ import annotations
+
+import base64
+import io
+import re
+from collections import Counter
+
+import numpy as np
+import pytest
+
+import conftest
+from conftest import GOLDEN, on_golden_platform
+
+from bindview import BindviewError, InterfaceContact
+from bindview.distance_table import interface_contacts
+from bindview.interface import Interface
+from bindview.openbook.figure import KIND
+from bindview.theme import DARK, LIGHT
+
+STORED = GOLDEN / "openbook" / "fab_lysozyme.light.svg"
+PICTURE = re.compile(r'href="data:image/(png|webp);base64,([^"]+)"')
+
+
+@pytest.fixture(scope="module")
+def fab():
+    """The antibody on lysozyme, with the contacts of the plain distance table: one object for the module, so that
+    its book is made once."""
+    return conftest.chains_interface("fab_lysozyme", ["H", "L"], "C")
+
+
+def pictures(svg: str) -> list:
+    from PIL import Image
+
+    return [Image.open(io.BytesIO(base64.b64decode(data))).convert("RGBA") for _, data in PICTURE.findall(svg)]
+
+
+def drawing(svg: str) -> str:
+    """The figure with every picture named by its kind and size in place of its bytes."""
+    from PIL import Image
+
+    def one(m: "re.Match[str]") -> str:
+        im = Image.open(io.BytesIO(base64.b64decode(m.group(2))))
+        return f'href="{m.group(1)} {im.width}x{im.height}"'
+
+    return PICTURE.sub(one, svg)
+
+
+def held(svg: str) -> dict:
+    """What a figure holds that does not depend on the last digits of a coordinate."""
+    lines = Counter(kind for title in re.findall(r"<title>[^<]*: ([^,<]+), [\d.]+ Å</title>", svg)
+                    for kind in [title] if kind in KIND.values())
+    return {"residues": Counter(re.findall(r'data-residue-number="([^"]+)"', svg)), "lines": lines,
+            "pictures": len(PICTURE.findall(svg))}
+
+
+def test_the_drawing_is_the_stored_one(fab, request):
+    svg = drawing(fab.book(surfaces="png").svg)
+    if request.config.getoption("--update-golden"):
+        STORED.parent.mkdir(exist_ok=True)
+        STORED.write_text(svg, encoding="utf-8")
+        return
+    expected = STORED.read_text(encoding="utf-8")
+    if on_golden_platform():
+        assert svg == expected, "the open book drifted from the stored one"
+    else:
+        assert held(svg) == held(expected)
+
+
+def test_webp_is_a_quarter_of_the_size_and_reads_as_the_png(fab):
+    png, webp = fab.book(surfaces="png"), fab.book()
+    assert webp.data["book"]["surfaces"] == "webp"
+    assert len(webp.svg) < len(png.svg) / 3
+    a, b = pictures(png.svg), pictures(webp.svg)
+    assert [im.size for im in a] == [im.size for im in b]
+    for x, y in zip(a, b):
+        # Of 255, on white. Measured on this figure: a mean of 0.8 to 2.6 and a 95th percentile of 3 to 9 per picture,
+        # where the eye sees no difference (a sheet of crops at twice the size, 2026-11-28).
+        off = np.abs(seen(x) - seen(y))
+        assert off.mean() < 4.0 and np.percentile(off, 95) < 16.0
+        assert np.abs(np.asarray(x, float) - np.asarray(y, float))[..., 3].max() <= 1.0   # what is surface: the same
+
+
+def seen(im) -> np.ndarray:
+    """A picture as it is seen on white (the colour of a pixel that is not there is no colour)."""
+    rgba = np.asarray(im, dtype=float)
+    alpha = rgba[..., 3:] / 255.0
+    return rgba[..., :3] * alpha + 255.0 * (1.0 - alpha)
+
+
+def test_a_page_can_hold_many_of_them(fab):
+    svg = fab.book(theme="auto").svg
+    assert " id=" not in svg and "<script" not in svg
+    assert not re.search(r'="@[a-z_:]+@"', svg), "a colour was left as a token"
+    assert 'data-residue-number="' in svg
+    assert "prefers-color-scheme:dark" in svg and "[data-theme=dark]" in svg
+    assert re.search(r'<svg class="book bk-[0-9a-f]{8} bindview"', svg), "the pointer's rules are of this figure only"
+    assert not re.search(r"<[^>]*style=[^>]*style=", svg)
+
+
+def test_the_page_follows_the_theme_and_the_pictures_do_not(fab):
+    light, dark = fab.book(), fab.book(theme="dark")
+    assert light.theme == "light" and dark.theme == "dark"
+    assert f'fill="{DARK.text_muted}"' in dark.svg and f'fill="{DARK.text_muted}"' not in light.svg
+    assert f'fill="{DARK.background}"' in dark.svg and f'fill="{LIGHT.background}"' in light.svg
+    assert PICTURE.findall(light.svg) == PICTURE.findall(dark.svg)
+
+
+def test_without_surfaces_the_flat_map_alone(fab):
+    flat = fab.book(surfaces=False)
+    assert "<image" not in flat.svg and 'class="link"' in flat.svg
+    assert flat.data["book"]["surfaces"] is False
+    assert len(flat.svg) < len(fab.book().svg) / 3
+
+
+def test_the_contacts_are_the_interface_s_of_every_kind_and_length():
+    """A table of PLIP's has kinds the distance table has not, and contacts longer than the 4.5 Å the book takes
+    for the interface: both are drawn, and their residues have a place."""
+    st = conftest.structure_of("fab_lysozyme")
+    contacts = interface_contacts(st, ["H", "L"], ["C"])
+    touched = {(c.chain_a, c.number_a) for c in contacts} | {(c.chain_b, c.number_b) for c in contacts}
+    heavy = [(a, key) for chains in (["H", "L"], ["C"]) for chain in chains for key in st.polymer_residues(chain)
+             for a in st.residue_atoms(key) if a.element.upper() != "H"]
+    mine = [(a, k) for a, k in heavy if k.chain in ("H", "L") and (k.chain, k.number) not in touched]
+    theirs = [(a, k) for a, k in heavy if k.chain == "C" and (k.chain, k.number) not in touched]
+    xyz_a, xyz_b = np.array([a.xyz for a, _ in mine]), np.array([a.xyz for a, _ in theirs])
+    gap = np.linalg.norm(xyz_a[:, None, :] - xyz_b[None, :, :], axis=2)
+    i, j = np.argwhere((gap > 5.0) & (gap < 5.8))[0]
+    (atom_a, key_a), (atom_b, key_b) = mine[i], theirs[j]
+    far = InterfaceContact("saltbridge", key_a.chain, key_a.number, atom_a.resname, (atom_a.name,),
+                           key_b.chain, key_b.number, atom_b.resname, (atom_b.name,), distance=float(gap[i, j]))
+    first = next(c for c in contacts if c.type.value == "hbond")
+    pi = InterfaceContact("pi_cation", first.chain_a, first.number_a, first.resname_a, first.atoms_a,
+                          first.chain_b, first.number_b, first.resname_b, first.atoms_b, distance=first.distance)
+    given = [c for c in contacts if c is not first] + [pi, far]
+    book = Interface(st, ["H+L", "C"], given).book()
+    assert f'data-residue-number="{key_a.number}"' in book.svg
+    assert KIND["pi_cation"] in book.svg and KIND["saltbridge"] in book.svg
+    assert book.data["book"]["kinds"]["pi_cation"] == 1
+
+
+def test_a_model_s_own_confidence_colours_it():
+    itf = conftest.pae_case("afdb_tectb", fresh=True)
+    for colour in ("plddt", "pae"):
+        assert itf.book(colour).status == "ok"
+
+
+def test_what_is_refused():
+    st = conftest.structure_of("fab_lysozyme")
+    three = Interface(st, ["H", "L", "C"], interface_contacts(st, ["H"], ["L"]) + interface_contacts(st, ["L"], ["C"]))
+    with pytest.raises(BindviewError, match="two participants"):
+        three.book()
+    two = conftest.chains_interface("fab_lysozyme", ["H", "L"], "C")
+    with pytest.raises(BindviewError, match="surfaces"):
+        two.book(surfaces="jpeg")
+    with pytest.raises(BindviewError, match="lines"):
+        two.book(lines="some")

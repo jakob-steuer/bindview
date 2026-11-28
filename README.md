@@ -26,7 +26,7 @@
 
 ```bash
 git clone https://github.com/jakob-steuer/bindview && cd bindview
-pip install .                     # RDKit and NumPy, nothing else
+pip install .                     # RDKit and NumPy (and Pillow, which RDKit brings along)
 ```
 
 Python 3.12 or newer, tested on 3.12 on macOS and Linux. Detecting contacts with [PLIP](https://github.com/pharmai/plip)
@@ -235,7 +235,7 @@ Also in the manual: [arranging by hand](docs/manual.md#arranging-by-hand) (`dia.
 
 ## Licence and citation
 
-MIT ([LICENSE](LICENSE)). The core imports RDKit and NumPy (both BSD) and nothing else; one module imports PLIP, when
-asked to. The test data are open: each folder says where it is from, and [NOTICE](NOTICE) names the work of others
+MIT ([LICENSE](LICENSE)). The core imports RDKit and NumPy (both BSD), and the open book Pillow (MIT-CMU), which RDKit's
+package requires; nothing else. One module imports PLIP, when asked to. The test data are open: each folder says where it is from, and [NOTICE](NOTICE) names the work of others
 in the repository. Cite bindview by its DOI, [10.5281/zenodo.24568132](https://doi.org/10.5281/zenodo.24568132) (every
 version; Zenodo has one for each release too), or with [CITATION.cff](CITATION.cff). Changes: [CHANGELOG.md](CHANGELOG.md).
