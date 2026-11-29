@@ -135,5 +135,7 @@ def test_what_is_refused(kit):
         kit.pocket("sketchy")
     with pytest.raises(BindviewError, match="surfaces"):
         kit.pocket(surfaces="gif")
+    with pytest.raises(BindviewError, match="surfaces"):
+        kit.book(surfaces=False)
     with pytest.raises(BindviewError, match="kinds"):
         kit.sticks(kinds="hbond")

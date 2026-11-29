@@ -1107,6 +1107,9 @@ class Diagram:
 
         if self.structure is None or self.ligand_key is None:
             raise BindviewError(f"Diagram.{what}() draws the ligand in its structure: make the diagram from one")
+        if surfaces is False:
+            raise BindviewError(f"Diagram.{what}() has pictures: surfaces is 'webp' or 'png' (Interface.book() alone is "
+                                f"drawn without them)")
         try:
             svg, sketch, theme_name = figure.finished(make, words, theme, colors, surfaces, inner=inner)
         except ValueError as exc:
