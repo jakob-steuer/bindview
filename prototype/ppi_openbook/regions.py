@@ -26,7 +26,7 @@ sys.path.insert(0, str(HERE))
 
 import book  # noqa: E402
 import openbook  # noqa: E402
-import surface  # noqa: E402
+from bindview.openbook import surface  # noqa: E402
 
 __all__ = ["figure"]
 
