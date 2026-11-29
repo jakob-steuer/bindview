@@ -127,8 +127,6 @@ case("ca2_celecoxib", ions=True).render()                    # 1OQ5
 
 ### The pocket in 3D
 
-A sketch: [`prototype/ppi_openbook`](prototype/ppi_openbook), not part of the package.
-
 <table><tr>
 <td width="50%" align="center" valign="top"><a href="docs/images/readme/opened.svg"><img src="docs/images/readme/opened.svg" alt="c-Kit cut open along imatinib"></a><br><b>Opened like a book</b><br><sub>the ligand, both halves of the pocket, and a flat map</sub></td>
 <td width="50%" align="center" valign="top"><a href="docs/images/readme/enclosed.svg"><img src="docs/images/readme/enclosed.svg" alt="the pocket of R1881, cut through"></a><br><b>An enclosed ligand</b><br><sub>cut along its own plane</sub></td>
@@ -136,11 +134,8 @@ A sketch: [`prototype/ppi_openbook`](prototype/ppi_openbook), not part of the pa
 
 <!-- draws: opened enclosed -->
 ```python
-sys.path.insert(0, "prototype/ppi_openbook")
-import ligandbook, pocket
-
-ligandbook.panels(kit)
-pocket.figure(case("ar_r1881"))
+kit.book()                         # Interface.book() opens two proteins the same way
+case("ar_r1881").pocket()          # Diagram.sticks(): the contacts as sticks, under the diagram
 ```
 
 ### Several ligands
@@ -154,6 +149,7 @@ pocket.figure(case("ar_r1881"))
 ```python
 Comparison([case("ar_r1881"), case("ar_bicalutamide")]).render(view="difference")
 
+sys.path.insert(0, "prototype/ppi_openbook")      # a sketch, not part of the package
 import interact3d
 interact3d.several([case(s) for s in ("gr_dexamethasone", "gr_mometasone", "gr_budesonide")])
 ```
@@ -196,7 +192,7 @@ BasePairs(model, ["A", "B"], read_rnapolis_pairs(found), stacks=read_rnapolis_st
 
 ### Peptides and proteins
 
-Sketches. The package itself draws a peptide as a chain of its residues, and two chains with `Interface`.
+Two chains opened like a book are `Interface.book()`; how its regions are found is a sketch.
 
 <table><tr>
 <td width="50%" align="center" valign="top"><a href="docs/images/readme/groove.svg"><img src="docs/images/readme/groove.svg" alt="a peptide in the groove of HLA-A2, opened"></a><br><b>A peptide in its groove</b><br><sub>HLA-A2 with a nonamer (3MRE), opened like a book</sub></td>
@@ -205,9 +201,10 @@ Sketches. The package itself draws a peptide as a chain of its residues, and two
 
 <!-- draws: groove regions -->
 ```python
-import book, openbook, regions
+mhc = read_structure("testdata/mhc_peptide/model.cif.gz")
+Interface(mhc, ["HLA-A2=A", "peptide GLCTLVAML=P"], interface_contacts(mhc, ["A"], ["P"])).book()
 
-openbook.panels(book.load("testdata/mhc_peptide/model.cif.gz", ["A"], ["P"], names=("HLA-A2", "peptide GLCTLVAML")))
+import book, regions                               # the sketch, in prototype/ppi_openbook
 regions.figure(book.load("testdata/fab_lysozyme/model.cif.gz", ["H", "L"], ["C"], names=("HyHEL-10 Fab", "lysozyme")))
 ```
 

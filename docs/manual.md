@@ -390,6 +390,61 @@ On the command line: `--absent 788-829 --absent-label "a shorter construct"`. `r
 The figure with the mask lies on its page where the one without it does; only a drawing narrower than its key
 (which wraps at 300 units) can be widened by the line the mask adds to the key.
 
+## Opened like a book, and in three dimensions
+
+Four figures show where the contacts lie in the structure itself, with pictures of the surfaces in the SVG. Each one
+draws the contacts that the diagram or the interface already has, so the panels and the diagram say the same. Each is a
+method and returns a `RenderResult`. They need a diagram made from a structure, or an interface of two participants.
+
+```python
+opened = dia.book()                     # as it stands; opened; the face that holds the ligand; a flat map
+dia.pocket(residues=True)               # the diagram, and under it the pocket from its open side and cut open
+sticks = dia.sticks(kinds=["hbond", "saltbridge"])        # the diagram, and its contacts as sticks
+print(sticks.data["sticks"]["camera"])  # where the view is seen from, for a structure viewer to show the same
+
+fab = read_structure("testdata/fab_lysozyme/model.cif.gz")                   # an antibody on lysozyme, PDB 3D9A
+Interface(fab, ["H+L", "C"], interface_contacts(fab, ["H", "L"], ["C"])).book(colour="region")
+```
+
+| `dia.book()` | `pocket()`, on R1881 in the androgen receptor |
+|---|---|
+| <img src="images/readme/opened.svg" alt="c-Kit opened like a book along imatinib"> | <img src="images/readme/enclosed.svg" alt="the pocket of R1881, cut through"> |
+
+`sticks()` shows the ligand from where the diagram is drawn from, so a residue is at about the same place in both. By
+default (`lean="auto"`) the ligand's plane is tilted, by up to 35°, where that brings a residue in front of the ligand
+or behind it into view; `lean=0` keeps the diagram's pose exactly. `labels=` and `distances=` turn the names and the
+lengths on or off. `backdrop=True` adds the protein behind the ligand, cut through and pale.
+
+| | `colour=` (default `"area"`: how much of a residue the partner or the ligand covers) |
+|---|---|
+| `Interface.book()` | `"area"`, `"class"`, `"region"`, `"contacts"`; on a model that has them, `"plddt"`, `"pae"`, `"ipsae"` |
+| `Diagram.book()` | `"area"`, `"class"`; `"plddt"` on a model that states it |
+| `Diagram.pocket()` | `"area"`, `"class"`, `"contacts"`; `"plddt"` on a model that states it |
+
+**Themes.** `theme=` and `colors=` work as for `render()`, a `Palette` of your own included. The page follows them:
+headings, keys, names, and the diagram over the panels. The pictures and the sticks keep the light palette in every
+theme, so on a dark page they are light cards. With `theme="auto"`, the diagram inside also follows a `data-theme`
+attribute on the outer figure.
+
+**Pictures.** `surfaces="webp"` (the default) or `"png"`. With WebP an open book is a quarter to half the size (the
+antibody's goes from 877 KB to 216 KB). `Interface.book(surfaces=False)` draws only the flat map, 52 KB. `sticks()`
+is drawn as vectors, and has a picture only with `backdrop=True`.
+
+**On a page.** The figures have no `id` and no script, and every residue carries `data-residue-number`. The
+pointer's rules are scoped by a class unique to each figure, so many figures can share one page. They respond to the
+pointer by default: pointing at a residue in one panel brings it up in the others, and so does `data-active` on the
+figure. `interactive=False` leaves those rules out.
+
+`result.data` reports what each figure holds, under `"book"`, `"pocket"` or `"sticks"`:
+
+* the kinds of contact drawn;
+* whether the protein was cut;
+* how much of what the ligand covers each view shows;
+* for `sticks()`, the camera and the atoms of every contact.
+
+A figure with pictures takes a few seconds and 150 to 250 KB; `sticks()` takes a tenth of a second
+([reference](reference.md#opened-like-a-book-and-in-three-dimensions)).
+
 ## Styles and options
 
 A style is a set of settings, and each can be set by hand in either style. `bindview.options()` prints every keyword of

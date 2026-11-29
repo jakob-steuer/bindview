@@ -121,6 +121,8 @@ TAKES = {
     "consensus": keywords(Ensemble.consensus), "diagram": keywords(Ensemble.diagram), "arrange": keywords(Diagram.arrange) | RENDER,
     "Comparison": keywords(Comparison.__init__), "Interface": keywords(Interface.__init__),
     "move": keywords(Graph.move), "rotate": keywords(Graph.rotate), "flip": keywords(Graph.flip),
+    "book": keywords(Diagram.book) | keywords(Interface.book), "pocket": keywords(Diagram.pocket),
+    "sticks": keywords(Diagram.sticks),
 }
 
 

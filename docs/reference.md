@@ -632,6 +632,82 @@ mates were not built. A site with no modelled water is not proven empty. Sites h
 doubt: in the half that sets no headline, a water lies on 22 of 47 sites with two partners and on 28 of 39 with four
 or more. Ion sites are not predicted.
 
+## Opened like a book, and in three dimensions
+
+**Size and time**, on two test systems. Interface: the antibody on lysozyme (`fab_lysozyme`). Ligand: imatinib in
+c-Kit (`kit_imatinib`).
+
+| figure | WebP (default) | PNG | `theme="auto"` | CPU |
+|---|---|---|---|---|
+| `Interface.book()` | 216 KB | 877 KB | 222 KB | 2.4 s |
+| `Interface.book(surfaces=False)` | 52 KB | | | 1.2 s |
+| `Diagram.book()` | 167 KB | 316 KB | 173 KB | 3.7 s |
+| `Diagram.pocket()` | 217 KB | 469 KB | 239 KB | 2.8 s |
+| `Diagram.sticks()` | 173 KB, no pictures | | 195 KB | 0.1 s |
+
+* **How the CPU time was measured:** the lowest of several runs on one core of an Apple-silicon laptop, for a diagram
+  or interface drawn for the first time. On a busy machine the same figure took up to five times as long.
+
+**What each view shows of the ligand's contact area**, per test system:
+
+* *open side*: the share of the area the ligand covers on the protein that is seen from its most open side
+  (`pocket()`, panel a);
+* *across*: the same seen across the uncut protein;
+* *cut*: the same seen on the two halves of the cut.
+
+| ligand | open side | across | cut | fit of `sticks()` to the diagram |
+|---|---|---|---|---|
+| imatinib in c-Kit (1T46) | 8 % | 0 % | 41 % | 1.8 Å |
+| R1881 in the androgen receptor (2AO6) | none: enclosed | 0 % | 31 % | 0.4 Å |
+| methotrexate in DHFR (1U72) | 15 % | 0 % | 45 % | 3.1 Å |
+| osimertinib in EGFR (6JXT) | 39 % | 5 % | 50 % | 3.9 Å |
+
+* **The plane of an interface's book:**
+  * An atom is at the interface within 4.5 Å of the partner, and two residues touch within 4.0 Å.
+  * A plane is laid through the atoms at the interface; the longer axis of the interface on that plane is the spine.
+  * Each participant is turned a quarter turn about the spine, the two in opposite directions, so both faces look at
+    the reader.
+  * Two residues that touch then lie at the same height, mirrored left to right.
+* **Regions:**
+  * The touching pairs are grouped by where they lie on the plane: k-means on the middles of the pairs, with one
+    region for about 6 residues of each participant.
+  * A residue belongs to the region that holds most of its pairs.
+  * Regions are numbered down the spine, I at the top, and alike in every panel.
+* **Area** (`colour="area"`) is the share of a residue's accessible surface that the partner covers. It is computed
+  by Shrake–Rupley on heavy atoms (probe 1.4 Å, 96 points an atom).
+* **A ligand's book is cut or not**, decided by what can be seen, with no threshold. The protein is cut along the
+  ligand's own plane where the two halves show more than a look across the uncut protein (*cut* against *across*
+  above). `cut=` overrides the rule.
+* **`pocket()`, panel a**, looks from the mean outward direction of what stays free of the ligand's surface. A ligand
+  with less than 3 % of its surface free has no open side, and panel a looks along the normal of the cut.
+* **`sticks()`:**
+  * The ligand's plane faces the reader, and the ligand is turned so its atoms lie nearest to where the diagram has
+    them; *fit* above is the root-mean-square distance between the two.
+  * `lean="auto"` tries leans of 0°, ±20° and ±35°, back and to the side. It picks the one that hides the least, each
+    degree costing 0.06 of what it uncovers, and leans only where less than 0.7 of what was hidden stays hidden.
+  * Farther sticks are up to 22 % thinner and are mixed by up to 34 % towards white.
+* **Colour:**
+  * The page follows `theme` and `colors`: headings, keys, names, the spine, the diagram over the panels, and the
+    ground.
+  * Whatever lies on a picture, and the view of `sticks()`, is drawn in the light palette of the scheme in every
+    theme (a `Palette` handed in colours both).
+  * The contacts are in the palette's colours throughout.
+* **Pictures** are stored as WebP at quality 80 (Pillow, method 4), or as PNG written by bindview. Their bytes follow
+  the release of libwebp, or of zlib, so the stored figures of the tests (`tests/golden/openbook`) name each picture
+  by its size and compare the rest. Under six hash seeds, `Diagram.book()` gave the same figure.
+* **On a page:**
+  * No `id` and no script.
+  * `data-residue-number` on every residue.
+  * The pointer's rules are scoped by a class of the figure's own, made from what it shows.
+  * The diagram inside `pocket()` and `sticks()` is a figure of the library, drawn for the same theme. With
+    `theme="auto"` it follows a `data-theme` that the page sets on the outer figure.
+* **Not in the package:**
+  * The figures of several ligands in one pocket (`prototype/ppi_openbook`: `pocket.several`,
+    `interact3d.several`).
+  * The unrolled wall around a peptide, and the harder cases of `harder.py` and `regions.py`.
+  * A view that turns. The views are drawn once, from one side; `data["sticks"]["camera"]` tells a structure viewer
+    where to look from.
+
 ## Colour and the page
 
 **Colour schemes.** `colors="standard"` or `"contrast"`; the theme (`"light"`, `"dark"`, `"auto"`) picks the
@@ -711,8 +787,8 @@ through another residue. With the plain distance table in place of PLIP's, all f
 * **The figure shows what the model contains.** A co-fold of one chain has no partner subunits and no cofactors;
   neither pLDDT nor ipTM shows that, and the buried fraction shows it only where the ligand is left open.
 * **Predicted waters** are validated on crystal structures only; ion sites are not predicted.
-* **Not built:** 3D rendering, pharmacophores, a viewer. The sketches under `prototype/` are not part of the
-  package and are not tested as it is.
+* **Not built:** pharmacophores, a viewer; the views in three dimensions are drawn once, from one side, and do not
+  turn. The sketches under `prototype/` are not part of the package and are not tested as it is.
 
 ## Determinism
 
