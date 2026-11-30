@@ -685,6 +685,17 @@ c-Kit (`kit_imatinib`).
   * Regions are numbered down the spine, I at the top, and alike in every panel.
 * **Area** (`colour="area"`) is the share of a residue's accessible surface that the partner covers. It is computed
   by Shrake–Rupley on heavy atoms (probe 1.4 Å, 96 points an atom).
+* **Kinds of your own** (`Interface.book(colour={residue: kind})`):
+  * A residue is named as `residues=` names one: `"B:743"`, `"B:Arg743"`, `"Arg743"` or `743`. A name that is two or
+    more residues of the two participants is refused, with the chain to add; a name that is none is said in
+    `result.warnings`; a kind of `None` leaves a residue as it is.
+  * A colour lies on the residues at the interface in the pictures, and on the marks of the flat map; the rest of a
+    participant is drawn as in every book.
+  * `categories=` gives each kind its colour (`#rrggbb` or `#rgb`) and the order of the key. Without it the kinds take
+    the six colours of the regions in the order they first come, and more than six are refused.
+  * The colouring is an argument of the one figure and is not kept: the interface, its surfaces and its regions are
+    made once per `Interface`, and each figure is drawn from them in the time of a figure of a named colour (the table
+    above).
 * **A ligand's book is cut or not**, decided by what can be seen, with no threshold. The protein is cut along the
   ligand's own plane where the two halves show more than a look across the uncut protein (*cut* against *across*
   above). `cut=` overrides the rule.

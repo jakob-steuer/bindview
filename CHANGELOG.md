@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `Interface.book(colour={residue: kind}, categories={kind: colour}, colour_label=...)`: the open book coloured by kinds of your own, such as what an isoform keeps of an interface and what it loses, each kind in a colour of its own and named in a key of squares. A residue is named as `residues=` names one, and a number that both participants have is refused rather than guessed. The colouring belongs to the one figure, so one `Interface` draws a book for each of many isoforms; `data["book"]["categories"]` counts the residues at the interface of each kind.
 - Fixed: an interface whose spine falls into many pieces (the residues of one side, seldom all joined) could take minutes or hours to be built, or never finish. RDKit's substructure search, which lays the SMILES of those residues on their atoms, took the pieces as one graph and went back through every way of placing small pieces inside larger ones. The pieces are now placed one by one, which gives RDKit's matches in RDKit's order, so no figure changes. Of 402 complexes from the AlphaFold database that had run for more than seven minutes, every one is now drawn (a median of 38 s, most of it PLIP's detection); building the interface takes at most 0.3 s of that.
 
 ## 0.2.0 - 2026-11-29

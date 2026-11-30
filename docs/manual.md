@@ -421,6 +421,19 @@ lengths on or off. `backdrop=True` adds the protein behind the ligand, cut throu
 | `Diagram.book()` | `"area"`, `"class"`; `"plddt"` on a model that states it |
 | `Diagram.pocket()` | `"area"`, `"class"`, `"contacts"`; `"plddt"` on a model that states it |
 
+**Kinds of your own.** `Interface.book()` also takes a colour residue by residue: a kind for each residue, a colour for
+each kind. What an isoform keeps of an interface and what it loses, for instance:
+
+```python
+kinds = {"B:23": "lost", "B:24": "lost", "B:27": "kept", "B:38": "kept"}    # chain and number, as residues= names them
+itf.book(colour=kinds, categories={"kept": "#8fb9d9", "lost": "#d64545"}, colour_label="in isoform 2")
+```
+
+The key names every kind of `categories=`, in its order, whether a residue is of it or not. A number that both
+participants have is refused: name the residue with its chain. The colouring belongs to the one figure, so one
+`Interface` draws a book for each of many isoforms; `surfaces=False` draws the flat map alone. `result.data["book"]
+["categories"]` counts the residues at the interface of each kind, per participant.
+
 **Themes.** `theme=` and `colors=` work as for `render()`, a `Palette` of your own included. The page follows them:
 headings, keys, names, and the diagram over the panels. The pictures and the sticks keep the light palette in every
 theme, so on a dark page they are light cards. With `theme="auto"`, the diagram inside also follows a `data-theme`

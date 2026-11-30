@@ -1328,16 +1328,23 @@ class Interface:
             result.path = Path(path)
         return result
 
-    def book(self, colour: str = "area", *, theme: Any = "light", colors: str = "standard",
+    def book(self, colour: Any = "area", *, theme: Any = "light", colors: str = "standard",
              surfaces: "str | bool" = "webp", names: str = "contacts", lines: str = "all", regions: bool = True,
-             sticks: str = "element", interactive: bool = True, title: "str | None" = None) -> Any:
+             sticks: str = "element", interactive: bool = True, title: "str | None" = None,
+             categories: "Mapping[str, str] | None" = None, colour_label: "str | None" = None) -> Any:
         """The interface opened like a book (:mod:`bindview.openbook`), in four panels: **a** the complex as it
         stands, **b** opened, both faces to the reader, **c** the face of the first participant with the atoms of
         the second on it, **d** the same face as a flat map of residues, at the scale of c.
 
         ``colour``: what a residue is coloured by: ``"area"`` (what the partner covers of it), ``"class"``,
         ``"region"``, ``"contacts"``, and where the model says so much of itself ``"plddt"``, ``"pae"`` and
-        ``"ipsae"``. ``surfaces``: ``"webp"`` or ``"png"``, how the pictures of the surfaces are stored, or ``False``
+        ``"ipsae"``. Or kinds of your own, residue by residue: ``colour={"A:743": "lost", "A:745": "kept", ...}``, with
+        ``categories={"kept": "#8fb9d9", "lost": "#d64545"}``, each kind and its colour in the order of the key (which
+        names them all, whether a residue is of one or not; without it, six colours of the package's), and
+        ``colour_label``, what the key says over them. A residue is named as ``residues=`` names one, and a name that
+        is a residue of both participants (a number they both have) is refused: it is named with its chain. Such a
+        colouring is an argument of the one figure and is not kept: one Interface draws one for each of many
+        isoforms. ``surfaces``: ``"webp"`` or ``"png"``, how the pictures of the surfaces are stored, or ``False``
         for none: panel d alone. ``theme`` and ``colors`` as for :meth:`render`; the pictures are light in every
         theme. ``names``: which residues are named, ``"contacts"`` (those at the end of a line), ``"touching"`` or
         ``"all"``. ``lines``: ``"all"`` contacts, or the ``"polar"`` ones. ``regions``: the parts of the interface,
@@ -1347,7 +1354,8 @@ class Interface:
 
         The contacts are those of the interface (PLIP's, or the table it was given); the pictures are of every
         heavy atom of the two participants. Returns a :class:`~bindview.RenderResult` whose ``data["book"]`` says
-        what the figure holds.
+        what the figure holds (and, of a colouring of your own, how many residues at the interface each kind has,
+        per participant: ``data["book"]["categories"]``).
         """
         from .diagram import RenderResult
         from .openbook import figure, model
@@ -1359,10 +1367,24 @@ class Interface:
             self._book = model.load(self.structure, list(first.chains), list(second.chains), (first.name, second.name),
                                     self.title, pae=self.pae if isinstance(self.pae, Pae) else None,
                                     contacts=list(self.contacts))
+        warnings: "list[str]" = []
         try:
-            svg, facts, theme_name = figure.draw(self._book, colour, names=names, lines=lines, regions=regions,
+            if isinstance(colour, str):
+                if categories is not None or colour_label is not None:
+                    raise ValueError("categories= and colour_label= are for kinds given residue by residue, "
+                                     "colour={residue: kind}")
+                paint: Any = colour
+            elif hasattr(colour, "items"):
+                paint, unknown = figure.categories(self._book, colour, categories, colour_label)
+                if unknown:
+                    warnings.append(f"colour names {', '.join(unknown[:5])}{', ...' if len(unknown) > 5 else ''}, "
+                                    f"which neither participant has")
+            else:
+                raise ValueError(f"colour is a name or {{residue: kind}}, not {colour!r}")
+            svg, facts, theme_name = figure.draw(self._book, paint, names=names, lines=lines, regions=regions,
                                                  sticks=sticks, surfaces=surfaces, theme=theme, colors=colors,
                                                  interactive=interactive, title=title)
         except ValueError as exc:
             raise BindviewError(str(exc)) from None
-        return RenderResult(status="ok", svg=svg, figure="book", style="book", theme=theme_name, data={"book": facts})
+        return RenderResult(status="ok", svg=svg, figure="book", style="book", theme=theme_name, data={"book": facts},
+                            warnings=warnings)

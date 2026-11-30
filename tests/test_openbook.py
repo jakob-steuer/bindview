@@ -164,3 +164,46 @@ def test_what_is_refused():
         two.book(surfaces="jpeg")
     with pytest.raises(BindviewError, match="lines"):
         two.book(lines="some")
+
+
+def test_kinds_of_one_s_own_colour_it_and_are_not_kept(fab):
+    """A colouring residue by residue, such as the residues an isoform keeps and loses: each kind in its colour,
+    named in the key and on the mark, and counted in the data. It is an argument of the one figure and is not kept,
+    so that one Interface draws it for many isoforms, and the figures it draws otherwise stay what they were."""
+    st = conftest.structure_of("fab_lysozyme")
+    ours = sorted({(c.chain_a, c.number_a) for c in interface_contacts(st, ["H", "L"], ["C"])})
+    one = {f"{chain}:{n}": ("lost" if k % 3 == 0 else "kept") for k, (chain, n) in enumerate(ours)}
+    other = {f"{chain}:{n}": ("lost" if k % 2 == 0 else "kept") for k, (chain, n) in enumerate(ours)}
+    colours = {"kept": "#8fb9d9", "lost": "#D44"}
+    plain = fab.book(surfaces=False).svg
+    first = fab.book(colour=one, categories=colours, colour_label="in isoform X", surfaces=False)
+    second = fab.book(colour=other, categories=colours, surfaces=False)
+    assert fab.book(colour=one, categories=colours, colour_label="in isoform X", surfaces=False).svg == first.svg
+    assert second.svg != first.svg and fab.book(surfaces=False).svg == plain
+    assert first.warnings == [] and "in isoform X" in first.svg and 'fill="#dd4444"' in first.svg
+    assert re.search(r"<title>[A-Z][a-z]{2}\d+ \(chain [HL]\), lost: ", first.svg)
+    counts = first.data["book"]["categories"]
+    assert list(counts) == ["kept", "lost"] and counts["kept"][1] == counts["lost"][1] == 0
+    assert counts["lost"][0] == sum(1 for kind in one.values() if kind == "lost")
+    assert "categories" not in fab.book(surfaces=False).data["book"]
+
+
+def test_kinds_name_residues_as_residues_does_and_a_guess_is_refused():
+    """A name that is a residue of both participants is refused, a name of none is said, and a kind without its
+    colour, a colour that is not one, or a kind that is not a name are refused."""
+    pep = conftest.chains_interface("mhc_peptide", "A", "P")
+    with pytest.raises(BindviewError, match="name the one that is meant with its chain, as 'A:3'"):
+        pep.book(colour={3: "lost"}, surfaces=False)
+    said = pep.book(colour={"P:3": "lost", "A:9999": "kept"}, surfaces=False)
+    assert said.warnings == ["colour names A:9999, which neither participant has"]
+    assert said.data["book"]["categories"] == {"lost": [0, 1]}         # a kind of no residue here has no colour
+    with pytest.raises(BindviewError, match="no colour for 'kept'"):
+        pep.book(colour={"P:3": "kept"}, categories={"lost": "#d64545"}, surfaces=False)
+    with pytest.raises(BindviewError, match="'#rrggbb'"):
+        pep.book(colour={"P:3": "lost"}, categories={"lost": "red"}, surfaces=False)
+    with pytest.raises(BindviewError, match="a name, not 1"):
+        pep.book(colour={"P:3": 1}, surfaces=False)
+    with pytest.raises(BindviewError, match="residue by residue"):
+        pep.book("area", categories={"lost": "#d64545"}, surfaces=False)
+    with pytest.raises(BindviewError, match="give each kind its colour"):
+        pep.book(colour={f"P:{n}": f"kind {n}" for n in range(1, 8)}, surfaces=False)

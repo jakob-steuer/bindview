@@ -14,7 +14,7 @@ import json
 import re
 from contextvars import ContextVar
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any, Callable, Mapping
 
 import numpy as np
 
@@ -271,6 +271,92 @@ class Metric:
     key: "Callable[[float, float], tuple[str, float]]"       # at x, y: the drawing, and where it ends
 
 
+#: What the key says over a colouring from outside when its caller says nothing (:func:`categories`).
+GIVEN_SAYS = "given for the residue"
+
+
+@dataclass(eq=False)
+class Categories:
+    """A colouring from outside: each residue it names is of one of a few kinds, and each kind has a colour of its
+    own, in a key of squares (:func:`categories` makes one). ``of``: the kind of a residue, by its index; ``colours``:
+    each kind and its colour, in the order of the key; ``says``: what the key says over them."""
+
+    of: "dict[int, str]"
+    colours: "tuple[tuple[str, str], ...]"
+    says: str = GIVEN_SAYS
+
+
+def _own_hex(colour: Any, kind: str) -> str:
+    """A colour of a caller's, as ``#rrggbb``: it is written as ``#rrggbb`` or ``#rgb``."""
+    if not isinstance(colour, str) or not re.fullmatch(r"#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})", colour.strip()):
+        raise ValueError(f"the colour of {kind!r} is written as '#rrggbb' or '#rgb', not {colour!r}")
+    digits = colour.strip()[1:].lower()
+    return "#" + (digits if len(digits) == 6 else "".join(d * 2 for d in digits))
+
+
+def _residue_name(name: Any) -> str:
+    """A residue as a caller names it: a number, or a name as ``residues=`` takes one."""
+    if isinstance(name, (bool, np.bool_)) or not isinstance(name, (str, int, np.integer)):
+        raise ValueError(f"a residue is named by its number or its name, not {name!r}")
+    return str(int(name)) if isinstance(name, (int, np.integer)) else name.strip()
+
+
+def categories(cx: book.Complex, given: Any, colours: "Mapping[str, str] | None" = None, says: "str | None" = None
+               ) -> "tuple[Categories, list[str]]":
+    """Residues of the two partners sorted into kinds from outside, ``{residue: kind}``, as a colouring.
+
+    A residue is named as ``residues=`` names one: ``"A:743"``, ``"A:Arg743"``, ``"Arg743"`` or ``743``. A name that
+    is more than one residue of the two (a number both partners have) is refused, since colouring the partner's
+    residue in place of one's own is a mistake no one sees: it is named with its chain. A kind of ``None`` leaves
+    the residue as it is. ``colours``: each kind and its colour, ``#rrggbb``, in the order of the key, which names
+    every one of them, whether a residue is of it or not; without it the kinds take the colours of the parts of
+    the interface in the order they first come, six at most. ``says``: what the key says over them.
+
+    Returns the colouring and the names of ``given`` that no residue of the two has.
+    """
+    called: "dict[str, list[int]]" = {}
+    for r in cx.residues:
+        plain, number = f"{r.name}{r.number}{r.icode}", f"{r.number}{r.icode}"
+        for name in {n.lower() for n in (r.label, plain, number, f"{r.chain}:{r.label}", f"{r.chain}:{plain}",
+                                         f"{r.chain}:{number}")}:
+            called.setdefault(name, []).append(r.index)
+    of: "dict[int, str]" = {}
+    order: "list[str]" = []
+    unknown: "list[str]" = []
+    for name, kind in given.items():
+        if kind is None:
+            continue
+        if not isinstance(kind, str) or not kind.strip():
+            raise ValueError(f"the kind of a residue is a name, not {kind!r} (of {name!r})")
+        said = _residue_name(name)
+        hits = called.get(said.lower(), [])
+        if not hits:
+            unknown.append(said)
+            continue
+        if len(hits) > 1:
+            them = ", ".join(f"{cx.residues[i].chain}:{cx.residues[i].label}" for i in hits[:4])
+            first = cx.residues[hits[0]]
+            raise ValueError(f"{said!r} is {len(hits)} residues of these two ({them}{', ...' if len(hits) > 4 else ''})"
+                             f": name the one that is meant with its chain, as '{first.chain}:{first.number}'")
+        if of.get(hits[0], kind) != kind:
+            raise ValueError(f"{cx.residues[hits[0]].label} of chain {cx.residues[hits[0]].chain} is given two kinds, "
+                             f"{of[hits[0]]!r} and {kind!r}")
+        of[hits[0]] = kind
+        if kind not in order:
+            order.append(kind)
+    if colours is None:
+        if len(order) > len(PATCHES):
+            raise ValueError(f"{len(order)} kinds and colours for {len(PATCHES)}: give each kind its colour "
+                             f"(categories={{kind: '#rrggbb'}})")
+        items = tuple((kind, PATCHES[n]) for n, kind in enumerate(order))
+    else:
+        items = tuple((str(kind), _own_hex(colour, str(kind))) for kind, colour in colours.items())
+        missing = [kind for kind in order if kind not in dict(items)]
+        if missing:
+            raise ValueError(f"no colour for {', '.join(repr(k) for k in missing)}: categories= gives every kind one")
+    return Categories(of, items, GIVEN_SAYS if says is None else str(says)), unknown
+
+
 def blend(stops, f: float) -> np.ndarray:
     f = min(1.0, max(0.0, f)) * (len(stops) - 1)
     i = min(int(f), len(stops) - 2)
@@ -283,7 +369,7 @@ def colours_of(cx: book.Complex) -> "tuple[str, ...]":
     return COLOURS + tuple(n for n, values in have if values) + tuple(cx.given)
 
 
-def metric_of(cx: book.Complex, colour: str, light: Palette = LIGHT) -> Metric:
+def metric_of(cx: book.Complex, colour: "str | Categories", light: Palette = LIGHT) -> Metric:
     """The colouring of that name for this complex.
 
     ``"area"``: what the partner covers of a residue. ``"class"``: the kind of residue. ``"region"``:
@@ -292,9 +378,13 @@ def metric_of(cx: book.Complex, colour: str, light: Palette = LIGHT) -> Metric:
     that says so much of itself: ``"plddt"`` (AlphaFold's four bands in their usual colours),
     ``"pae"`` (the mean predicted aligned error to the residues it touches), ``"ipsae"`` (its term of
     ipSAE) and ``"ensemble"`` (in how many of several models it is at the interface). And any name of
-    ``cx.given``: numbers from outside. ``light`` is the palette the kinds of residue are coloured from: the light
-    one of a colour scheme, since the pictures are light in every theme.
+    ``cx.given``: numbers from outside. Or kinds from outside, :class:`Categories`. ``light`` is the palette the kinds
+    of residue are coloured from: the light one of a colour scheme, since the pictures are light in every theme.
     """
+    if isinstance(colour, Categories):
+        own, kinds = colour.of, {kind: rgb(hexed) for kind, hexed in colour.colours}
+        return Metric("categories", lambda r: kinds[own[r.index]] if r.index in own else None,
+                      lambda x, y: swatch_key(x, y, html.escape(colour.says), colour.colours))
     top = top_of(cx)
     if colour == "area":
         return Metric(colour, lambda r: blend(RAMP, r.buried / top) if r.buried > 1.0 else None,
@@ -712,7 +802,7 @@ def lands(boxes_of, w: float, h: float, top: float, reach: float = 21.0, fine: i
 
 
 # ---------------------------------------------------------------------------------------- the whole, closed and opened
-def overview(cx: book.Complex, colour: str = "area", regions: bool = False, letters=("", ""), key: bool = True,
+def overview(cx: book.Complex, colour: "str | Categories" = "area", regions: bool = False, letters=("", ""), key: bool = True,
              light: Palette = LIGHT) -> str:
     metric = metric_of(cx, colour, light)
     colours = atom_colours(cx, metric)
@@ -1023,7 +1113,7 @@ def stick_colours(cx: book.Complex, sticks: str = "element", light: Palette = LI
     return col
 
 
-def face(cx: book.Complex, f, at, bounds, scale: float, colour: str, names: str, kinds, regions: bool,
+def face(cx: book.Complex, f, at, bounds, scale: float, colour: "str | Categories", names: str, kinds, regions: bool,
          letter: str = "", sticks: str = "element", light: Palette = LIGHT) -> str:
     """The face of A with the atoms of B on it as licorice: the whole of B where B is small, the residues
     of B at the interface where it is not. Hydrogen bonds and salt bridges run from atom to atom.
@@ -1134,7 +1224,7 @@ def face(cx: book.Complex, f, at, bounds, scale: float, colour: str, names: str,
             + "".join(bonds) + "".join(bodies) + "".join(reach) + "".join(ghosts) + "".join(tags) + "</svg>")
 
 
-def sheet(cx: book.Complex, f, at, bounds, scale: float, colour: str, names: str, kinds, regions: bool,
+def sheet(cx: book.Complex, f, at, bounds, scale: float, colour: "str | Categories", names: str, kinds, regions: bool,
           letter: str = "", key: bool = True, background=None, title: str = "the same face as a flat map of residues",
           wrap: float = 0.0, light: Palette = LIGHT) -> str:
     """One sheet with both partners on it: a box for a residue of the first, an ellipse for a residue of
@@ -1201,8 +1291,9 @@ def sheet(cx: book.Complex, f, at, bounds, scale: float, colour: str, names: str
     for n, i in enumerate(ids):
         r = cx.residues[i]
         own = metric.of(r)
+        kind = (f", {html.escape(colour.of[i])}" if isinstance(colour, Categories) and i in colour.of else "")
         marks.append(mark(r, pos[n], half_w[n], half_h[n], np.ones(3) if own is None else own, size,
-                          f'{r.label} (chain {r.chain}): {r.buried:.0f} Å² covered, region {ROMAN[r.region]}',
+                          f'{r.label} (chain {r.chain}){kind}: {r.buried:.0f} Å² covered, region {ROMAN[r.region]}',
                           chain=many[r.side]))
     width, height = (max(w, 660.0) if key else w), head + h + foot
     legend = ""
@@ -1253,7 +1344,7 @@ def facts_of(cx: book.Complex, names: str, kinds) -> dict:
     }
 
 
-def panels(cx: book.Complex, colour: str = "area", names: str = "contacts", lines: str = "all",
+def panels(cx: book.Complex, colour: "str | Categories" = "area", names: str = "contacts", lines: str = "all",
            regions: bool = True, sticks: str = "element", light: Palette = LIGHT) -> Sketch:
     """Four panels. **a** the complex as it stands, **b** opened like a book, **c** the face of the first
     partner with the atoms of the second on it as licorice, **d** the same face as a flat map of residues.
@@ -1414,7 +1505,7 @@ def finished(make: "Callable[[], Sketch]", words: str, theme: "str | Palette", c
     return svg + "\n", sketch, theme_name
 
 
-def draw(cx: book.Complex, colour: str = "area", names: str = "contacts", lines: str = "all", regions: bool = True,
+def draw(cx: book.Complex, colour: "str | Categories" = "area", names: str = "contacts", lines: str = "all", regions: bool = True,
          sticks: str = "element", surfaces: "str | bool" = "webp", theme: "str | Palette" = "light",
          colors: str = "standard", interactive: bool = True, title: "str | None" = None
          ) -> "tuple[str, dict, str]":
@@ -1453,6 +1544,9 @@ def draw(cx: book.Complex, colour: str = "area", names: str = "contacts", lines:
     svg = paint(svg, page, pictures, dark, page_is_dark)
     facts = facts_of(cx, names, kinds)
     facts["surfaces"] = surfaces
+    if isinstance(colour, Categories):           # how many residues at the interface each kind has, by partner
+        facts["categories"] = {kind: [sum(1 for i, k in colour.of.items() if k == kind and cx.residues[i].side == s
+                                          and len(cx.residues[i].near)) for s in (0, 1)] for kind, _ in colour.colours}
     return svg + "\n", facts, theme_name
 
 
