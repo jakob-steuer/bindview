@@ -37,6 +37,7 @@ from rdkit.Geometry import Point3D
 from .chem import is_metal, quiet_rdkit
 from .errors import LigandBuildError
 from .structure import Atom
+from .substruct import first_match, matches
 
 __all__ = ["Ligand", "build_ligand"]
 
@@ -328,7 +329,7 @@ def _apply_template(atoms: Sequence[Atom], template: Chem.Mol, diagnostics: list
     coords = np.array([a.xyz for a in atoms], dtype=float)
     for factor in _COV_FACTORS:
         m = _connect(atoms, factor)
-        ways = _bare_graph(m).GetSubstructMatches(query, uniquify=False, maxMatches=_WAYS)
+        ways = matches(_bare_graph(m), query, _WAYS)
         if not ways or len(ways[0]) != template.GetNumAtoms():
             continue
         if len(set(ways[0])) != m.GetNumAtoms():
@@ -431,7 +432,7 @@ def _compare_stereo(mol: Chem.Mol, template: Chem.Mol, names: list[str]) -> list
     """Stereocentres whose model (3D) configuration differs from the SMILES."""
     query = Chem.Mol(template)
     Chem.AssignStereochemistry(query, cleanIt=True, force=True)
-    match = mol.GetSubstructMatch(query, useChirality=False)
+    match = first_match(mol, query)
     if not match:
         return []
     out: list[str] = []

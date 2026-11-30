@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: an interface whose spine falls into many pieces (the residues of one side, seldom all joined) could take minutes or hours to be built, or never finish. RDKit's substructure search, which lays the SMILES of those residues on their atoms, took the pieces as one graph and went back through every way of placing small pieces inside larger ones. The pieces are now placed one by one, which gives RDKit's matches in RDKit's order, so no figure changes. Of 402 complexes from the AlphaFold database that had run for more than seven minutes, every one is now drawn (a median of 38 s, most of it PLIP's detection); building the interface takes at most 0.3 s of that.
+
 ## 0.2.0 - 2026-11-29
 
 - `Interface.book()`: the interface of two participants opened like a book, in four panels (the complex as it stands; opened, both faces to the reader; the face of the first with the atoms of the second on it; the same face as a flat map of residues), from the interface's own contacts, of every kind. Light, dark or `"auto"`, in any colour scheme (`colors=`); pointing at a residue in one panel brings it up in the others, by a style sheet in the figure. The pictures of the surfaces are WebP (about a quarter of the size of PNG), or PNG (`surfaces="png"`), or left out (`surfaces=False`: the flat map alone). Until now a sketch in `prototype/ppi_openbook`. Pillow, which RDKit's package requires, is now named as a dependency: it writes the WebP.

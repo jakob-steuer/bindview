@@ -244,6 +244,16 @@ it is better by more than 0.1 Å for each bond order it moves; where the model d
 result says so. The two oxygens of a carboxylate or a phosphate, the nitrogens of a guanidinium, are one group
 either way and stay as the first way has them, unless the file's hydrogens say which carries one.
 
+**A SMILES of several pieces.** The residues of one side of an interface, which are seldom all joined, make a
+SMILES of many pieces. RDKit's substructure search takes them as one graph: where a small piece also fits inside a
+larger piece of the model, it is put there, the larger piece later finds no room, and the search goes back through
+every way of placing the pieces before it, for hours on some spines of 30 residues. Where the SMILES has as many
+atoms as the model, it is laid on the atoms piece by piece instead (`bindview.substruct`): the places of every
+piece alone, put together in the order RDKit's search takes the pieces, and a branch given up as soon as a piece of
+the model can no longer be covered by pieces whose sizes add up to its own. The ways found are RDKit's, in RDKit's
+order, so the way taken is the same; checked against RDKit's own on 566 matches (283 complexes from the AlphaFold
+database) and on 240 figures byte for byte. Any other SMILES is matched by RDKit's search, as before.
+
 **A SMILES that bonds a metal like any atom is refused.** The PDB's dictionary writes the haem's iron with four
 bonds; laid on `A:HEM:142` of `hb_carbon_monoxide` that gives a nitrogen a valence of 4, and the error says that
 the ligand holds a metal and that without a SMILES it is drawn from its connectivity. Without one the haem is
