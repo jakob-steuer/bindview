@@ -331,9 +331,10 @@ line of which less than half would be left, are not broken.
    each is seated at the cheapest of up to 4,000 candidate poses within 7 bond lengths. The cost: link lengths
    against their ideal (a short link costs 4 times a long one), lines crossing ligand bonds or other lines, lines
    over ligand ink, distance from the ligand. Collision is a hard rule, not a cost: at least 5 units between two
-   bodies, 3 between a line and a body it does not end on. So is room for a written distance: as it is drawn, from
-   the ink at one end to the ink at the other, a line that carries its distance is at least the number's width and
-   13 units long, and 8.4 more where it ends in an arrowhead. Where that leaves a residue without a place, so that
+   bodies, 3 between a line and a body it does not end on. So is room for what is written on a line (its distance,
+   the H₂O of a water bridge, the mark of a low pLDDT, a PAE): as it is drawn, from the ink at one end to the ink at
+   the other, such a line is at least as long as what is written and 13 units more, and 8.4 more again where it ends
+   in an arrowhead. Where that leaves a residue without a place, so that
    the figure is not readable, the figure is laid out once more without that room, and drawn so where that is
    readable. A number that would still reach its arrowhead moves back along the line.
 2. **Re-placement passes** lift each body and seat it again against the others, up to five times.
