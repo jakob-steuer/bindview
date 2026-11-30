@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="bindview lf-live" width="748.44" height="531.8" viewBox="0 0 748.44 531.8" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" class="bindview lf-live" width="739.52" height="531.8" viewBox="0 0 739.52 531.8" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif" role="img">
  <title>metribolone (R1881) vs bicalutamide</title>
  <desc>Difference view: metribolone (R1881) and bicalutamide. No common scaffold: the largest common substructure has 2 of 21 heavy atoms of the smallest ligand (10 %), below the 60 % needed to align on. No substructure alignment was made.</desc>
  <style>svg.bindview{--lf-background:#ffffff;--lf-beyond:#9aa4b2;--lf-bubble-line:#5b6472;--lf-bubble-text:#1f2933;--lf-class-glycine:#ecebd8;--lf-class-hydrophobic:#b8dc7a;--lf-class-metal:#b9bec7;--lf-class-negative:#f4a98a;--lf-class-other:#d9dde3;--lf-class-polar:#9fdcee;--lf-class-positive:#a9a6f0;--lf-class-water:#dfe7f2;--lf-coordination:#8b95a5;--lf-element-B:#c77c5e;--lf-element-Br:#a0522d;--lf-element-Ca:#4f8f4f;--lf-element-Cl:#2e9e44;--lf-element-Co:#c2417a;--lf-element-Cu:#b06a2c;--lf-element-F:#2e9e44;--lf-element-Fe:#b5541a;--lf-element-H:#667085;--lf-element-I:#7b3fbf;--lf-element-K:#7b5fc0;--lf-element-Mg:#3f8f3f;--lf-element-Mn:#8a5fb0;--lf-element-N:#2f5fd0;--lf-element-Na:#7b5fc0;--lf-element-Ni:#3f8a7a;--lf-element-O:#d6332a;--lf-element-P:#d9730d;--lf-element-S:#a67c00;--lf-element-Se:#b8860b;--lf-element-Zn:#5b6f8a;--lf-element-other:#5b6472;--lf-exposure:#c9ced6;--lf-halogen:#c2185b;--lf-hbond:#1a9641;--lf-hydrophobic:#c0392b;--lf-ligand-bond:#1f2933;--lf-ligand-carbon:#1f2933;--lf-metal:#37474f;--lf-panel:#f6f7f9;--lf-panel-border:#d5dae1;--lf-pi-cation:#d97706;--lf-pi-stacking:#00838f;--lf-protein-atom:#4b5768;--lf-protein-bond:#6b7a90;--lf-protein-label:#1f2933;--lf-saltbridge:#7b3fa0;--lf-sch-halogen:#a16207;--lf-sch-hbond:#c026d3;--lf-sch-metal:#4b5563;--lf-sch-pi-cation:#dc2626;--lf-sch-pi-stacking:#16a34a;--lf-sch-saltbridge:#2563eb;--lf-sch-water-bridge:#0891b2;--lf-text:#1f2933;--lf-text-muted:#667085;--lf-warning:#b45309;--lf-water-bridge:#1e88e5;}@media (prefers-color-scheme:dark){svg.bindview:not([data-theme=light]){--lf-background:#0f172a;--lf-beyond:#64748b;--lf-bubble-line:#94a3b8;--lf-bubble-text:#f1f5f9;--lf-class-glycine:#57534e;--lf-class-hydrophobic:#3f6212;--lf-class-metal:#475569;--lf-class-negative:#9a3412;--lf-class-other:#3b4658;--lf-class-polar:#155e75;--lf-class-positive:#3730a3;--lf-class-water:#334155;--lf-coordination:#7c8aa0;--lf-element-B:#e0a58b;--lf-element-Br:#d19a66;--lf-element-Ca:#8fd08f;--lf-element-Cl:#73daca;--lf-element-Co:#f28cb1;--lf-element-Cu:#e0a070;--lf-element-F:#73daca;--lf-element-Fe:#f0a070;--lf-element-H:#94a3b8;--lf-element-I:#bb9af7;--lf-element-K:#b9a3f0;--lf-element-Mg:#86d086;--lf-element-Mn:#c4a3e8;--lf-element-N:#7aa2f7;--lf-element-Na:#b9a3f0;--lf-element-Ni:#7fd0c0;--lf-element-O:#f7768e;--lf-element-P:#ff9e64;--lf-element-S:#e0af68;--lf-element-Se:#e0af68;--lf-element-Zn:#9fb4d0;--lf-element-other:#b6c0cf;--lf-exposure:#3b475c;--lf-halogen:#f472b6;--lf-hbond:#4ade80;--lf-hydrophobic:#f87171;--lf-ligand-bond:#e2e8f0;--lf-ligand-carbon:#e2e8f0;--lf-metal:#cbd5e1;--lf-panel:#172036;--lf-panel-border:#2b3956;--lf-pi-cation:#fb923c;--lf-pi-stacking:#22d3ee;--lf-protein-atom:#a9b6c8;--lf-protein-bond:#8fa0b8;--lf-protein-label:#e2e8f0;--lf-saltbridge:#c084fc;--lf-sch-halogen:#facc15;--lf-sch-hbond:#e879f9;--lf-sch-metal:#cbd5e1;--lf-sch-pi-cation:#f87171;--lf-sch-pi-stacking:#4ade80;--lf-sch-saltbridge:#60a5fa;--lf-sch-water-bridge:#22d3ee;--lf-text:#e2e8f0;--lf-text-muted:#94a3b8;--lf-warning:#fbbf24;--lf-water-bridge:#60a5fa;}}svg.bindview[data-theme=dark]{--lf-background:#0f172a;--lf-beyond:#64748b;--lf-bubble-line:#94a3b8;--lf-bubble-text:#f1f5f9;--lf-class-glycine:#57534e;--lf-class-hydrophobic:#3f6212;--lf-class-metal:#475569;--lf-class-negative:#9a3412;--lf-class-other:#3b4658;--lf-class-polar:#155e75;--lf-class-positive:#3730a3;--lf-class-water:#334155;--lf-coordination:#7c8aa0;--lf-element-B:#e0a58b;--lf-element-Br:#d19a66;--lf-element-Ca:#8fd08f;--lf-element-Cl:#73daca;--lf-element-Co:#f28cb1;--lf-element-Cu:#e0a070;--lf-element-F:#73daca;--lf-element-Fe:#f0a070;--lf-element-H:#94a3b8;--lf-element-I:#bb9af7;--lf-element-K:#b9a3f0;--lf-element-Mg:#86d086;--lf-element-Mn:#c4a3e8;--lf-element-N:#7aa2f7;--lf-element-Na:#b9a3f0;--lf-element-Ni:#7fd0c0;--lf-element-O:#f7768e;--lf-element-P:#ff9e64;--lf-element-S:#e0af68;--lf-element-Se:#e0af68;--lf-element-Zn:#9fb4d0;--lf-element-other:#b6c0cf;--lf-exposure:#3b475c;--lf-halogen:#f472b6;--lf-hbond:#4ade80;--lf-hydrophobic:#f87171;--lf-ligand-bond:#e2e8f0;--lf-ligand-carbon:#e2e8f0;--lf-metal:#cbd5e1;--lf-panel:#172036;--lf-panel-border:#2b3956;--lf-pi-cation:#fb923c;--lf-pi-stacking:#22d3ee;--lf-protein-atom:#a9b6c8;--lf-protein-bond:#8fa0b8;--lf-protein-label:#e2e8f0;--lf-saltbridge:#c084fc;--lf-sch-halogen:#facc15;--lf-sch-hbond:#e879f9;--lf-sch-metal:#cbd5e1;--lf-sch-pi-cation:#f87171;--lf-sch-pi-stacking:#4ade80;--lf-sch-saltbridge:#60a5fa;--lf-sch-water-bridge:#22d3ee;--lf-text:#e2e8f0;--lf-text-muted:#94a3b8;--lf-warning:#fbbf24;--lf-water-bridge:#60a5fa;}</style>
  <style>svg.bindview.lf-live .lf-part{transition:opacity .12s;cursor:pointer}svg.bindview.lf-live .lf-part:focus:not(:focus-visible){outline:none}svg.bindview.lf-live:has(.lf-part:is(:hover,:focus)) .lf-part:is(.interaction,.contact) :is(line,polyline,path):not(.lf-under){stroke-width:2.6px}svg.bindview.lf-live:is(:has(.lf-t-r701:focus),:not(:has(.lf-part:focus)):has(.lf-t-r701:hover)) .lf-part:not(.lf-o-r701,.lf-p-r701){opacity:0.12}svg.bindview.lf-live:is(:has(.lf-t-r704:focus),:not(:has(.lf-part:focus)):has(.lf-t-r704:hover)) .lf-part:not(.lf-o-r704,.lf-p-r704){opacity:0.12}svg.bindview.lf-live:is(:has(.lf-t-r707:focus),:not(:has(.lf-part:focus)):has(.lf-t-r707:hover)) .lf-part:not(.lf-o-r707,.lf-p-r707){opacity:0.12}svg.bindview.lf-live:is(:has(.lf-t-r711:focus),:not(:has(.lf-part:focus)):has(.lf-t-r711:hover)) .lf-part:not(.lf-o-r711,.lf-p-r711){opacity:0.12}svg.bindview.lf-live:is(:has(.lf-t-r741:focus),:not(:has(.lf-part:focus)):has(.lf-t-r741:hover)) .lf-part:not(.lf-o-r741,.lf-p-r741){opacity:0.12}svg.bindview.lf-live:is(:has(.lf-t-r742:focus),:not(:has(.lf-part:focus)):has(.lf-t-r742:hover)) .lf-part:not(.lf-o-r742,.lf-p-r742){opacity:0.12}svg.bindview.lf-live:is(:has(.lf-t-r745:focus),:not(:has(.lf-part:focus)):has(.lf-t-r745:hover)) .lf-part:not(.lf-o-r745,.lf-p-r745){opacity:0.12}svg.bindview.lf-live:is(:has(.lf-t-r752:focus),:not(:has(.lf-part:focus)):has(.lf-t-r752:hover)) .lf-part:not(.lf-o-r752,.lf-p-r752){opacity:0.12}svg.bindview.lf-live:is(:has(.lf-t-r764:focus),:not(:has(.lf-part:focus)):has(.lf-t-r764:hover)) .lf-part:not(.lf-o-r764,.lf-p-r764){opacity:0.12}svg.bindview.lf-live:is(:has(.lf-t-r873:focus),:not(:has(.lf-part:focus)):has(.lf-t-r873:hover)) .lf-part:not(.lf-o-r873,.lf-p-r873){opacity:0.12}svg.bindview.lf-live:is(:has(.lf-t-r876:focus),:not(:has(.lf-part:focus)):has(.lf-t-r876:hover)) .lf-part:not(.lf-o-r876,.lf-p-r876){opacity:0.12}svg.bindview.lf-live:is(:has(.lf-t-r877:focus),:not(:has(.lf-part:focus)):has(.lf-t-r877:hover)) .lf-part:not(.lf-o-r877,.lf-p-r877){opacity:0.12}svg.bindview.lf-live:is(:has(.lf-t-r898:focus),:not(:has(.lf-part:focus)):has(.lf-t-r898:hover)) .lf-part:not(.lf-o-r898,.lf-p-r898){opacity:0.12}svg.bindview.lf-live:is(:has(.lf-t-r899:focus),:not(:has(.lf-part:focus)):has(.lf-t-r899:hover)) .lf-part:not(.lf-o-r899,.lf-p-r899){opacity:0.12}svg.lf-live:not(:has(.lf-part:is(:hover,:focus))){--lf-faint:0.12;--lf-shown:inline}svg.lf-live[data-active="701"]:has(.lf-t-r701) .lf-part:not(.lf-o-r701,.lf-p-r701){opacity:var(--lf-faint,1)}svg.lf-live[data-active="704"]:has(.lf-t-r704) .lf-part:not(.lf-o-r704,.lf-p-r704){opacity:var(--lf-faint,1)}svg.lf-live[data-active="707"]:has(.lf-t-r707) .lf-part:not(.lf-o-r707,.lf-p-r707){opacity:var(--lf-faint,1)}svg.lf-live[data-active="711"]:has(.lf-t-r711) .lf-part:not(.lf-o-r711,.lf-p-r711){opacity:var(--lf-faint,1)}svg.lf-live[data-active="741"]:has(.lf-t-r741) .lf-part:not(.lf-o-r741,.lf-p-r741){opacity:var(--lf-faint,1)}svg.lf-live[data-active="742"]:has(.lf-t-r742) .lf-part:not(.lf-o-r742,.lf-p-r742){opacity:var(--lf-faint,1)}svg.lf-live[data-active="745"]:has(.lf-t-r745) .lf-part:not(.lf-o-r745,.lf-p-r745){opacity:var(--lf-faint,1)}svg.lf-live[data-active="752"]:has(.lf-t-r752) .lf-part:not(.lf-o-r752,.lf-p-r752){opacity:var(--lf-faint,1)}svg.lf-live[data-active="764"]:has(.lf-t-r764) .lf-part:not(.lf-o-r764,.lf-p-r764){opacity:var(--lf-faint,1)}svg.lf-live[data-active="873"]:has(.lf-t-r873) .lf-part:not(.lf-o-r873,.lf-p-r873){opacity:var(--lf-faint,1)}svg.lf-live[data-active="876"]:has(.lf-t-r876) .lf-part:not(.lf-o-r876,.lf-p-r876){opacity:var(--lf-faint,1)}svg.lf-live[data-active="877"]:has(.lf-t-r877) .lf-part:not(.lf-o-r877,.lf-p-r877){opacity:var(--lf-faint,1)}svg.lf-live[data-active="898"]:has(.lf-t-r898) .lf-part:not(.lf-o-r898,.lf-p-r898){opacity:var(--lf-faint,1)}svg.lf-live[data-active="899"]:has(.lf-t-r899) .lf-part:not(.lf-o-r899,.lf-p-r899){opacity:var(--lf-faint,1)}svg.lf-live:is([data-active="701"]:has(.lf-t-r701),[data-active="704"]:has(.lf-t-r704),[data-active="707"]:has(.lf-t-r707),[data-active="711"]:has(.lf-t-r711),[data-active="741"]:has(.lf-t-r741),[data-active="742"]:has(.lf-t-r742),[data-active="745"]:has(.lf-t-r745),[data-active="752"]:has(.lf-t-r752),[data-active="764"]:has(.lf-t-r764),[data-active="873"]:has(.lf-t-r873),[data-active="876"]:has(.lf-t-r876),[data-active="877"]:has(.lf-t-r877),[data-active="898"]:has(.lf-t-r898),[data-active="899"]:has(.lf-t-r899)) .lf-part:is(.interaction,.contact) :is(line,polyline,path):not(.lf-under){stroke-width:2.6px}</style>
- <rect class="background" width="748.44" height="531.8" style="fill:var(--lf-background,#ffffff)"/>
+ <rect class="background" width="739.52" height="531.8" style="fill:var(--lf-background,#ffffff)"/>
  <g class="block" transform="translate(18 18)">
   <g class="statement">
    <text x="0" y="7.54" font-size="10.5" style="fill:var(--lf-text-muted,#667085)">No common scaffold: the largest common substructure has 2 of 21 heavy atoms of the smallest ligand (10 %), below the 60 % needed to align on. No</text>
@@ -27,23 +27,23 @@
       </g>
       <g class="interaction hbond lf-part lf-t-r711 lf-o-r711" data-contact="shared" data-distance="3.70" data-ligand-atoms="O83" data-protein-atoms="NE2" data-residue="A:GLN711" data-residue-number="711" data-type="hbond" tabindex="-1">
        <title>Hydrogen bond: Gln711 NE2 – O83, 3.70 Å</title>
-       <polygon points="100.47,-47.55 94.15,-50.26 97.66,-53.82" style="fill:var(--lf-sch-hbond,#c026d3)"/>
-       <line x1="74.94" y1="-72.68" x2="96.59" y2="-51.37" style="fill:none;stroke:var(--lf-sch-hbond,#c026d3)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.6"/>
+       <polygon points="111.83,-36.77 118.24,-34.29 114.86,-30.6" style="fill:var(--lf-sch-hbond,#c026d3)"/>
+       <line x1="139.21" y1="-11.69" x2="115.84" y2="-33.09" style="fill:none;stroke:var(--lf-sch-hbond,#c026d3)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.6"/>
       </g>
       <g class="contact hydrophobic" data-contact="only" data-distance="3.85" data-ligand-atoms="C4" data-protein-atoms="CB" data-residue="A:MET745" data-residue-number="745" data-type="hydrophobic">
        <title>Hydrophobic contact: Met745 CB – C4, 3.85 Å</title>
       </g>
       <g class="interaction hbond lf-part lf-t-r752 lf-o-r752" data-contact="shared" data-distance="2.80" data-ligand-atoms="O83" data-protein-atoms="NH2" data-residue="A:ARG752" data-residue-number="752" data-type="hbond" tabindex="-1">
        <title>Hydrogen bond: Arg752 NH2 – O83, 2.80 Å</title>
-       <polygon points="112.19,-37.15 118.75,-35.11 115.62,-31.2" style="fill:var(--lf-sch-hbond,#c026d3)"/>
-       <line x1="144.31" y1="-11.47" x2="116.43" y2="-33.76" style="fill:none;stroke:var(--lf-sch-hbond,#c026d3)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.6"/>
+       <polygon points="99.98,-47.05 93.45,-49.19 96.63,-53.05" style="fill:var(--lf-sch-hbond,#c026d3)"/>
+       <line x1="68.05" y1="-73.35" x2="95.78" y2="-50.51" style="fill:none;stroke:var(--lf-sch-hbond,#c026d3)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.6"/>
       </g>
       <g class="interaction water_bridge lf-part lf-t-r752 lf-o-r752" data-contact="shared" data-distance="3.24" data-ligand-atoms="O83" data-protein-atoms="NH1" data-residue="A:ARG752" data-residue-number="752" data-type="water_bridge" tabindex="-1">
        <title>Water bridge: Arg752 NH1 – O83, 3.24 Å</title>
-       <polygon points="112.19,-37.15 118.75,-35.11 115.62,-31.2" style="fill:var(--lf-sch-water-bridge,#0891b2)"/>
-       <text x="128.25" y="-20.9" font-size="9.5" text-anchor="middle" style="fill:var(--lf-sch-water-bridge,#0891b2)">H₂O</text>
-       <line x1="144.31" y1="-11.47" x2="134.64" y2="-19.2" style="fill:none;stroke:var(--lf-sch-water-bridge,#0891b2)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="2.2 2.2"/>
-       <line x1="121.86" y1="-29.42" x2="116.43" y2="-33.76" style="fill:none;stroke:var(--lf-sch-water-bridge,#0891b2)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="2.2 2.2"/>
+       <polygon points="99.98,-47.05 93.45,-49.19 96.63,-53.05" style="fill:var(--lf-sch-water-bridge,#0891b2)"/>
+       <text x="84.02" y="-56.79" font-size="9.5" text-anchor="middle" style="fill:var(--lf-sch-water-bridge,#0891b2)">H₂O</text>
+       <line x1="68.05" y1="-73.35" x2="77.81" y2="-65.31" style="fill:none;stroke:var(--lf-sch-water-bridge,#0891b2)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="2.2 2.2"/>
+       <line x1="90.22" y1="-55.09" x2="95.78" y2="-50.51" style="fill:none;stroke:var(--lf-sch-water-bridge,#0891b2)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="2.2 2.2"/>
       </g>
       <g class="contact hydrophobic" data-contact="shared" data-distance="3.62" data-ligand-atoms="C4" data-protein-atoms="CD1" data-residue="A:PHE764" data-residue-number="764" data-type="hydrophobic">
        <title>Hydrophobic contact: Phe764 CD1 – C4, 3.62 Å</title>
@@ -145,16 +145,16 @@
       </g>
       <g class="residue lf-part lf-t-r707 lf-o-r707" data-class="hydrophobic" data-contact="absent" data-form="node" data-residue="A:LEU707" data-residue-number="707" tabindex="0">
        <title>Leu707: no contact with metribolone (R1881)</title>
-       <circle cx="32.08" cy="-108.68" r="15.4" style="fill:none;stroke:var(--lf-bubble-line,#5b6472)" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1.2 2.6"/>
-       <text x="32.08" y="-109.78" font-size="9.5" text-anchor="middle" style="fill:var(--lf-text-muted,#667085)">LEU</text>
-       <text x="32.08" y="-100.76" font-size="9.5" text-anchor="middle" style="fill:var(--lf-text-muted,#667085)">707</text>
+       <circle cx="30.68" cy="-114.45" r="15.4" style="fill:none;stroke:var(--lf-bubble-line,#5b6472)" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1.2 2.6"/>
+       <text x="30.68" y="-115.55" font-size="9.5" text-anchor="middle" style="fill:var(--lf-text-muted,#667085)">LEU</text>
+       <text x="30.68" y="-106.53" font-size="9.5" text-anchor="middle" style="fill:var(--lf-text-muted,#667085)">707</text>
       </g>
       <g class="residue lf-part lf-t-r711 lf-o-r711" data-class="polar" data-contact="shared" data-form="node" data-residue="A:GLN711" data-residue-number="711" tabindex="0">
        <title>Gln711: hydrogen bond</title>
-       <circle cx="62.89" cy="-84.54" r="15.4" style="fill:var(--lf-class-polar,#9fdcee)"/>
-       <circle cx="62.89" cy="-84.54" r="15.4" style="fill:none;stroke:var(--lf-bubble-line,#5b6472)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
-       <text x="62.89" y="-85.64" font-size="9.5" text-anchor="middle" font-weight="bold" style="fill:var(--lf-bubble-text,#1f2933)">GLN</text>
-       <text x="62.89" y="-76.62" font-size="9.5" text-anchor="middle" style="fill:var(--lf-bubble-text,#1f2933)">711</text>
+       <circle cx="151.68" cy="-0.28" r="15.4" style="fill:var(--lf-class-polar,#9fdcee)"/>
+       <circle cx="151.68" cy="-0.28" r="15.4" style="fill:none;stroke:var(--lf-bubble-line,#5b6472)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+       <text x="151.68" y="-1.38" font-size="9.5" text-anchor="middle" font-weight="bold" style="fill:var(--lf-bubble-text,#1f2933)">GLN</text>
+       <text x="151.68" y="7.64" font-size="9.5" text-anchor="middle" style="fill:var(--lf-bubble-text,#1f2933)">711</text>
       </g>
       <g class="residue lf-part lf-t-r741 lf-o-r741" data-class="hydrophobic" data-contact="absent" data-form="node" data-residue="A:LEU741" data-residue-number="741" tabindex="0">
        <title>Trp741: no contact with metribolone (R1881)</title>
@@ -170,24 +170,24 @@
       </g>
       <g class="residue lf-part lf-t-r745 lf-o-r745" data-class="hydrophobic" data-contact="only" data-form="node" data-residue="A:MET745" data-residue-number="745" tabindex="0">
        <title>Met745: hydrophobic contact</title>
-       <circle cx="152.21" cy="-52.81" r="15.4" style="fill:var(--lf-class-hydrophobic,#b8dc7a)"/>
-       <circle cx="152.21" cy="-52.81" r="14.6" style="fill:none;stroke:var(--lf-bubble-line,#5b6472)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-       <text x="152.21" y="-53.91" font-size="9.5" text-anchor="middle" font-weight="bold" style="fill:var(--lf-bubble-text,#1f2933)">MET</text>
-       <text x="152.21" y="-44.89" font-size="9.5" text-anchor="middle" style="fill:var(--lf-bubble-text,#1f2933)">745</text>
+       <circle cx="153.05" cy="-39.5" r="15.4" style="fill:var(--lf-class-hydrophobic,#b8dc7a)"/>
+       <circle cx="153.05" cy="-39.5" r="14.6" style="fill:none;stroke:var(--lf-bubble-line,#5b6472)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+       <text x="153.05" y="-40.6" font-size="9.5" text-anchor="middle" font-weight="bold" style="fill:var(--lf-bubble-text,#1f2933)">MET</text>
+       <text x="153.05" y="-31.58" font-size="9.5" text-anchor="middle" style="fill:var(--lf-bubble-text,#1f2933)">745</text>
       </g>
       <g class="residue lf-part lf-t-r752 lf-o-r752" data-class="positive" data-contact="shared" data-form="node" data-residue="A:ARG752" data-residue-number="752" tabindex="0">
        <title>Arg752: hydrogen bond, water bridge</title>
-       <circle cx="157.51" cy="-0.91" r="15.4" style="fill:var(--lf-class-positive,#a9a6f0)"/>
-       <circle cx="157.51" cy="-0.91" r="15.4" style="fill:none;stroke:var(--lf-bubble-line,#5b6472)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
-       <text x="157.51" y="-2.01" font-size="9.5" text-anchor="middle" font-weight="bold" style="fill:var(--lf-bubble-text,#1f2933)">ARG</text>
-       <text x="157.51" y="7.01" font-size="9.5" text-anchor="middle" style="fill:var(--lf-bubble-text,#1f2933)">752</text>
+       <circle cx="55" cy="-84.1" r="15.4" style="fill:var(--lf-class-positive,#a9a6f0)"/>
+       <circle cx="55" cy="-84.1" r="15.4" style="fill:none;stroke:var(--lf-bubble-line,#5b6472)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+       <text x="55" y="-85.2" font-size="9.5" text-anchor="middle" font-weight="bold" style="fill:var(--lf-bubble-text,#1f2933)">ARG</text>
+       <text x="55" y="-76.18" font-size="9.5" text-anchor="middle" style="fill:var(--lf-bubble-text,#1f2933)">752</text>
       </g>
       <g class="residue lf-part lf-t-r764 lf-o-r764" data-class="hydrophobic" data-contact="shared" data-form="node" data-residue="A:PHE764" data-residue-number="764" tabindex="0">
        <title>Phe764: hydrophobic contact</title>
-       <circle cx="142.87" cy="38.18" r="15.4" style="fill:var(--lf-class-hydrophobic,#b8dc7a)"/>
-       <circle cx="142.87" cy="38.18" r="15.4" style="fill:none;stroke:var(--lf-bubble-line,#5b6472)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
-       <text x="142.87" y="37.08" font-size="9.5" text-anchor="middle" font-weight="bold" style="fill:var(--lf-bubble-text,#1f2933)">PHE</text>
-       <text x="142.87" y="46.1" font-size="9.5" text-anchor="middle" style="fill:var(--lf-bubble-text,#1f2933)">764</text>
+       <circle cx="142.87" cy="38.23" r="15.4" style="fill:var(--lf-class-hydrophobic,#b8dc7a)"/>
+       <circle cx="142.87" cy="38.23" r="15.4" style="fill:none;stroke:var(--lf-bubble-line,#5b6472)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+       <text x="142.87" y="37.13" font-size="9.5" text-anchor="middle" font-weight="bold" style="fill:var(--lf-bubble-text,#1f2933)">PHE</text>
+       <text x="142.87" y="46.15" font-size="9.5" text-anchor="middle" style="fill:var(--lf-bubble-text,#1f2933)">764</text>
       </g>
       <g class="residue lf-part lf-t-r873 lf-o-r873" data-class="hydrophobic" data-contact="only" data-form="node" data-residue="A:LEU873" data-residue-number="873" tabindex="0">
        <title>Leu873: hydrophobic contact</title>
@@ -225,7 +225,7 @@
      </g>
     </g>
    </g>
-   <g class="panel" data-ligand="bicalutamide" data-panel="B" transform="translate(370.22 0)">
+   <g class="panel" data-ligand="bicalutamide" data-panel="B" transform="translate(365.76 0)">
     <g class="panel-header">
      <text x="0" y="8.97" font-size="12.5" font-weight="bold" style="fill:var(--lf-text,#1f2933)">bicalutamide</text>
      <text x="0" y="25.66" font-size="10.5" style="fill:var(--lf-text-muted,#667085)">11 contacts (residue × type): 4 shared, 7 only this ligand</text>
@@ -248,8 +248,8 @@
       </g>
       <g class="interaction hbond lf-part lf-t-r711 lf-o-r711" data-contact="shared" data-distance="3.67" data-ligand-atoms="N8" data-protein-atoms="NE2" data-residue="A:GLN711" data-residue-number="711" data-type="hbond" tabindex="-1">
        <title>Hydrogen bond: Gln711 NE2 – N8, 3.67 Å</title>
-       <polygon points="100.94,-47.63 94.61,-50.29 98.09,-53.88" style="fill:var(--lf-sch-hbond,#c026d3)"/>
-       <line x1="75.02" y1="-72.77" x2="97.04" y2="-51.42" style="fill:none;stroke:var(--lf-sch-hbond,#c026d3)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.6"/>
+       <polygon points="111.92,-37.21 118.31,-34.69 114.9,-31.02" style="fill:var(--lf-sch-hbond,#c026d3)"/>
+       <line x1="139.29" y1="-11.78" x2="115.9" y2="-33.51" style="fill:none;stroke:var(--lf-sch-hbond,#c026d3)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.6"/>
       </g>
       <g class="contact hydrophobic" data-contact="only" data-distance="3.89" data-ligand-atoms="C17" data-protein-atoms="CD2" data-residue="A:LEU741" data-residue-number="741" data-type="hydrophobic">
        <title>Hydrophobic contact: Leu741 CD2 – C17, 3.89 Å</title>
@@ -260,15 +260,15 @@
       </g>
       <g class="interaction hbond lf-part lf-t-r752 lf-o-r752" data-contact="shared" data-distance="3.00" data-ligand-atoms="N8" data-protein-atoms="NH2" data-residue="A:ARG752" data-residue-number="752" data-type="hbond" tabindex="-1">
        <title>Hydrogen bond: Arg752 NH2 – N8, 3.00 Å</title>
-       <polygon points="112.25,-37.6 118.8,-35.51 115.65,-31.62" style="fill:var(--lf-sch-hbond,#c026d3)"/>
-       <line x1="144.38" y1="-11.56" x2="116.48" y2="-34.17" style="fill:none;stroke:var(--lf-sch-hbond,#c026d3)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.6"/>
+       <polygon points="100.5,-47.13 93.95,-49.23 97.11,-53.11" style="fill:var(--lf-sch-hbond,#c026d3)"/>
+       <line x1="68.12" y1="-73.44" x2="96.28" y2="-50.56" style="fill:none;stroke:var(--lf-sch-hbond,#c026d3)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.6"/>
       </g>
       <g class="interaction water_bridge lf-part lf-t-r752 lf-o-r752" data-contact="shared" data-distance="3.10" data-ligand-atoms="N8" data-protein-atoms="NH1" data-residue="A:ARG752" data-residue-number="752" data-type="water_bridge" tabindex="-1">
        <title>Water bridge: Arg752 NH1 – N8, 3.10 Å</title>
-       <polygon points="112.25,-37.6 118.8,-35.51 115.65,-31.62" style="fill:var(--lf-sch-water-bridge,#0891b2)"/>
-       <text x="128.32" y="-21.17" font-size="9.5" text-anchor="middle" style="fill:var(--lf-sch-water-bridge,#0891b2)">H₂O</text>
-       <line x1="144.38" y1="-11.56" x2="134.62" y2="-19.47" style="fill:none;stroke:var(--lf-sch-water-bridge,#0891b2)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="2.2 2.2"/>
-       <line x1="122.01" y1="-29.69" x2="116.48" y2="-34.17" style="fill:none;stroke:var(--lf-sch-water-bridge,#0891b2)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="2.2 2.2"/>
+       <polygon points="100.5,-47.13 93.95,-49.23 97.11,-53.11" style="fill:var(--lf-sch-water-bridge,#0891b2)"/>
+       <text x="84.31" y="-56.88" font-size="9.5" text-anchor="middle" style="fill:var(--lf-sch-water-bridge,#0891b2)">H₂O</text>
+       <line x1="68.12" y1="-73.44" x2="78.02" y2="-65.4" style="fill:none;stroke:var(--lf-sch-water-bridge,#0891b2)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="2.2 2.2"/>
+       <line x1="90.6" y1="-55.18" x2="96.28" y2="-50.56" style="fill:none;stroke:var(--lf-sch-water-bridge,#0891b2)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="2.2 2.2"/>
       </g>
       <g class="contact hydrophobic" data-contact="shared" data-distance="3.74" data-ligand-atoms="C4" data-protein-atoms="CD2" data-residue="A:PHE764" data-residue-number="764" data-type="hydrophobic">
        <title>Hydrophobic contact: Phe764 CD2 – C4, 3.74 Å</title>
@@ -388,17 +388,17 @@
       </g>
       <g class="residue lf-part lf-t-r707 lf-o-r707" data-class="hydrophobic" data-contact="only" data-form="node" data-residue="A:LEU707" data-residue-number="707" tabindex="0">
        <title>Leu707: hydrophobic contact</title>
-       <circle cx="32.08" cy="-108.68" r="15.4" style="fill:var(--lf-class-hydrophobic,#b8dc7a)"/>
-       <circle cx="32.08" cy="-108.68" r="14.6" style="fill:none;stroke:var(--lf-bubble-line,#5b6472)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-       <text x="32.08" y="-109.78" font-size="9.5" text-anchor="middle" font-weight="bold" style="fill:var(--lf-bubble-text,#1f2933)">LEU</text>
-       <text x="32.08" y="-100.76" font-size="9.5" text-anchor="middle" style="fill:var(--lf-bubble-text,#1f2933)">707</text>
+       <circle cx="30.68" cy="-114.45" r="15.4" style="fill:var(--lf-class-hydrophobic,#b8dc7a)"/>
+       <circle cx="30.68" cy="-114.45" r="14.6" style="fill:none;stroke:var(--lf-bubble-line,#5b6472)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+       <text x="30.68" y="-115.55" font-size="9.5" text-anchor="middle" font-weight="bold" style="fill:var(--lf-bubble-text,#1f2933)">LEU</text>
+       <text x="30.68" y="-106.53" font-size="9.5" text-anchor="middle" style="fill:var(--lf-bubble-text,#1f2933)">707</text>
       </g>
       <g class="residue lf-part lf-t-r711 lf-o-r711" data-class="polar" data-contact="shared" data-form="node" data-residue="A:GLN711" data-residue-number="711" tabindex="0">
        <title>Gln711: hydrogen bond</title>
-       <circle cx="62.89" cy="-84.54" r="15.4" style="fill:var(--lf-class-polar,#9fdcee)"/>
-       <circle cx="62.89" cy="-84.54" r="15.4" style="fill:none;stroke:var(--lf-bubble-line,#5b6472)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
-       <text x="62.89" y="-85.64" font-size="9.5" text-anchor="middle" font-weight="bold" style="fill:var(--lf-bubble-text,#1f2933)">GLN</text>
-       <text x="62.89" y="-76.62" font-size="9.5" text-anchor="middle" style="fill:var(--lf-bubble-text,#1f2933)">711</text>
+       <circle cx="151.68" cy="-0.28" r="15.4" style="fill:var(--lf-class-polar,#9fdcee)"/>
+       <circle cx="151.68" cy="-0.28" r="15.4" style="fill:none;stroke:var(--lf-bubble-line,#5b6472)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+       <text x="151.68" y="-1.38" font-size="9.5" text-anchor="middle" font-weight="bold" style="fill:var(--lf-bubble-text,#1f2933)">GLN</text>
+       <text x="151.68" y="7.64" font-size="9.5" text-anchor="middle" style="fill:var(--lf-bubble-text,#1f2933)">711</text>
       </g>
       <g class="residue lf-part lf-t-r741 lf-o-r741" data-class="hydrophobic" data-contact="only" data-form="node" data-residue="A:LEU741" data-residue-number="741" tabindex="0">
        <title>Leu741: hydrophobic contact</title>
@@ -416,23 +416,23 @@
       </g>
       <g class="residue lf-part lf-t-r745 lf-o-r745" data-class="hydrophobic" data-contact="absent" data-form="node" data-residue="A:MET745" data-residue-number="745" tabindex="0">
        <title>Met745: no contact with bicalutamide</title>
-       <circle cx="152.21" cy="-52.81" r="15.4" style="fill:none;stroke:var(--lf-bubble-line,#5b6472)" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1.2 2.6"/>
-       <text x="152.21" y="-53.91" font-size="9.5" text-anchor="middle" style="fill:var(--lf-text-muted,#667085)">MET</text>
-       <text x="152.21" y="-44.89" font-size="9.5" text-anchor="middle" style="fill:var(--lf-text-muted,#667085)">745</text>
+       <circle cx="153.05" cy="-39.5" r="15.4" style="fill:none;stroke:var(--lf-bubble-line,#5b6472)" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1.2 2.6"/>
+       <text x="153.05" y="-40.6" font-size="9.5" text-anchor="middle" style="fill:var(--lf-text-muted,#667085)">MET</text>
+       <text x="153.05" y="-31.58" font-size="9.5" text-anchor="middle" style="fill:var(--lf-text-muted,#667085)">745</text>
       </g>
       <g class="residue lf-part lf-t-r752 lf-o-r752" data-class="positive" data-contact="shared" data-form="node" data-residue="A:ARG752" data-residue-number="752" tabindex="0">
        <title>Arg752: hydrogen bond, water bridge</title>
-       <circle cx="157.51" cy="-0.91" r="15.4" style="fill:var(--lf-class-positive,#a9a6f0)"/>
-       <circle cx="157.51" cy="-0.91" r="15.4" style="fill:none;stroke:var(--lf-bubble-line,#5b6472)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
-       <text x="157.51" y="-2.01" font-size="9.5" text-anchor="middle" font-weight="bold" style="fill:var(--lf-bubble-text,#1f2933)">ARG</text>
-       <text x="157.51" y="7.01" font-size="9.5" text-anchor="middle" style="fill:var(--lf-bubble-text,#1f2933)">752</text>
+       <circle cx="55" cy="-84.1" r="15.4" style="fill:var(--lf-class-positive,#a9a6f0)"/>
+       <circle cx="55" cy="-84.1" r="15.4" style="fill:none;stroke:var(--lf-bubble-line,#5b6472)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+       <text x="55" y="-85.2" font-size="9.5" text-anchor="middle" font-weight="bold" style="fill:var(--lf-bubble-text,#1f2933)">ARG</text>
+       <text x="55" y="-76.18" font-size="9.5" text-anchor="middle" style="fill:var(--lf-bubble-text,#1f2933)">752</text>
       </g>
       <g class="residue lf-part lf-t-r764 lf-o-r764" data-class="hydrophobic" data-contact="shared" data-form="node" data-residue="A:PHE764" data-residue-number="764" tabindex="0">
        <title>Phe764: hydrophobic contact</title>
-       <circle cx="142.87" cy="38.18" r="15.4" style="fill:var(--lf-class-hydrophobic,#b8dc7a)"/>
-       <circle cx="142.87" cy="38.18" r="15.4" style="fill:none;stroke:var(--lf-bubble-line,#5b6472)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
-       <text x="142.87" y="37.08" font-size="9.5" text-anchor="middle" font-weight="bold" style="fill:var(--lf-bubble-text,#1f2933)">PHE</text>
-       <text x="142.87" y="46.1" font-size="9.5" text-anchor="middle" style="fill:var(--lf-bubble-text,#1f2933)">764</text>
+       <circle cx="142.87" cy="38.23" r="15.4" style="fill:var(--lf-class-hydrophobic,#b8dc7a)"/>
+       <circle cx="142.87" cy="38.23" r="15.4" style="fill:none;stroke:var(--lf-bubble-line,#5b6472)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+       <text x="142.87" y="37.13" font-size="9.5" text-anchor="middle" font-weight="bold" style="fill:var(--lf-bubble-text,#1f2933)">PHE</text>
+       <text x="142.87" y="46.15" font-size="9.5" text-anchor="middle" style="fill:var(--lf-bubble-text,#1f2933)">764</text>
       </g>
       <g class="residue lf-part lf-t-r873 lf-o-r873" data-class="hydrophobic" data-contact="absent" data-form="node" data-residue="A:LEU873" data-residue-number="873" tabindex="0">
        <title>Leu873: no contact with bicalutamide</title>
@@ -499,8 +499,8 @@
  </g>
  <g class="block" transform="translate(18 483.35)">
   <g class="footnotes">
-   <text x="0" y="7.54" font-size="10.5" style="fill:var(--lf-text-muted,#667085)">Residue positions are identical in both panels. Fingerprint similarity (Tanimoto) 0.25: 4 shared contacts, 5 only metribolone (R1881), 7 only bicalutamide.</text>
-   <text x="0" y="22.76" font-size="10.5" style="fill:var(--lf-text-muted,#667085)">Hydrophobic contacts carry no line.</text>
+   <text x="0" y="7.54" font-size="10.5" style="fill:var(--lf-text-muted,#667085)">Residue positions are identical in both panels. Fingerprint similarity (Tanimoto) 0.25: 4 shared contacts, 5 only metribolone (R1881), 7 only</text>
+   <text x="0" y="22.76" font-size="10.5" style="fill:var(--lf-text-muted,#667085)">bicalutamide. Hydrophobic contacts carry no line.</text>
   </g>
  </g>
 </svg>

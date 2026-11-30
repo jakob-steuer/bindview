@@ -49,6 +49,11 @@ __all__ = ["LayoutParams", "LayoutResult", "layout_bodies", "layout_key", "audit
 _LABEL_T = np.array([0.5, 0.4, 0.6, 0.31, 0.69])
 
 
+#: Whether a layout keeps room on a line for the distance written on it (``LayoutParams.room``). Off, a layout is made
+#: as it was before that room was kept: for a test of a figure that is too crowded to be laid out without it.
+ROOM = True
+
+
 @dataclass(frozen=True)
 class LayoutParams:
     unit: float = 30.0               # one bond length; makes the cost terms dimensionless
@@ -79,6 +84,7 @@ class LayoutParams:
     w_self: float = 3.0              # a link running over its own residue's drawing
     w_assoc: float = 1.2             # a line-less contact sitting nearer to some other ligand atom
     w_fan: float = 1.5               # two links into one site at (nearly) the same angle
+    room: bool = True                # a line has, as it is drawn, the room that the distance written on it needs
 
 
 @dataclass
@@ -146,6 +152,7 @@ class _Batch:
 
 class _Engine:
     def __init__(self, fld: LigandField, bodies: Sequence[Body], params: LayoutParams) -> None:
+        self.room = params.room and ROOM
         self.field = fld
         self.bodies = list(bodies)
         self.p = params
@@ -310,6 +317,9 @@ class _Engine:
         """``(N,)`` booleans: are the links of a pose long enough, and do they run through nothing they may not?"""
         a, b, length = links
         ok = (length >= body._minlen[None, :] - 1e-9).all(axis=1)
+        if self.room and body._minvis.any():
+            # The line as it is drawn, cut back to the ink at its ends, holds what is written on it.
+            ok &= (np.linalg.norm(b - a, axis=2) >= body._minvis[None, :] - 1e-9).all(axis=1)
         for k, port in enumerate(body.ports):
             if port.drawn:
                 ok &= ~self.field.boxes_crossed(a[:, k], b[:, k], body._targets[k], reach=float(body._reach[k]))

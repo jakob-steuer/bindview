@@ -46,6 +46,7 @@ from .interactions import (Interaction, InteractionType, check_confidence_scale,
 from .interactive import NOTHING_TO_POINT_AT, ROOT_CLASS
 from .ions import bridges, holders, seat, with_ions, without_the_bridge
 from .layout import LayoutParams, LayoutResult, LigandField, audit_layout, layout_bodies, layout_key
+from .layout import engine as _engine
 from .ligand import Ligand, build_ligand
 from .pae import Pae, PaeDraws, pae_key, read_pae
 from .residues import format_residue_label
@@ -241,6 +242,13 @@ _WHOSE_DISTANCES = " Distances are that model's."
 
 class Diagram:
     """A ligand, its named atoms, and the interactions resolved onto them."""
+
+    #: Whether its layouts keep room on a line for the distance written on it (:meth:`render`).
+    _room = True
+
+    @property
+    def _roomy(self) -> bool:
+        return self._room and _engine.ROOM
 
     def __init__(self, ligand: Ligand, interactions: Sequence[ResolvedInteraction], *,
                  structure: Structure | None = None, ligand_key: ResidueKey | None = None,
@@ -672,6 +680,23 @@ class Diagram:
         the same audit as an engine layout, so a node dragged onto another
         makes the result ``unreadable`` unless ``on_unreadable="render"``.
         """
+        result = self._render(style, theme, metrics=metrics, graph=graph, **options)
+        if (graph is None and self._roomy and result.status == "unreadable" and result.quality is not None
+                and result.quality.unplaced):
+            # Room for a written distance is no reason to leave a residue without a place: where the figure laid out
+            # with it is not readable for that, it is laid out as before, and that figure is kept where it is.
+            self._room = False
+            try:
+                plain = self._render(style, theme, metrics=metrics, graph=graph, **options)
+            finally:
+                self._room = True
+            if plain.status != "unreadable":
+                return plain
+        return result
+
+    def _render(self, style: str, theme: "str | Palette", *, metrics: Metrics | None, graph: Graph | None,
+                **options: Any) -> RenderResult:
+        """:meth:`render`, with the layout keeping room for written distances or not (``_room``)."""
         opts = RenderOptions(**options)
         _check_sizes(opts)
         asked_for_water = opts.solvent_sites
@@ -1126,7 +1151,7 @@ class Diagram:
         # decided where the scene is written, so a figure and its interactive copy share one too.
         # Nor does a mask of absent residues move anything: with and without it a figure has one layout.
         key = (style_obj.name, m, replace(opts, interactive=False, stylesheet="inline", effort="full"),
-               frozenset(palette.elements), haste, self._drawn_from())
+               frozenset(palette.elements), haste, self._drawn_from(), self._roomy)
         hit = self._kept(key)
         if hit is None:
             hit = self._keep(key, self._compose_uncached(style_obj, palette, m, opts, drawable, haste=haste))
@@ -1212,7 +1237,8 @@ class Diagram:
             ctx.exposure = self.ligand_exposure()
         bodies = style_obj.bodies(ctx)
         _set_fans(bodies)
-        params = LayoutParams(unit=m.bond_length, give_up=(0, _crowded(len(bodies)), _hopeless(len(bodies)))[haste])
+        params = LayoutParams(unit=m.bond_length, give_up=(0, _crowded(len(bodies)), _hopeless(len(bodies)))[haste],
+                              room=self._roomy)
         # What is written on an atom moves nothing: the figure is laid out with the atoms' names whatever is written.
         laid, laid_dep = bodies, dep
         if given is None and opts.atom_labels != "names":

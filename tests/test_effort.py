@@ -173,6 +173,8 @@ def test_a_crowded_chain_is_given_up_after_two_looks(runs, monkeypatch):
     given up after the first look and the roomiest, each left half way, and a table is drawn."""
     monkeypatch.setattr(module, "_crowded", lambda n: 3)          # (so that this one is given up)
     monkeypatch.setattr(module, "_hopeless", lambda n: 1)
+    monkeypatch.setattr(engine, "ROOM", False)                    # (laid out without room for written distances,
+                                                                  # with which it is not this crowded)
     dia = one_residue()
     none = dia.render(effort="quick", on_unreadable="none")
     assert none.status == "unreadable" and none.svg is None
@@ -214,6 +216,8 @@ def test_what_was_given_up_is_not_what_a_patient_figure_is_made_of(runs, monkeyp
     set so that it is given up."""
     monkeypatch.setattr(module, "_crowded", lambda n: 1)          # (so that this one is given up)
     monkeypatch.setattr(module, "_hopeless", lambda n: 1)
+    monkeypatch.setattr(engine, "ROOM", False)                    # (laid out without room for written distances,
+                                                                  # with which it is not this crowded)
     whole = one_residue_kept().render()                           # six layouts, as with full effort
     assert whole.status == "unreadable" and "not tried any further" not in whole.warnings[-1]
     del runs[:]

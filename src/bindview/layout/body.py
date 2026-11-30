@@ -58,6 +58,9 @@ class Port:
     target: Point
     ideal: float
     min_length: float = 0.0
+    #: How long the line must be as it is drawn, from the ink at one end to the ink at the other: room for a
+    #: distance written on it, and for its arrowhead. ``min_length`` is of the line from centre to centre.
+    min_visible: float = 0.0
     weight: float = 1.0
     drawn: bool = True
     port_radius: float = 0.0
@@ -155,6 +158,7 @@ class Body:
         self._drawn = np.array([p.drawn for p in self.ports], dtype=bool)
         self._ideal = np.array([p.ideal for p in self.ports], dtype=float)
         self._minlen = np.array([p.min_length for p in self.ports], dtype=float)
+        self._minvis = np.array([p.min_visible for p in self.ports], dtype=float)
         self._weight = np.array([p.weight for p in self.ports], dtype=float)
         self._rport = np.array([p.port_radius for p in self.ports], dtype=float)
         self._rtarget = np.array([p.target_radius for p in self.ports], dtype=float)

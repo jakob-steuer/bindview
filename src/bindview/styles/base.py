@@ -683,6 +683,10 @@ LINK_STYLES: dict[InteractionType, LinkStyle] = {
 
 _ARROW_LEN = 6.4
 _ARROW_HALF = 2.5
+#: What a written distance takes of its line beyond its own width: air on both sides of it (a line is broken
+#: around the number), and on a hydrogen bond or water bridge the arrowhead and a little air before it.
+LABEL_ROOM = 13.0
+ARROW_ROOM = _ARROW_LEN + 2.0
 #: The highlight a covalent bond stands on: its colour, and its width in widths of a contact's line.
 HIGHLIGHT = "warning"
 COVALENT_GLOW = 6.5
@@ -853,7 +857,8 @@ def link_items(a: Point, b: Point, kind: InteractionType, metrics: Metrics, *, l
         out.append(Line(a[0], a[1], b[0], b[1],
                         Paint(stroke=HIGHLIGHT, width=COVALENT_GLOW * metrics.interaction_width, cap="round",
                               opacity=0.4 * opacity)))
-    if arrow in ("a", "b") and length > 2.5 * _ARROW_LEN:
+    headed = arrow in ("a", "b") and length > 2.5 * _ARROW_LEN
+    if headed:
         tip = a if arrow == "a" else b
         back = add(tip, mul(u, _ARROW_LEN if arrow == "a" else -_ARROW_LEN))
         n = perp(u)
@@ -866,9 +871,16 @@ def link_items(a: Point, b: Point, kind: InteractionType, metrics: Metrics, *, l
             end = lerp(tip, back, 0.85)
     pieces = [(start, end)]
     if label and not tag:
-        mid = lerp(a, b, label_at)
         w = text_width(label, metrics.distance_font) + 3.0
         h = CAP_HEIGHT * metrics.distance_font + 3.4
+        if headed:
+            # A number that would run into its arrowhead moves back along the line, as far as the line allows.
+            reach = abs(u[0]) * w / 2.0 + abs(u[1]) * h / 2.0
+            lo = reach + (_ARROW_LEN if arrow == "a" else 0.0)
+            hi = length - reach - (_ARROW_LEN if arrow == "b" else 0.0)
+            if lo <= hi:
+                label_at = min(max(label_at, lo / length), hi / length)
+        mid = lerp(a, b, label_at)
         pieces = _cut_by_box(start, end, (mid[0] - w / 2.0, mid[1] - h / 2.0, mid[0] + w / 2.0, mid[1] + h / 2.0))
         out.append(Text.plain(mid[0], mid[1] + CAP_HEIGHT * metrics.distance_font / 2.0, label,
                               metrics.distance_font, style.token, opacity=opacity))
@@ -1381,11 +1393,17 @@ def make_ports(ctx: Context, infos: Sequence[PortInfo], locate) -> list[Port]:
         if label is not None:
             # A printed distance needs room whatever the bond length.
             ideal_px = max(ideal_px, label[0] + 24.0)
-            min_px = max(min_px, label[0] + 13.0)
+            min_px = max(min_px, label[0] + LABEL_ROOM)
         ends = info.target.extent + extent + tag_slack(ctx.dep, info)
+        # The same room on the line as it is drawn: ``ends`` is what the ends usually cut off it, and the box of a
+        # residue in a column or the label of an atom can cut off more.
+        visible = 0.0
+        if label is not None and info.drawn:
+            arrowed = info.kind in (T.HBOND, T.WATER_BRIDGE) and not info.predicted
+            visible = label[0] + LABEL_ROOM + (ARROW_ROOM if arrowed else 0.0)
         ports.append(Port(
             local=local, target=info.target.point, ideal=ideal_px + ends,
-            min_length=min_px + ends if info.drawn else 0.0,
+            min_length=min_px + ends if info.drawn else 0.0, min_visible=visible,
             weight=SPRINGS["link"] if info.drawn else SPRINGS["sightline"] / n_sight, drawn=info.drawn,
             port_radius=port_radius, target_radius=info.target.radius, target_reach=info.target.extent,
             label_size=label,

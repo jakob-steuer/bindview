@@ -5,7 +5,7 @@
  <g class="confidence" data-contact-pae-draws="2" data-contact-pae-max="9.2" data-contact-pae-min="0.4" data-ligand-plddt="80.6" data-pocket-plddt="88.3">
   <text x="18" y="26.26" font-size="11.5" fill="#667085">Model confidence  residues around pLDDT <tspan fill="#1f2933" font-weight="bold">88</tspan>  ·  boxes pLDDT <tspan fill="#1f2933" font-weight="bold">81</tspan>  ·  contact PAE, median of 2 draws <tspan fill="#1f2933" font-weight="bold">0.4–9.2 Å</tspan></text>
  </g>
- <g class="diagram" transform="translate(316.48 314.88)">
+ <g class="diagram" transform="translate(319.16 314.88)">
   <g class="backdrop">
    <rect x="-83.84" y="-229.8" width="52.68" height="23.68" rx="8.34" fill="#c9ced6" opacity="0.55"/>
    <rect x="-87.21" y="-273.33" width="51.74" height="22.74" rx="7.87" fill="#c9ced6" opacity="0.55"/>
@@ -33,26 +33,26 @@
    </g>
    <g class="interaction hbond" data-confidence="very_low" data-distance="3.18" data-ligand-atoms="3/OG" data-ligand-part="side-chain" data-ligand-residue="Ser3" data-pae="8.1" data-pae-draws="6.9 9.4" data-plddt="44.1" data-protein-atoms="O" data-residue="A:GLU53" data-type="hbond">
     <title>Hydrogen bond: Glu53 O – Ser 3 of chain B (side chain: 3/OG), 3.18 Å, contact pLDDT 44, PAE 8.1 Å (median of 2 draws, 6.9 to 9.4)</title>
-    <polygon points="-135.42,-229.05 -128.85,-227.79 -129.26,-231.65" fill="#c026d3" opacity="0.42"/>
-    <text x="-113.53" y="-229.77" font-size="9.5" fill="#c026d3" opacity="0.42">?</text>
-    <text x="-105.61" y="-229.77" font-size="9.5" fill="#1f2933">PAE 8</text>
-    <line x1="-130.01" y1="-229.62" x2="-115.03" y2="-231.19" fill="none" stroke="#c026d3" stroke-width="0.68" stroke-linejoin="round" opacity="0.42"/>
-    <line x1="-77.18" y1="-235.16" x2="-56.79" y2="-237.3" fill="none" stroke="#c026d3" stroke-width="0.68" stroke-linejoin="round" opacity="0.42"/>
+    <polygon points="-140.71,-236.17 -134.25,-234.46 -134.38,-238.33" fill="#c026d3" opacity="0.42"/>
+    <text x="-116.32" y="-234.21" font-size="9.5" fill="#c026d3" opacity="0.42">?</text>
+    <text x="-108.4" y="-234.21" font-size="9.5" fill="#1f2933">PAE 8</text>
+    <line x1="-135.27" y1="-236.36" x2="-117.82" y2="-236.97" fill="none" stroke="#c026d3" stroke-width="0.68" stroke-linejoin="round" opacity="0.42"/>
+    <line x1="-79.97" y1="-238.28" x2="-57.08" y2="-239.07" fill="none" stroke="#c026d3" stroke-width="0.68" stroke-linejoin="round" opacity="0.42"/>
    </g>
    <g class="interaction hbond" data-confidence="very_low" data-distance="3.46" data-ligand-atoms="4/OG" data-ligand-part="side-chain" data-ligand-residue="Ser4" data-pae="7.5" data-pae-draws="6.7 8.3" data-plddt="43.3" data-protein-atoms="OE1" data-residue="A:GLU53" data-type="hbond">
     <title>Hydrogen bond: Glu53 OE1 – Ser 4 of chain B (side chain: 4/OG), 3.46 Å, contact pLDDT 43, PAE 7.5 Å (median of 2 draws, 6.7 to 8.3)</title>
-    <polygon points="-136.42,-233.23 -129.75,-233.71 -131.14,-237.33" fill="#c026d3" opacity="0.42"/>
-    <text x="-127.25" y="-240" font-size="9.5" fill="#c026d3" opacity="0.42">?</text>
-    <text x="-119.33" y="-240" font-size="9.5" fill="#1f2933">PAE 7</text>
-    <line x1="-131.34" y1="-235.17" x2="-123.18" y2="-238.3" fill="none" stroke="#c026d3" stroke-width="0.68" stroke-linejoin="round" stroke-dasharray="4.2 2.6" opacity="0.42"/>
-    <line x1="-96.47" y1="-248.52" x2="-83.23" y2="-253.59" fill="none" stroke="#c026d3" stroke-width="0.68" stroke-linejoin="round" stroke-dasharray="4.2 2.6" opacity="0.42"/>
+    <polygon points="-141.29,-239.98 -134.61,-239.8 -135.63,-243.54" fill="#c026d3" opacity="0.42"/>
+    <text x="-124.91" y="-245.86" font-size="9.5" fill="#c026d3" opacity="0.42">?</text>
+    <text x="-116.99" y="-245.86" font-size="9.5" fill="#1f2933">PAE 7</text>
+    <line x1="-136.05" y1="-241.42" x2="-126.06" y2="-244.16" fill="none" stroke="#c026d3" stroke-width="0.68" stroke-linejoin="round" stroke-dasharray="4.2 2.6" opacity="0.42"/>
+    <line x1="-88.9" y1="-254.38" x2="-84.94" y2="-255.47" fill="none" stroke="#c026d3" stroke-width="0.68" stroke-linejoin="round" stroke-dasharray="4.2 2.6" opacity="0.42"/>
    </g>
    <g class="interaction saltbridge" data-confidence="very_low" data-distance="2.72" data-ligand-atoms="2/NE,2/NH1,2/NH2" data-ligand-part="side-chain" data-ligand-residue="Arg2" data-pae="9.1" data-pae-draws="7.3 11.0" data-plddt="45.4" data-protein-atoms="OE1,OE2" data-residue="A:GLU53" data-type="saltbridge">
     <title>Salt bridge: Glu53 (−) – Arg 2 of chain B (side chain: 2/NE, 2/NH1, 2/NH2), 2.72 Å, contact pLDDT 45, PAE 9.1 Å (median of 2 draws, 7.3 to 11.0)</title>
-    <text x="-121.34" y="-219.16" font-size="9.5" fill="#2563eb" opacity="0.42">?</text>
-    <text x="-113.42" y="-219.16" font-size="9.5" fill="#1f2933">PAE 9</text>
-    <line x1="-135.41" y1="-225.7" x2="-122.84" y2="-224.45" fill="none" stroke="#2563eb" stroke-width="1.18" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0.01 3.7" opacity="0.42"/>
-    <line x1="-84.98" y1="-220.69" x2="-82.91" y2="-220.49" fill="none" stroke="#2563eb" stroke-width="1.18" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0.01 3.7" opacity="0.42"/>
+    <text x="-123.19" y="-223.09" font-size="9.5" fill="#2563eb" opacity="0.42">?</text>
+    <text x="-115.27" y="-223.09" font-size="9.5" fill="#1f2933">PAE 9</text>
+    <line x1="-140.95" y1="-232.73" x2="-124.69" y2="-229.85" fill="none" stroke="#2563eb" stroke-width="1.18" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0.01 3.7" opacity="0.42"/>
+    <line x1="-86.83" y1="-223.15" x2="-82.3" y2="-222.35" fill="none" stroke="#2563eb" stroke-width="1.18" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0.01 3.7" opacity="0.42"/>
    </g>
    <g class="interaction hydrophobic" data-confidence="very_high" data-distance="3.57" data-ligand-atoms="36/CD1" data-ligand-part="side-chain" data-ligand-residue="Leu36" data-pae="0.7" data-pae-draws="0.7 0.7" data-plddt="90.4" data-protein-atoms="CD2" data-residue="A:LEU55" data-type="hydrophobic">
     <title>Hydrophobic contact: Leu55 CD2 – Leu 36 of chain B (side chain: 36/CD1), 3.57 Å, contact pLDDT 90, PAE 0.7 Å (median of 2 draws, 0.7 to 0.7)</title>
@@ -266,9 +266,9 @@
    </g>
    <g class="residue" data-class="negative" data-confidence="confident" data-form="bubble" data-plddt="86.9" data-residue="A:GLU53">
     <title>Glu53: hydrogen bond, salt bridge; residue pLDDT 87</title>
-    <path d="M-132.48 -229.73 L-139.2 -219.24 A15 15 0 1 1 -141.56 -238.26 Z" fill="#f4a98a" stroke="#5b6472" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="-151.83" y="-228.43" font-size="9.5" text-anchor="middle" font-weight="bold" fill="#1f2933">GLU</text>
-    <text x="-151.83" y="-219.41" font-size="9.5" text-anchor="middle" fill="#1f2933">53</text>
+    <path d="M-137.72 -236.39 L-145.28 -226.49 A15 15 0 1 1 -146.06 -245.65 Z" fill="#f4a98a" stroke="#5b6472" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="-157.2" y="-236.7" font-size="9.5" text-anchor="middle" font-weight="bold" fill="#1f2933">GLU</text>
+    <text x="-157.2" y="-227.68" font-size="9.5" text-anchor="middle" fill="#1f2933">53</text>
    </g>
    <g class="residue" data-class="hydrophobic" data-confidence="very_high" data-form="bubble" data-plddt="90.7" data-residue="A:LEU55">
     <title>Leu55: hydrophobic contact; residue pLDDT 91</title>

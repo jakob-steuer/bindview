@@ -420,32 +420,32 @@
   <g class="more lf-m-r640" data-residue="A:GLU640" transform="translate(276.57 189.5)" display="none">
    <g class="more-interaction hbond" data-distance="2.86" data-ligand-atoms="N21" data-protein-atoms="OE1" data-residue="A:GLU640" data-residue-number="640" data-type="hbond">
     <title>Hydrogen bond: Glu640 OE1 – N21, 2.86 Å</title>
-    <polygon points="-9.37,58.98 -8.62,52.16 -13.45,53.45" style="fill:var(--lf-sch-hbond,#c026d3)"/>
-    <text x="-14.24" y="44.23" font-size="9.5" text-anchor="middle" style="fill:var(--lf-sch-hbond,#c026d3)">2.86</text>
-    <line x1="-10.78" y1="53.73" x2="-12.87" y2="45.93" style="fill:none;stroke:var(--lf-sch-hbond,#c026d3)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.6"/>
-    <line x1="-15.61" y1="35.71" x2="-19.11" y2="22.65" style="fill:none;stroke:var(--lf-sch-hbond,#c026d3)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.6"/>
+    <polygon points="-15.35,69.59 -13.71,62.92 -18.67,63.58" style="fill:var(--lf-sch-hbond,#c026d3)"/>
+    <text x="-18.36" y="50.16" font-size="9.5" text-anchor="middle" style="fill:var(--lf-sch-hbond,#c026d3)">2.86</text>
+    <line x1="-16.06" y1="64.2" x2="-17.69" y2="51.86" style="fill:none;stroke:var(--lf-sch-hbond,#c026d3)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.6"/>
+    <line x1="-19.03" y1="41.64" x2="-21.37" y2="23.9" style="fill:none;stroke:var(--lf-sch-hbond,#c026d3)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.6"/>
    </g>
    <g class="more-contact hydrophobic" data-distance="3.57" data-ligand-atoms="C29" data-protein-atoms="CG" data-residue="A:GLU640" data-residue-number="640" data-type="hydrophobic">
     <title>Hydrophobic contact: Glu640 CG – C29, 3.57 Å</title>
-    <line x1="-70.44" y1="38.59" x2="-66.32" y2="41.41" style="fill:none;stroke:var(--lf-hydrophobic,#c0392b)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="-72.41" y1="40.46" x2="-69.79" y2="44.72" style="fill:none;stroke:var(--lf-hydrophobic,#c0392b)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="-74.96" y1="41.37" x2="-74.3" y2="46.33" style="fill:none;stroke:var(--lf-hydrophobic,#c0392b)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="-45.7" y1="87.38" x2="-49" y2="85.12" style="fill:none;stroke:var(--lf-hydrophobic,#c0392b)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="-44.34" y1="86.08" x2="-46.44" y2="82.68" style="fill:none;stroke:var(--lf-hydrophobic,#c0392b)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="-42.58" y1="85.46" x2="-43.1" y2="81.49" style="fill:none;stroke:var(--lf-hydrophobic,#c0392b)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="-71.17" y1="39.48" x2="-67.59" y2="42.97" style="fill:none;stroke:var(--lf-hydrophobic,#c0392b)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="-73.43" y1="40.97" x2="-71.59" y2="45.62" style="fill:none;stroke:var(--lf-hydrophobic,#c0392b)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="-76.1" y1="41.42" x2="-76.32" y2="46.42" style="fill:none;stroke:var(--lf-hydrophobic,#c0392b)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="-54.94" y1="92.82" x2="-57.8" y2="90.02" style="fill:none;stroke:var(--lf-hydrophobic,#c0392b)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="-53.38" y1="91.78" x2="-54.85" y2="88.06" style="fill:none;stroke:var(--lf-hydrophobic,#c0392b)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="-51.53" y1="91.47" x2="-51.35" y2="87.48" style="fill:none;stroke:var(--lf-hydrophobic,#c0392b)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
    </g>
    <g class="more-residue" data-class="negative" data-detail="sidechain" data-form="fragment" data-residue="A:GLU640" data-residue-number="640">
     <g class="fragment">
-     <line x1="-76.01" y1="115.56" x2="-51.6" y2="112.56" style="fill:none;stroke:var(--lf-protein-bond,#6b7a90)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <line x1="-51.6" y1="112.56" x2="-41.99" y2="89.92" style="fill:none;stroke:var(--lf-protein-bond,#6b7a90)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <line x1="-41.99" y1="89.92" x2="-17.57" y2="86.92" style="fill:none;stroke:var(--lf-protein-bond,#6b7a90)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <line x1="-15.99" y1="87.59" x2="-8.17" y2="69.19" style="fill:none;stroke:var(--lf-protein-bond,#6b7a90)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <line x1="-19.15" y1="86.25" x2="-11.91" y2="69.19" style="fill:none;stroke:var(--lf-protein-bond,#6b7a90)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <line x1="-17.57" y1="86.92" x2="-6.46" y2="101.66" style="fill:none;stroke:var(--lf-protein-bond,#6b7a90)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <text x="-7.96" y="67.69" font-size="9.5" text-anchor="middle" style="fill:var(--lf-element-O,#d6332a)">O</text>
-     <text x="-2.76" y="109.98" font-size="9.5" text-anchor="middle" style="fill:var(--lf-element-O,#d6332a)">O</text>
+     <line x1="-88.81" y1="116.95" x2="-64.21" y2="117.17" style="fill:none;stroke:var(--lf-protein-bond,#6b7a90)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="-64.21" y1="117.17" x2="-51.73" y2="95.97" style="fill:none;stroke:var(--lf-protein-bond,#6b7a90)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="-51.73" y1="95.97" x2="-27.13" y2="96.18" style="fill:none;stroke:var(--lf-protein-bond,#6b7a90)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="-25.65" y1="97.06" x2="-15.54" y2="79.9" style="fill:none;stroke:var(--lf-protein-bond,#6b7a90)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="-28.61" y1="95.31" x2="-19.53" y2="79.9" style="fill:none;stroke:var(--lf-protein-bond,#6b7a90)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="-27.13" y1="96.18" x2="-17.79" y2="112.68" style="fill:none;stroke:var(--lf-protein-bond,#6b7a90)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <text x="-14.64" y="78.4" font-size="9.5" text-anchor="middle" style="fill:var(--lf-element-O,#d6332a)">O</text>
+     <text x="-15.01" y="121.01" font-size="9.5" text-anchor="middle" style="fill:var(--lf-element-O,#d6332a)">O</text>
     </g>
-    <text x="-101.39" y="122.98" font-size="12" text-anchor="middle" font-weight="bold" style="fill:var(--lf-protein-label,#1f2933)">Glu640</text>
+    <text x="-113.87" y="121.04" font-size="12" text-anchor="middle" font-weight="bold" style="fill:var(--lf-protein-label,#1f2933)">Glu640</text>
    </g>
   </g>
   <g class="more lf-m-r644" data-residue="A:LEU644" transform="translate(276.57 189.5)" display="none">
@@ -517,27 +517,27 @@
   <g class="more lf-m-r670" data-residue="A:THR670" transform="translate(276.57 189.5)" display="none">
    <g class="more-interaction hbond" data-distance="2.95" data-ligand-atoms="N13" data-protein-atoms="OG1" data-residue="A:THR670" data-residue-number="670" data-type="hbond">
     <title>Hydrogen bond: Thr670 OG1 – N13, 2.95 Å</title>
-    <polygon points="65.56,58.9 69.63,53.37 64.8,52.07" style="fill:var(--lf-sch-hbond,#c026d3)"/>
-    <text x="70.43" y="44.14" font-size="9.5" text-anchor="middle" style="fill:var(--lf-sch-hbond,#c026d3)">2.95</text>
-    <line x1="66.97" y1="53.65" x2="69.06" y2="45.84" style="fill:none;stroke:var(--lf-sch-hbond,#c026d3)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.6"/>
-    <line x1="71.8" y1="35.62" x2="75.3" y2="22.57" style="fill:none;stroke:var(--lf-sch-hbond,#c026d3)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.6"/>
+    <polygon points="31.7,32.72 38.5,31.68 36,27.35" style="fill:var(--lf-sch-hbond,#c026d3)"/>
+    <text x="52.6" y="24.06" font-size="9.5" text-anchor="middle" style="fill:var(--lf-sch-hbond,#c026d3)">2.95</text>
+    <line x1="36.42" y1="30" x2="43.75" y2="25.76" style="fill:none;stroke:var(--lf-sch-hbond,#c026d3)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.6"/>
+    <line x1="61.45" y1="15.54" x2="73.5" y2="8.58" style="fill:none;stroke:var(--lf-sch-hbond,#c026d3)" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.6"/>
    </g>
    <g class="more-contact hydrophobic" data-distance="3.35" data-ligand-atoms="C19" data-protein-atoms="CG2" data-residue="A:THR670" data-residue-number="670" data-type="hydrophobic">
     <title>Hydrophobic contact: Thr670 CG2 – C19, 3.35 Å</title>
-    <line x1="51.66" y1="-34.13" x2="49.83" y2="-29.48" style="fill:none;stroke:var(--lf-hydrophobic,#c0392b)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="49.4" y1="-35.63" x2="45.83" y2="-32.12" style="fill:none;stroke:var(--lf-hydrophobic,#c0392b)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="37.59" y1="25.75" x2="36.79" y2="21.84" style="fill:none;stroke:var(--lf-hydrophobic,#c0392b)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="39.47" y1="25.77" x2="40.33" y2="21.86" style="fill:none;stroke:var(--lf-hydrophobic,#c0392b)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="41.18" y1="26.55" x2="43.56" y2="23.33" style="fill:none;stroke:var(--lf-hydrophobic,#c0392b)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="58.77" y1="-35.72" x2="62.41" y2="-32.29" style="fill:none;stroke:var(--lf-hydrophobic,#c0392b)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="56.54" y1="-34.18" x2="58.46" y2="-29.56" style="fill:none;stroke:var(--lf-hydrophobic,#c0392b)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="63.95" y1="47.68" x2="61.85" y2="44.27" style="fill:none;stroke:var(--lf-hydrophobic,#c0392b)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="65.72" y1="47.04" x2="65.18" y2="43.08" style="fill:none;stroke:var(--lf-hydrophobic,#c0392b)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="67.59" y1="47.19" x2="68.72" y2="43.35" style="fill:none;stroke:var(--lf-hydrophobic,#c0392b)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
    </g>
    <g class="more-residue" data-class="polar" data-detail="sidechain" data-form="fragment" data-residue="A:THR670" data-residue-number="670">
     <g class="fragment">
-     <line x1="21.85" y1="69.38" x2="41.5" y2="54.58" style="fill:none;stroke:var(--lf-protein-bond,#6b7a90)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <line x1="41.5" y1="54.58" x2="58.95" y2="61.99" style="fill:none;stroke:var(--lf-protein-bond,#6b7a90)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <line x1="41.5" y1="54.58" x2="38.5" y2="30.16" style="fill:none;stroke:var(--lf-protein-bond,#6b7a90)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <text x="64.14" y="67.6" font-size="9.5" text-anchor="middle" style="fill:var(--lf-element-O,#d6332a)">O</text>
+     <line x1="32.74" y1="77.74" x2="41.95" y2="54.93" style="fill:none;stroke:var(--lf-protein-bond,#6b7a90)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="41.95" y1="54.93" x2="30.64" y2="40.45" style="fill:none;stroke:var(--lf-protein-bond,#6b7a90)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="41.95" y1="54.93" x2="66.31" y2="51.5" style="fill:none;stroke:var(--lf-protein-bond,#6b7a90)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <text x="26.81" y="38.95" font-size="9.5" text-anchor="middle" style="fill:var(--lf-element-O,#d6332a)">O</text>
     </g>
-    <text x="2.68" y="88.14" font-size="12" text-anchor="middle" font-weight="bold" style="fill:var(--lf-protein-label,#1f2933)">Thr670</text>
+    <text x="26.32" y="97.93" font-size="12" text-anchor="middle" font-weight="bold" style="fill:var(--lf-protein-label,#1f2933)">Thr670</text>
    </g>
   </g>
   <g class="more lf-m-r673" data-residue="A:CYS673" transform="translate(276.57 189.5)" display="none">

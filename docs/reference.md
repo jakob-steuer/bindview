@@ -331,7 +331,11 @@ line of which less than half would be left, are not broken.
    each is seated at the cheapest of up to 4,000 candidate poses within 7 bond lengths. The cost: link lengths
    against their ideal (a short link costs 4 times a long one), lines crossing ligand bonds or other lines, lines
    over ligand ink, distance from the ligand. Collision is a hard rule, not a cost: at least 5 units between two
-   bodies, 3 between a line and a body it does not end on.
+   bodies, 3 between a line and a body it does not end on. So is room for a written distance: as it is drawn, from
+   the ink at one end to the ink at the other, a line that carries its distance is at least the number's width and
+   13 units long, and 8.4 more where it ends in an arrowhead. Where that leaves a residue without a place, so that
+   the figure is not readable, the figure is laid out once more without that room, and drawn so where that is
+   readable. A number that would still reach its arrowhead moves back along the line.
 2. **Re-placement passes** lift each body and seat it again against the others, up to five times.
 3. **Ejection chains:** a body that is still badly placed tries the poses it wants, and whoever is in the way is
    moved; the exchange is kept where the total cost falls.
@@ -778,10 +782,10 @@ PLIP's tables, default page and options, CPU time of the first render (a laptop)
 
 | case | ligand atoms | residues | detailed | units | schematic | units |
 |---|---|---|---|---|---|---|
-| `kit_imatinib` | 37 | 13 | ok, 1.3 s | 664 × 435 | ok, 1.1 s | 598 × 400 |
-| `ar_bicalutamide` | 29 | 9 | ok, 0.7 s | 459 × 514 | ok, 0.5 s | 430 × 399 |
-| `ar_r1881` | 21 | 8 | ok, 0.6 s | 607 × 364 | ok, 0.4 s | 372 × 366 |
-| `dhfr_methotrexate` | 33 | 10 | ok, 1.1 s | 510 × 624 | ok, 0.7 s | 574 × 428 |
+| `kit_imatinib` | 37 | 13 | ok, 1.3 s | 664 × 439 | ok, 1.1 s | 598 × 400 |
+| `ar_bicalutamide` | 29 | 9 | ok, 0.7 s | 459 × 516 | ok, 0.5 s | 430 × 399 |
+| `ar_r1881` | 21 | 8 | ok, 0.6 s | 561 × 364 | ok, 0.4 s | 372 × 366 |
+| `dhfr_methotrexate` | 33 | 10 | ok, 1.1 s | 535 × 624 | ok, 0.7 s | 574 × 429 |
 | `ca2_celecoxib` | 26 | 5 | ok, 0.3 s | 339 × 406 | ok, 0.3 s | 311 × 483 |
 | `hb_carbon_monoxide` | 2 | 1 | ok, 0.1 s | 186 × 202 | ok, < 0.1 s | 220 × 185 |
 | `egfr_osimertinib` | 37 | 7 | ok, 0.7 s | 591 × 356 | ok, 0.6 s | 516 × 371 |

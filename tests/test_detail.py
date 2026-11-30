@@ -748,16 +748,16 @@ def differ(st) -> tuple[int, int]:
 
 def test_the_sizes_of_the_trimer_at_each_level():
     """The A-B interface of the trimer as boxes, with side chains and with every atom. 17 residues in the
-    column, 13 of them with atoms; 612 by 1003 units as boxes and 690 by 1172 with side chains, 1.17 times as
-    tall; the smallest text 6.4 and 5.5 pt; with every atom the figure narrows to 10 of the 17. The sizes and
+    column, 13 of them with atoms; 612 by 1103 units as boxes and 687 by 1172 with side chains, 1.06 times as
+    tall; the smallest text 5.9 and 5.5 pt; with every atom the figure narrows to 10 of the 17. The sizes and
     the points are regression values of the layout."""
     (_, a), (face, b), (most, c) = (interface(d, "detailed") for d in (None, "sidechain", "atoms"))
     assert a.status == b.status == c.status == "ok" and face.site.whole and not most.site.whole
     assert all(r.quality.valid and r.quality.readable for r in (a, b, c))
     assert (len(face.site.residues), sum(1 for box in boxes(b) if "beside" in box.data)) == (17, 13)
-    assert [f"{r.quality.width:.0f} × {r.quality.height:.0f}" for r in (a, b)] == ["612 × 1003", "690 × 1172"]
-    assert [f"{r.quality.min_font_pt:.1f}" for r in (a, b)] == ["6.4", "5.5"]
-    assert f"{b.quality.height / a.quality.height:.2f}" == "1.17"
+    assert [f"{r.quality.width:.0f} × {r.quality.height:.0f}" for r in (a, b)] == ["612 × 1103", "687 × 1172"]
+    assert [f"{r.quality.min_font_pt:.1f}" for r in (a, b)] == ["5.9", "5.5"]
+    assert f"{b.quality.height / a.quality.height:.2f}" == "1.06"
     assert len(most.site.residues) == 10
 
 

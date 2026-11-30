@@ -131,13 +131,19 @@ def haem() -> Diagram:
 
 def crowded():
     """The nonamer of HLA-A2 (3MRE) written as one hetero residue with its SMILES, with the plain distance table, and its
-    detailed figure with ``effort="quick"``: too crowded to be drawn, so a table is drawn instead."""
+    detailed figure with ``effort="quick"``, laid out without room for written distances (with which it is not this
+    crowded): too crowded to be drawn, so a table is drawn instead."""
     if "crowded" not in _kept:
         from bindview.distance_table import ligand_contacts
+        from bindview.layout import engine
 
         model, smiles = one_residue_peptide("mhc_peptide")
         dia = Diagram.from_structure(model, "LIG", smiles=smiles, interactions=ligand_contacts(model, "LIG", smiles))
-        _kept["crowded"] = (dia, dia.render(effort="quick"))
+        was, engine.ROOM = engine.ROOM, False
+        try:
+            _kept["crowded"] = (dia, dia.render(effort="quick"))
+        finally:
+            engine.ROOM = was
     return _kept["crowded"]
 
 

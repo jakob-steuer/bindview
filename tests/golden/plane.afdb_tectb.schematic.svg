@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="bindview" width="533.84" height="742.35" viewBox="0 0 533.84 742.35" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" class="bindview" width="533.84" height="692.09" viewBox="0 0 533.84 692.09" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif" role="img">
  <title>the N-terminal domain – the ZP domain</title>
  <desc>Predicted model: mean pLDDT 66 of the residues around the boxes, mean pLDDT 63 of the boxes, contact PAE 3.0–13.0 Å. The boxes stand where their residues lie on the plane through them: 100 % of neighbour relations kept, distances off by 0 %.</desc>
- <rect class="background" width="533.84" height="742.35" fill="#ffffff"/>
+ <rect class="background" width="533.84" height="692.09" fill="#ffffff"/>
  <g class="confidence" data-contact-pae-max="13.0" data-contact-pae-min="3.0" data-ligand-plddt="63.0" data-pocket-plddt="65.9">
   <text x="18" y="26.26" font-size="11.5" fill="#667085">Model confidence  residues around pLDDT <tspan fill="#1f2933" font-weight="bold">66</tspan>  ·  boxes pLDDT <tspan fill="#1f2933" font-weight="bold">63</tspan>  ·  contact PAE <tspan fill="#1f2933" font-weight="bold">3.0–13.0 Å</tspan></text>
  </g>
@@ -12,14 +12,15 @@
   <g class="interactions">
    <g class="interaction hbond" data-confidence="very_low" data-distance="2.82" data-ligand-atoms="124/N" data-ligand-part="backbone" data-ligand-residue="His124" data-pae="3.0" data-plddt="48.3" data-protein-atoms="OH" data-residue="Y:TYR127" data-type="hbond">
     <title>Hydrogen bond: Tyr127 OH – His 124 of the N-terminal domain (backbone: 124/N), 2.82 Å, contact pLDDT 48, PAE 3.0 Å</title>
-    <polygon points="14.11,121.49 10.88,115.64 8.17,118.41" fill="#c026d3" opacity="0.42"/>
-    <text x="5.22" y="116.24" font-size="9.5" text-anchor="middle" fill="#c026d3" opacity="0.42">?</text>
-    <line x1="10.21" y1="117.69" x2="9.36" y2="116.86" fill="none" stroke="#c026d3" stroke-width="0.68" stroke-linejoin="round" stroke-dasharray="4.2 2.6" opacity="0.42"/>
-    <line x1="1.08" y1="108.79" x2="-3.67" y2="104.17" fill="none" stroke="#c026d3" stroke-width="0.68" stroke-linejoin="round" stroke-dasharray="4.2 2.6" opacity="0.42"/>
+    <polygon points="-29.88,43.86 -30.29,50.53 -26.52,49.64" fill="#c026d3" opacity="0.42"/>
+    <text x="-25.37" y="66.28" font-size="9.5" text-anchor="middle" fill="#c026d3" opacity="0.42">?</text>
+    <line x1="-28.63" y1="49.15" x2="-26.58" y2="57.76" fill="none" stroke="#c026d3" stroke-width="0.68" stroke-linejoin="round" stroke-dasharray="4.2 2.6" opacity="0.42"/>
+    <line x1="-24.16" y1="67.98" x2="-20.86" y2="81.88" fill="none" stroke="#c026d3" stroke-width="0.68" stroke-linejoin="round" stroke-dasharray="4.2 2.6" opacity="0.42"/>
    </g>
    <g class="interaction hydrophobic" data-confidence="very_low" data-distance="3.78" data-ligand-atoms="124/CB" data-ligand-part="side-chain" data-ligand-residue="His124" data-pae="3.0" data-plddt="48.3" data-protein-atoms="CE2" data-residue="Y:TYR127" data-type="hydrophobic">
     <title>Hydrophobic contact: Tyr127 CE2 – His 124 of the N-terminal domain (side chain: 124/CB), 3.78 Å, contact pLDDT 48, PAE 3.0 Å</title>
-    <line x1="14.11" y1="129.49" x2="-11.76" y2="104.28" fill="none" stroke="#5b6472" stroke-width="0.41" stroke-linejoin="round" opacity="0.42"/>
+    <line x1="-29.88" y1="51.86" x2="-28.48" y2="57.76" fill="none" stroke="#5b6472" stroke-width="0.41" stroke-linejoin="round" opacity="0.42"/>
+    <line x1="-26.06" y1="67.98" x2="-22.76" y2="81.88" fill="none" stroke="#5b6472" stroke-width="0.41" stroke-linejoin="round" opacity="0.42"/>
    </g>
    <g class="interaction hydrophobic" data-confidence="very_low" data-distance="3.39" data-ligand-atoms="34/CG" data-ligand-part="side-chain" data-ligand-residue="Pro34" data-pae="10.0" data-plddt="40.0" data-protein-atoms="CD2" data-residue="Y:PHE151" data-type="hydrophobic">
     <title>Hydrophobic contact: Phe151 CD2 – Pro 34 of the N-terminal domain (side chain: 34/CG), 3.39 Å, contact pLDDT 40, PAE 10.0 Å</title>
@@ -29,10 +30,10 @@
    </g>
    <g class="interaction hbond" data-confidence="low" data-distance="3.45" data-ligand-atoms="32/O" data-ligand-part="backbone" data-ligand-residue="Cys32" data-pae="8.0" data-plddt="55.0" data-protein-atoms="NE2" data-residue="Y:GLN154" data-type="hbond">
     <title>Hydrogen bond: Gln154 NE2 – Cys 32 of the N-terminal domain (backbone: 32/O), 3.45 Å, contact pLDDT 55, PAE 8.0 Å</title>
-    <polygon points="35.15,5.64 30.06,10.07 28.41,6.07" fill="#c026d3" opacity="0.62"/>
-    <text x="-2.13" y="18.84" font-size="9.5" fill="#1f2933">PAE 8</text>
-    <line x1="-12.49" y1="25.23" x2="-1.1" y2="20.54" fill="none" stroke="#c026d3" stroke-width="0.94" stroke-linejoin="round" stroke-dasharray="4.2 2.6" opacity="0.62"/>
-    <line x1="23.76" y1="10.32" x2="30.12" y2="7.7" fill="none" stroke="#c026d3" stroke-width="0.94" stroke-linejoin="round" stroke-dasharray="4.2 2.6" opacity="0.62"/>
+    <polygon points="55.22,8.17 56.8,14.74 52.5,14.36" fill="#c026d3" opacity="0.62"/>
+    <text x="38.94" y="43.09" font-size="9.5" fill="#1f2933">PAE 8</text>
+    <line x1="49.6" y1="71.19" x2="51.95" y2="44.79" fill="none" stroke="#c026d3" stroke-width="0.94" stroke-linejoin="round" stroke-dasharray="4.2 2.6" opacity="0.62"/>
+    <line x1="52.86" y1="34.57" x2="54.74" y2="13.59" fill="none" stroke="#c026d3" stroke-width="0.94" stroke-linejoin="round" stroke-dasharray="4.2 2.6" opacity="0.62"/>
    </g>
    <g class="interaction hbond" data-confidence="low" data-distance="2.83" data-ligand-atoms="35/N" data-ligand-part="backbone" data-ligand-residue="Lys35" data-pae="9.0" data-plddt="61.1" data-protein-atoms="O" data-residue="Y:GLY192" data-type="hbond">
     <title>Hydrogen bond: Gly192 O – Lys 35 of the N-terminal domain (backbone: 35/N), 2.83 Å, contact pLDDT 61, PAE 9.0 Å</title>
@@ -90,10 +91,10 @@
   <g class="residues">
    <g class="residue" data-class="hydrophobic" data-confidence="very_low" data-form="bubble" data-plddt="48.3" data-residue="Y:TYR127">
     <title>Tyr127: hydrogen bond, hydrophobic contact; residue pLDDT 48</title>
-    <path d="M11.87 123.31 L24.6 121.97 A15.4 15.4 0 1 1 10.86 136.07 Z" fill="#b8dc7a" opacity="0.42"/>
-    <path d="M11.87 123.31 L24.6 121.97 A15.4 15.4 0 1 1 10.86 136.07 Z" fill="none" stroke="#5b6472" stroke-width="1.03" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1.1 2.3"/>
-    <text x="26.21" y="136.19" font-size="9.5" text-anchor="middle" fill="#1f2933" opacity="0.85">TYR</text>
-    <text x="26.21" y="145.21" font-size="9.5" text-anchor="middle" fill="#1f2933" opacity="0.85">127?</text>
+    <path d="M-29.16 50.89 L-40.63 45.21 A15.4 15.4 0 1 1 -21.47 40.66 Z" fill="#b8dc7a" opacity="0.42"/>
+    <path d="M-29.16 50.89 L-40.63 45.21 A15.4 15.4 0 1 1 -21.47 40.66 Z" fill="none" stroke="#5b6472" stroke-width="1.03" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1.1 2.3"/>
+    <text x="-33.79" y="30.31" font-size="9.5" text-anchor="middle" fill="#1f2933" opacity="0.85">TYR</text>
+    <text x="-33.79" y="39.33" font-size="9.5" text-anchor="middle" fill="#1f2933" opacity="0.85">127?</text>
    </g>
    <g class="residue" data-class="hydrophobic" data-confidence="very_low" data-form="bubble" data-plddt="40.0" data-residue="Y:PHE151">
     <title>Phe151: hydrophobic contact; residue pLDDT 40</title>
@@ -104,10 +105,10 @@
    </g>
    <g class="residue" data-class="polar" data-confidence="low" data-form="bubble" data-plddt="55.0" data-residue="Y:GLN154">
     <title>Gln154: hydrogen bond; residue pLDDT 55</title>
-    <path d="M-9.72 24.08 L-13.43 35.98 A15 15 0 1 1 -20.72 18.25 Z" fill="#9fdcee" opacity="0.62"/>
-    <path d="M-9.72 24.08 L-13.43 35.98 A15 15 0 1 1 -20.72 18.25 Z" fill="none" stroke="#5b6472" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3.6 2.2"/>
-    <text x="-27.75" y="30.4" font-size="9.5" text-anchor="middle" fill="#1f2933" opacity="0.85">GLN</text>
-    <text x="-27.75" y="39.42" font-size="9.5" text-anchor="middle" fill="#1f2933" opacity="0.85">154</text>
+    <path d="M49.86 68.2 L58.7 76.98 A15 15 0 1 1 39.61 75.28 Z" fill="#9fdcee" opacity="0.62"/>
+    <path d="M49.86 68.2 L58.7 76.98 A15 15 0 1 1 39.61 75.28 Z" fill="none" stroke="#5b6472" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3.6 2.2"/>
+    <text x="48.13" y="86.52" font-size="9.5" text-anchor="middle" fill="#1f2933" opacity="0.85">GLN</text>
+    <text x="48.13" y="95.54" font-size="9.5" text-anchor="middle" fill="#1f2933" opacity="0.85">154</text>
    </g>
    <g class="residue" data-class="glycine" data-confidence="low" data-form="bubble" data-plddt="63.5" data-residue="Y:GLY192">
     <title>Gly192: hydrogen bond; residue pLDDT 64</title>
@@ -125,7 +126,7 @@
    </g>
   </g>
  </g>
- <g class="legend" transform="translate(18 349.28)">
+ <g class="legend" transform="translate(18 299.02)">
   <circle cx="5.5" cy="9.19" r="5.5" fill="#b8dc7a" stroke="#5b6472" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="16" y="12.96" font-size="10.5" fill="#667085">Hydrophobic</text>
   <circle cx="98.44" cy="9.19" r="5.5" fill="#9fdcee" stroke="#5b6472" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -162,22 +163,22 @@
   <text x="70.67" y="104.83" font-size="10.5" fill="#667085">Predicted aligned error (PAE) of a contact in Å: written from 5 Å, bold from 10 Å. Not pLDDT</text>
  </g>
  <g class="footnotes">
-  <text x="18" y="473.07" font-size="10.5" fill="#667085">Stroke weight and opacity follow the model's pLDDT: a contact is drawn at the lower of its two ends'</text>
-  <text x="18" y="488.29" font-size="10.5" fill="#667085">values, a residue at its own. ? marks pLDDT below 50.</text>
-  <text x="18" y="503.52" font-size="10.5" fill="#667085">An interface has no centre. The residues of the N-terminal domain that touch the ZP domain come in</text>
-  <text x="18" y="518.74" font-size="10.5" fill="#667085">2 stretches of its chain: each box stands where its residue's centre lies on the plane through those</text>
-  <text x="18" y="533.97" font-size="10.5" fill="#667085">centres, at one scale, seen from the side of the ZP domain; a line joins neighbours in the chain, a</text>
-  <text x="18" y="549.19" font-size="10.5" fill="#667085">dotted line two with up to three residues between them. Those of the ZP domain are not drawn where</text>
-  <text x="18" y="564.42" font-size="10.5" fill="#667085">they lie but beside the boxes they touch. A line to one of them is a pair of residues, at the shortest of</text>
-  <text x="18" y="579.64" font-size="10.5" fill="#667085">its contacts of one kind.</text>
-  <text x="18" y="594.87" font-size="10.5" fill="#667085">Measured on the boxes as drawn: 2 pairs of boxes are neighbours (centres within 8 Å) in the figure or</text>
-  <text x="18" y="610.09" font-size="10.5" fill="#667085">in space; none is a neighbour in the one and more than 10 Å apart in the other: 100 % of neighbour</text>
-  <text x="18" y="625.32" font-size="10.5" fill="#667085">relations are kept. Distances between the centres of boxes differ from those in space by 0 % (root</text>
-  <text x="18" y="640.54" font-size="10.5" fill="#667085">mean square). The residues' centres lie 0.3 Å (root mean square) off the plane.</text>
-  <text x="18" y="655.77" font-size="10.5" fill="#667085">All 4 residues of the N-terminal domain at the interface are shown, with 7 contacts.</text>
-  <text x="18" y="670.99" font-size="10.5" fill="#667085">PAE (predicted aligned error) is the model's expected error, in ångström, in placing one residue of a</text>
-  <text x="18" y="686.22" font-size="10.5" fill="#667085">contact relative to the other: low is confident, about 32 means no idea. It is not pLDDT, which line</text>
-  <text x="18" y="701.44" font-size="10.5" fill="#667085">weight, dashes and ? show.</text>
-  <text x="18" y="716.67" font-size="10.5" fill="#667085">5 of the 6 residue pairs in contact have a PAE of 5 Å or more, written on their lines.</text>
+  <text x="18" y="422.81" font-size="10.5" fill="#667085">Stroke weight and opacity follow the model's pLDDT: a contact is drawn at the lower of its two ends'</text>
+  <text x="18" y="438.03" font-size="10.5" fill="#667085">values, a residue at its own. ? marks pLDDT below 50.</text>
+  <text x="18" y="453.26" font-size="10.5" fill="#667085">An interface has no centre. The residues of the N-terminal domain that touch the ZP domain come in</text>
+  <text x="18" y="468.48" font-size="10.5" fill="#667085">2 stretches of its chain: each box stands where its residue's centre lies on the plane through those</text>
+  <text x="18" y="483.71" font-size="10.5" fill="#667085">centres, at one scale, seen from the side of the ZP domain; a line joins neighbours in the chain, a</text>
+  <text x="18" y="498.93" font-size="10.5" fill="#667085">dotted line two with up to three residues between them. Those of the ZP domain are not drawn where</text>
+  <text x="18" y="514.16" font-size="10.5" fill="#667085">they lie but beside the boxes they touch. A line to one of them is a pair of residues, at the shortest of</text>
+  <text x="18" y="529.38" font-size="10.5" fill="#667085">its contacts of one kind.</text>
+  <text x="18" y="544.61" font-size="10.5" fill="#667085">Measured on the boxes as drawn: 2 pairs of boxes are neighbours (centres within 8 Å) in the figure or</text>
+  <text x="18" y="559.83" font-size="10.5" fill="#667085">in space; none is a neighbour in the one and more than 10 Å apart in the other: 100 % of neighbour</text>
+  <text x="18" y="575.06" font-size="10.5" fill="#667085">relations are kept. Distances between the centres of boxes differ from those in space by 0 % (root</text>
+  <text x="18" y="590.28" font-size="10.5" fill="#667085">mean square). The residues' centres lie 0.3 Å (root mean square) off the plane.</text>
+  <text x="18" y="605.51" font-size="10.5" fill="#667085">All 4 residues of the N-terminal domain at the interface are shown, with 7 contacts.</text>
+  <text x="18" y="620.73" font-size="10.5" fill="#667085">PAE (predicted aligned error) is the model's expected error, in ångström, in placing one residue of a</text>
+  <text x="18" y="635.96" font-size="10.5" fill="#667085">contact relative to the other: low is confident, about 32 means no idea. It is not pLDDT, which line</text>
+  <text x="18" y="651.18" font-size="10.5" fill="#667085">weight, dashes and ? show.</text>
+  <text x="18" y="666.41" font-size="10.5" fill="#667085">5 of the 6 residue pairs in contact have a PAE of 5 Å or more, written on their lines.</text>
  </g>
 </svg>

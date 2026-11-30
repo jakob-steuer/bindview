@@ -1,16 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="bindview" width="509.94" height="623.72" viewBox="0 0 509.94 623.72" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" class="bindview" width="534.94" height="623.72" viewBox="0 0 534.94 623.72" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif" role="img">
  <title>methotrexate</title>
- <rect class="background" width="509.94" height="623.72" fill="#ffffff"/>
+ <rect class="background" width="534.94" height="623.72" fill="#ffffff"/>
  <g class="confidence" data-buried-fraction="0.902">
   <text x="18" y="26.26" font-size="11.5" fill="#667085">Ligand buried <tspan fill="#1f2933" font-weight="bold">90 %</tspan></text>
  </g>
- <g class="diagram" transform="translate(251.31 337.81)">
+ <g class="diagram" transform="translate(276.32 337.81)">
   <g class="interactions">
    <g class="interaction hbond" data-distance="2.72" data-ligand-atoms="NA4" data-protein-atoms="O" data-residue="A:ILE7" data-type="hbond">
     <title>Hydrogen bond: Ile7 O – NA4, 2.72 Å</title>
-    <polygon points="-105.22,-14.6 -111.26,-17.87 -111.88,-12.91" fill="#1a9641"/>
-    <text x="-121.31" y="-13.19" font-size="9.5" text-anchor="middle" fill="#1a9641">2.72</text>
-    <line x1="-132.05" y1="-17.94" x2="-137.39" y2="-18.61" fill="none" stroke="#1a9641" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.8"/>
+    <polygon points="-204.84,12.51 -198.24,10.6 -201.28,6.63" fill="#1a9641"/>
+    <text x="-185.68" y="1.23" font-size="9.5" text-anchor="middle" fill="#1a9641">2.72</text>
+    <line x1="-200.52" y1="9.2" x2="-192.34" y2="2.93" fill="none" stroke="#1a9641" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.8"/>
+    <line x1="-179.02" y1="-7.29" x2="-166.53" y2="-16.88" fill="none" stroke="#1a9641" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.8"/>
    </g>
    <g class="interaction water_bridge" data-distance="2.65" data-ligand-atoms="N8" data-protein-atoms="OE2" data-residue="A:GLU30" data-type="water_bridge">
     <title>Water bridge: Glu30 OE2 – N8, 2.65 Å</title>
@@ -164,9 +165,9 @@
   <g class="contacts">
    <g class="contact hydrophobic" data-distance="3.45" data-ligand-atoms="C15" data-protein-atoms="CE1" data-residue="A:PHE31" data-type="hydrophobic">
     <title>Hydrophobic contact: Phe31 CE1 – C15, 3.45 Å</title>
-    <line x1="-11" y1="-22.29" x2="-15.89" y2="-23.35" fill="none" stroke="#c0392b" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="-9.89" y1="-24.77" x2="-13.93" y2="-27.72" fill="none" stroke="#c0392b" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="-7.87" y1="-26.57" x2="-10.35" y2="-30.91" fill="none" stroke="#c0392b" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="-11.13" y1="-21.47" x2="-16.11" y2="-21.89" fill="none" stroke="#c0392b" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="-10.34" y1="-24.06" x2="-14.72" y2="-26.48" fill="none" stroke="#c0392b" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="-8.57" y1="-26.11" x2="-11.58" y2="-30.1" fill="none" stroke="#c0392b" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
    </g>
    <g class="contact hydrophobic" data-distance="3.68" data-ligand-atoms="C12" data-protein-atoms="CE2" data-residue="A:PHE34" data-type="hydrophobic">
     <title>Hydrophobic contact: Phe34 CE2 – C12, 3.68 Å</title>
@@ -185,20 +186,20 @@
    </g>
    <g class="contact hydrophobic" data-distance="3.96" data-ligand-atoms="C16" data-protein-atoms="CG2" data-residue="A:ILE60" data-type="hydrophobic">
     <title>Hydrophobic contact: Ile60 CG2 – C16, 3.96 Å</title>
-    <line x1="17.04" y1="-40.66" x2="13.69" y2="-44.37" fill="none" stroke="#c0392b" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="19.38" y1="-42.01" x2="17.84" y2="-46.77" fill="none" stroke="#c0392b" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="22.08" y1="-42.29" x2="22.61" y2="-47.27" fill="none" stroke="#c0392b" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="16.88" y1="-40.52" x2="13.42" y2="-44.12" fill="none" stroke="#c0392b" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="19.18" y1="-41.95" x2="17.49" y2="-46.65" fill="none" stroke="#c0392b" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="21.87" y1="-42.31" x2="22.24" y2="-47.3" fill="none" stroke="#c0392b" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
    </g>
   </g>
   <g class="residues">
    <g class="residue" data-class="hydrophobic" data-form="fragment" data-residue="A:ILE7">
     <g class="fragment">
-     <line x1="-56.96" y1="-13.9" x2="-78.27" y2="-26.2" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <line x1="-79.13" y1="-27.69" x2="-94.5" y2="-18.81" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <line x1="-77.41" y1="-24.71" x2="-94.37" y2="-14.91" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <text x="-99.57" y="-10.49" font-size="9.5" text-anchor="middle" fill="#d6332a">O</text>
+     <line x1="-243.11" y1="41.88" x2="-233.7" y2="19.15" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="-233.47" y1="20.86" x2="-214.5" y2="18.36" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="-233.92" y1="17.45" x2="-214.5" y2="14.89" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <text x="-209.31" y="19.35" font-size="9.5" text-anchor="middle" fill="#d6332a">O</text>
     </g>
-    <text x="-42.73" y="-1.37" font-size="12" text-anchor="middle" font-weight="bold" fill="#1f2933">Ile7</text>
+    <text x="-248.31" y="58.74" font-size="12" text-anchor="middle" font-weight="bold" fill="#1f2933">Ile7</text>
    </g>
    <g class="residue" data-class="negative" data-form="fragment" data-residue="A:GLU30">
     <g class="fragment">
@@ -214,15 +215,15 @@
     <text x="-102.67" y="218.31" font-size="12" text-anchor="middle" font-weight="bold" fill="#1f2933">Glu30</text>
    </g>
    <g class="residue" data-class="hydrophobic" data-form="eyelash" data-residue="A:PHE31">
-    <polyline points="-27.31,-60.85 -26.5,-58.01 -26.05,-55.08 -26,-52.13 -26.32,-49.19 -27.03,-46.32 -28.1,-43.57 -29.52,-40.98 -31.27,-38.59 -33.31,-36.46 -35.61,-34.6 -38.14,-33.06 -40.84,-31.87 -43.67,-31.03 -46.59,-30.57 -49.55,-30.49" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="-26.45" y1="-57.8" x2="-20.58" y2="-59.02" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="-26.03" y1="-51.5" x2="-20.05" y2="-51.05" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="-27.37" y1="-45.32" x2="-21.74" y2="-43.25" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="-30.36" y1="-39.76" x2="-25.52" y2="-36.21" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="-34.76" y1="-35.23" x2="-31.09" y2="-30.49" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="-40.25" y1="-32.09" x2="-38.02" y2="-26.52" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="-46.38" y1="-30.59" x2="-45.78" y2="-24.62" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="-48.67" y="-48.86" font-size="12" text-anchor="middle" font-weight="bold" fill="#1f2933">Phe31</text>
+    <polyline points="-25.74,-54.04 -24.57,-51.33 -23.76,-48.48 -23.32,-45.56 -23.27,-42.61 -23.6,-39.67 -24.32,-36.8 -25.39,-34.05 -26.82,-31.46 -28.57,-29.08 -30.62,-26.95 -32.92,-25.1 -35.45,-23.57 -38.15,-22.37 -40.99,-21.54 -43.91,-21.09" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="-24.5" y1="-51.13" x2="-18.83" y2="-53.09" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="-23.28" y1="-44.93" x2="-17.29" y2="-45.26" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="-23.82" y1="-38.64" x2="-17.97" y2="-37.3" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="-26.07" y1="-32.73" x2="-20.81" y2="-29.84" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="-29.86" y1="-27.68" x2="-25.6" y2="-23.45" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="-34.89" y1="-23.87" x2="-31.97" y2="-18.63" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="-40.78" y1="-21.59" x2="-39.42" y2="-15.75" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="-45.94" y="-39.38" font-size="12" text-anchor="middle" font-weight="bold" fill="#1f2933">Phe31</text>
    </g>
    <g class="residue" data-class="hydrophobic" data-form="eyelash" data-residue="A:PHE34">
     <polyline points="44.6,48.39 45.25,45.51 46.28,42.74 47.66,40.13 49.37,37.71 51.37,35.54 53.64,33.65 56.14,32.07 58.82,30.83 61.64,29.95 64.56,29.44 67.51,29.31 70.45,29.57 73.34,30.21 76.12,31.22 78.74,32.58" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
@@ -249,15 +250,15 @@
     <text x="133.17" y="92.99" font-size="12" text-anchor="middle" font-weight="bold" fill="#1f2933">Gln35</text>
    </g>
    <g class="residue" data-class="hydrophobic" data-form="eyelash" data-residue="A:ILE60">
-    <polyline points="25.95,-71.54 24.99,-68.93 23.64,-66.49 21.94,-64.29 19.93,-62.36 17.66,-60.76 15.17,-59.51 12.53,-58.65 9.78,-58.2 7,-58.17 4.24,-58.55 1.57,-59.34 -0.95,-60.52 -3.26,-62.06" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="25.07" y1="-69.11" x2="30.55" y2="-66.66" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="22.33" y1="-64.74" x2="26.93" y2="-60.88" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="18.5" y1="-61.29" x2="21.85" y2="-56.31" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="13.86" y1="-59.03" x2="15.72" y2="-53.33" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="8.79" y1="-58.14" x2="8.99" y2="-52.14" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="3.66" y1="-58.68" x2="2.21" y2="-52.86" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="-1.12" y1="-60.62" x2="-4.12" y2="-55.42" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="8.15" y="-72.34" font-size="12" text-anchor="middle" font-weight="bold" fill="#1f2933">Ile60</text>
+    <polyline points="24.83,-71.58 23.95,-68.94 22.68,-66.47 21.05,-64.21 19.11,-62.22 16.89,-60.54 14.44,-59.22 11.82,-58.27 9.09,-57.73 6.31,-57.61 3.55,-57.9 0.85,-58.6 -1.7,-59.7 -4.06,-61.17" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="24.02" y1="-69.13" x2="29.58" y2="-66.86" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="21.43" y1="-64.67" x2="26.15" y2="-60.96" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="17.71" y1="-61.1" x2="21.22" y2="-56.24" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="13.15" y1="-58.7" x2="15.18" y2="-53.05" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="8.1" y1="-57.64" x2="8.5" y2="-51.65" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="2.96" y1="-58.02" x2="1.7" y2="-52.15" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="-1.88" y1="-59.8" x2="-4.71" y2="-54.51" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="6.87" y="-71.81" font-size="12" text-anchor="middle" font-weight="bold" fill="#1f2933">Ile60</text>
    </g>
    <g class="residue" data-class="polar" data-form="fragment" data-residue="A:ASN64">
     <g class="fragment">

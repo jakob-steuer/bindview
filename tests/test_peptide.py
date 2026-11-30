@@ -619,9 +619,13 @@ def test_a_chain_that_cannot_be_drawn_legibly_is_refused():
     assert atoms.data["ligand"]["drawn_as"] == "atoms"
 
 
-def test_a_crowded_chain_is_given_up_early_with_effort_quick():
-    """The nonamer written as one residue, with its 21 residues around it, has no detailed figure in which
-    every residue has a place; ``effort="quick"`` finds that out from the roomiest layout the page allows."""
+def test_a_crowded_chain_is_given_up_early_with_effort_quick(monkeypatch):
+    """The nonamer written as one residue, with its 21 residues around it, laid out without room for written
+    distances, has no detailed figure in which every residue has a place; ``effort="quick"`` finds that out from the
+    roomiest layout the page allows. (With that room it has one.)"""
+    from bindview.layout import engine
+
+    monkeypatch.setattr(engine, "ROOM", False)
     res = peptide_diagram(NONAMER).render(style="detailed", effort="quick")
     assert res.status == "unreadable" and res.figure == "summary"
     assert any(w.startswith("a chain diagram is not readable: 9 ligand residues (62 atoms)") for w in res.warnings)

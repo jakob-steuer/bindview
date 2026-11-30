@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="bindview" width="546.56" height="468.51" viewBox="0 0 546.56 468.51" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" class="bindview" width="500.15" height="486.89" viewBox="0 0 500.15 486.89" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif" role="img">
  <title>metribolone (R1881)</title>
- <rect class="background" width="546.56" height="468.51" fill="#ffffff"/>
+ <rect class="background" width="500.15" height="486.89" fill="#ffffff"/>
  <g class="confidence" data-buried-fraction="1.000">
   <text x="18" y="26.26" font-size="11.5" fill="#667085">Ligand buried <tspan fill="#1f2933" font-weight="bold">100 %</tspan></text>
  </g>
@@ -32,10 +32,10 @@
    </g>
    <g class="interaction hbond" data-distance="2.94" data-ligand-atoms="O97" data-protein-atoms="OG1" data-residue="A:THR877" data-type="hbond">
     <title>Hydrogen bond: Thr877 OG1 – O97, 2.94 Å</title>
-    <polygon points="127.67,1.86 134.26,-0.08 133.83,4.9" fill="#1a9641"/>
-    <text x="146.51" y="6.88" font-size="9.5" text-anchor="middle" fill="#1a9641">2.94</text>
-    <line x1="165.34" y1="5.08" x2="157.25" y2="4.39" fill="none" stroke="#1a9641" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.8"/>
-    <line x1="135.76" y1="2.55" x2="133.09" y2="2.33" fill="none" stroke="#1a9641" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.8"/>
+    <polygon points="115.73,6.51 122.02,9.27 118.49,12.81" fill="#1a9641"/>
+    <text x="132.39" y="26.58" font-size="9.5" text-anchor="middle" fill="#1a9641">2.94</text>
+    <line x1="149.04" y1="39.83" x2="137.5" y2="28.28" fill="none" stroke="#1a9641" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.8"/>
+    <line x1="127.28" y1="18.06" x2="119.58" y2="10.36" fill="none" stroke="#1a9641" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.8"/>
    </g>
   </g>
   <g class="ligand">
@@ -235,12 +235,12 @@
    </g>
    <g class="residue" data-class="polar" data-form="fragment" data-residue="A:THR877">
     <g class="fragment">
-     <line x1="213.48" y1="9.13" x2="193.27" y2="-4.91" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <line x1="193.27" y1="-4.91" x2="176.21" y2="3.12" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <line x1="193.27" y1="-4.91" x2="195.33" y2="-29.43" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <text x="171.02" y="8.97" font-size="9.5" text-anchor="middle" fill="#d6332a">O</text>
+     <line x1="183.14" y1="73.92" x2="176.77" y2="50.16" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="176.77" y1="50.16" x2="158.2" y2="45.18" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="176.77" y1="50.16" x2="194.16" y2="32.76" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <text x="153.01" y="47.2" font-size="9.5" text-anchor="middle" fill="#d6332a">O</text>
     </g>
-    <text x="233.42" y="27.3" font-size="12" text-anchor="middle" font-weight="bold" fill="#1f2933">Thr877</text>
+    <text x="187.01" y="92.68" font-size="12" text-anchor="middle" font-weight="bold" fill="#1f2933">Thr877</text>
    </g>
   </g>
  </g>
@@ -257,17 +257,17 @@
   <line x1="141.56" y1="6.56" x2="143.68" y2="3.16" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <line x1="143.48" y1="8.17" x2="146.45" y2="5.49" fill="none" stroke="#c0392b" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="157.79" y="12.96" font-size="10.5" fill="#667085">Hydrophobic contact</text>
-  <rect x="278.1" y="0.19" width="24.8" height="18" rx="9" fill="#1e88e5" opacity="0.07"/>
-  <rect x="280.2" y="2.29" width="20.6" height="13.8" rx="6.9" fill="#1e88e5" opacity="0.09"/>
-  <rect x="282.3" y="4.39" width="16.4" height="9.6" rx="4.8" fill="#1e88e5" opacity="0.12"/>
-  <rect x="284.5" y="6.59" width="12" height="5.2" rx="2.6" fill="#1e88e5" opacity="0.16"/>
-  <line x1="271.5" y1="9.19" x2="309.5" y2="9.19" fill="none" stroke="#1e88e5" stroke-width="1.69" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0.01 3.4"/>
-  <text x="317.5" y="12.96" font-size="10.5" fill="#667085">Predicted water site (not observed)</text>
+  <rect x="6.6" y="18.56" width="24.8" height="18" rx="9" fill="#1e88e5" opacity="0.07"/>
+  <rect x="8.7" y="20.66" width="20.6" height="13.8" rx="6.9" fill="#1e88e5" opacity="0.09"/>
+  <rect x="10.8" y="22.76" width="16.4" height="9.6" rx="4.8" fill="#1e88e5" opacity="0.12"/>
+  <rect x="13" y="24.96" width="12" height="5.2" rx="2.6" fill="#1e88e5" opacity="0.16"/>
+  <line x1="0" y1="27.56" x2="38" y2="27.56" fill="none" stroke="#1e88e5" stroke-width="1.69" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0.01 3.4"/>
+  <text x="46" y="31.33" font-size="10.5" fill="#667085">Predicted water site (not observed)</text>
  </g>
  <g class="footnotes">
-  <text x="18" y="397.15" font-size="10.5" fill="#667085">Distances in Å.</text>
-  <text x="18" y="412.37" font-size="10.5" fill="#667085">Predicted water sites are geometric guesses for a model that has no solvent, not observations. In a hold-out</text>
-  <text x="18" y="427.6" font-size="10.5" fill="#667085">test on 42 crystal structures they recovered 71 % of the bridging waters, and 46 % of the predicted sites had</text>
-  <text x="18" y="442.82" font-size="10.5" fill="#667085">no observed water within 1.5 Å.</text>
+  <text x="18" y="415.52" font-size="10.5" fill="#667085">Distances in Å.</text>
+  <text x="18" y="430.75" font-size="10.5" fill="#667085">Predicted water sites are geometric guesses for a model that has no solvent, not observations. In a</text>
+  <text x="18" y="445.97" font-size="10.5" fill="#667085">hold-out test on 42 crystal structures they recovered 71 % of the bridging waters, and 46 % of the</text>
+  <text x="18" y="461.2" font-size="10.5" fill="#667085">predicted sites had no observed water within 1.5 Å.</text>
  </g>
 </svg>

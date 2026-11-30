@@ -162,6 +162,26 @@ def contents(result) -> dict:
             "ligand_atoms": len(groups(result, "atom")), "texts": len(words)}
 
 
+def numbers_on_arrowheads(result) -> list[str]:
+    """The distances written on a hydrogen bond or a water bridge that run into the line's own arrowhead."""
+    from bindview.scene import Polygon, Text
+    from scenetools import segment_hits_box, walk
+
+    lines: dict[int, list] = {}
+    for found in walk(result.scene):
+        group = found.in_class("interaction")
+        if group is not None and group.data.get("type") in ("hbond", "water_bridge"):
+            lines.setdefault(id(group), []).append(found)
+    hit = []
+    for items in lines.values():
+        heads = [[(x + f.dx, y + f.dy) for x, y in f.item.points] for f in items if isinstance(f.item, Polygon)]
+        for f in items:
+            if isinstance(f.item, Text) and re.match(r"\d+\.\d\d", f.item.content):
+                if any(segment_hits_box(p, q, f.box()) for head in heads for p, q in zip(head, head[1:] + head[:1])):
+                    hit.append(f.item.content)
+    return hit
+
+
 @pytest.fixture(scope="module")
 def updating(request) -> bool:
     update = bool(request.config.getoption("--update-golden"))
@@ -179,6 +199,7 @@ def test_a_figure_is_the_stored_one(name, updating):
     result = FIGURES[name]()
     svg = result.svg
     assert svg is not None
+    assert not numbers_on_arrowheads(result), f"{name}: a distance runs into its arrowhead"
     path = GOLDEN / f"{name}.svg"
     if updating:
         path.write_text(svg, encoding="utf-8")

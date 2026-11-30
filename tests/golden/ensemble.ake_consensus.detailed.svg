@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="bindview" width="938.47" height="605.3" viewBox="0 0 938.47 605.3" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" class="bindview" width="938.47" height="648.57" viewBox="0 0 938.47 648.57" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif" role="img">
  <title>Ligand interaction diagram</title>
- <rect class="background" width="938.47" height="605.3" fill="#ffffff"/>
- <g class="diagram" transform="translate(400.17 276.11)">
+ <rect class="background" width="938.47" height="648.57" fill="#ffffff"/>
+ <g class="diagram" transform="translate(400.17 276.91)">
   <g class="interactions">
    <g class="interaction hbond" data-ligand-atoms="O1B" data-occupancy="0.700" data-protein-atoms="N" data-residue="A:GLY10" data-type="hbond">
     <title>Hydrogen bond: Gly10 N – O1B, occupancy 70 %</title>
@@ -39,17 +39,17 @@
    </g>
    <g class="interaction hbond" data-ligand-atoms="O1A" data-occupancy="0.600" data-protein-atoms="N" data-residue="A:GLY14" data-type="hbond">
     <title>Hydrogen bond: Gly14 N – O1A, occupancy 60 %</title>
-    <polygon points="109.62,-41.92 105.4,-47.19 109.46,-48.68" fill="#1a9641" opacity="0.8"/>
-    <text x="100.77" y="-62.76" font-size="9.5" text-anchor="middle" fill="#1a9641" opacity="0.8">60 %</text>
-    <line x1="91.93" y1="-90.41" x2="98.91" y2="-71.28" fill="none" stroke="#1a9641" stroke-width="0.94" stroke-linejoin="round" stroke-dasharray="4.2 2.8" opacity="0.8"/>
-    <line x1="102.64" y1="-61.06" x2="107.76" y2="-47.03" fill="none" stroke="#1a9641" stroke-width="0.94" stroke-linejoin="round" stroke-dasharray="4.2 2.8" opacity="0.8"/>
+    <polygon points="109.39,-41.85 104.99,-46.98 109.01,-48.59" fill="#1a9641" opacity="0.8"/>
+    <text x="99.83" y="-62.22" font-size="9.5" text-anchor="middle" fill="#1a9641" opacity="0.8">60 %</text>
+    <line x1="90.28" y1="-89.41" x2="97.78" y2="-70.74" fill="none" stroke="#1a9641" stroke-width="0.94" stroke-linejoin="round" stroke-dasharray="4.2 2.8" opacity="0.8"/>
+    <line x1="101.89" y1="-60.52" x2="107.36" y2="-46.89" fill="none" stroke="#1a9641" stroke-width="0.94" stroke-linejoin="round" stroke-dasharray="4.2 2.8" opacity="0.8"/>
    </g>
    <g class="interaction hbond" data-ligand-atoms="O1A" data-occupancy="0.550" data-protein-atoms="N" data-residue="A:THR15" data-type="hbond">
     <title>Hydrogen bond: Thr15 N – O1A, occupancy 55 %</title>
-    <polygon points="123.89,-44.68 127.34,-50.49 130.16,-47.2" fill="#1a9641" opacity="0.8"/>
-    <text x="140.83" y="-55.79" font-size="9.5" text-anchor="middle" fill="#1a9641" opacity="0.8">55 %</text>
-    <line x1="157.78" y1="-73.72" x2="146.8" y2="-64.31" fill="none" stroke="#1a9641" stroke-width="0.94" stroke-linejoin="round" stroke-dasharray="4.2 2.8" opacity="0.8"/>
-    <line x1="134.87" y1="-54.09" x2="128.02" y2="-48.22" fill="none" stroke="#1a9641" stroke-width="0.94" stroke-linejoin="round" stroke-dasharray="4.2 2.8" opacity="0.8"/>
+    <polygon points="123.34,-45 126.56,-50.94 129.5,-47.77" fill="#1a9641" opacity="0.8"/>
+    <text x="139.9" y="-56.95" font-size="9.5" text-anchor="middle" fill="#1a9641" opacity="0.8">55 %</text>
+    <line x1="156.46" y1="-75.73" x2="145.41" y2="-65.48" fill="none" stroke="#1a9641" stroke-width="0.94" stroke-linejoin="round" stroke-dasharray="4.2 2.8" opacity="0.8"/>
+    <line x1="134.39" y1="-55.25" x2="127.33" y2="-48.7" fill="none" stroke="#1a9641" stroke-width="0.94" stroke-linejoin="round" stroke-dasharray="4.2 2.8" opacity="0.8"/>
    </g>
    <g class="interaction hbond" data-ligand-atoms="N7B" data-occupancy="0.650" data-protein-atoms="NH1" data-residue="A:ARG88" data-type="hbond">
     <title>Hydrogen bond: Arg88 NH1 – N7B, occupancy 65 %</title>
@@ -79,9 +79,9 @@
    </g>
    <g class="interaction saltbridge" data-ligand-atoms="PG,O1G,O2G" data-occupancy="0.400" data-protein-atoms="NE,NH1,NH2" data-residue="A:ARG156" data-type="saltbridge">
     <title>Salt bridge: Arg156 (+) – group PG-O1G-O2G, occupancy 40 %</title>
-    <text x="24.83" y="-64.32" font-size="9.5" text-anchor="middle" fill="#7b3fa0" opacity="0.5">40 %</text>
-    <line x1="35.35" y1="-89.61" x2="27.29" y2="-72.84" fill="none" stroke="#7b3fa0" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0.01 3.7" opacity="0.5"/>
-    <line x1="22.37" y1="-62.62" x2="14.31" y2="-45.85" fill="none" stroke="#7b3fa0" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0.01 3.7" opacity="0.5"/>
+    <text x="24.46" y="-64.89" font-size="9.5" text-anchor="middle" fill="#7b3fa0" opacity="0.5">40 %</text>
+    <line x1="34.59" y1="-89.99" x2="26.85" y2="-73.42" fill="none" stroke="#7b3fa0" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0.01 3.7" opacity="0.5"/>
+    <line x1="22.07" y1="-63.19" x2="14.33" y2="-46.63" fill="none" stroke="#7b3fa0" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0.01 3.7" opacity="0.5"/>
    </g>
    <g class="interaction saltbridge" data-ligand-atoms="PD,O1D,O2D" data-occupancy="0.550" data-protein-atoms="NE,NH1,NH2" data-residue="A:ARG167" data-type="saltbridge">
     <title>Salt bridge: Arg167 (+) – group PD-O1D-O2D, occupancy 55 %</title>
@@ -91,9 +91,10 @@
    </g>
    <g class="interaction hbond" data-ligand-atoms="N6A" data-occupancy="0.650" data-protein-atoms="O" data-residue="A:LYS200" data-type="hbond">
     <title>Hydrogen bond: Lys200 O – N6A, occupancy 65 %</title>
-    <polygon points="362.19,91.47 355.79,89.31 355.79,93.63" fill="#1a9641" opacity="0.8"/>
-    <text x="344.23" y="94.88" font-size="9.5" text-anchor="middle" fill="#1a9641" opacity="0.8">65 %</text>
-    <line x1="331.9" y1="91.47" x2="326.27" y2="91.47" fill="none" stroke="#1a9641" stroke-width="0.94" stroke-linejoin="round" stroke-dasharray="4.2 2.8" opacity="0.8"/>
+    <polygon points="339.19,138.34 337.01,131.94 333.58,134.57" fill="#1a9641" opacity="0.8"/>
+    <text x="324.99" y="123.23" font-size="9.5" text-anchor="middle" fill="#1a9641" opacity="0.8">65 %</text>
+    <line x1="335.88" y1="134.02" x2="328.91" y2="124.93" fill="none" stroke="#1a9641" stroke-width="0.94" stroke-linejoin="round" stroke-dasharray="4.2 2.8" opacity="0.8"/>
+    <line x1="321.07" y1="114.71" x2="310.79" y2="101.31" fill="none" stroke="#1a9641" stroke-width="0.94" stroke-linejoin="round" stroke-dasharray="4.2 2.8" opacity="0.8"/>
    </g>
   </g>
   <g class="ligand">
@@ -390,28 +391,28 @@
    <g class="residue" data-class="glycine" data-form="fragment" data-n-models="16/20" data-residue="A:GLY14">
     <title>Gly14: contacted in 16 of 20 models (hydrogen bond 16)</title>
     <g class="fragment">
-     <line x1="89.86" y1="-100.41" x2="89.14" y2="-116.8" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <text x="90.07" y="-92.09" font-size="9.5" text-anchor="middle" fill="#2f5fd0">N</text>
+     <line x1="88.05" y1="-99.35" x2="87.33" y2="-115.74" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <text x="88.26" y="-91.03" font-size="9.5" text-anchor="middle" fill="#2f5fd0">N</text>
     </g>
-    <line x1="89.14" y1="-116.8" x2="88.99" y2="-120.26" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="88.05" cy="-141.89" r="15.64" fill="#ecebd8" stroke="#5b6472" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.91"/>
-    <circle cx="88.05" cy="-141.89" r="20.04" fill="none" stroke="#d5dae1" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
-    <polyline points="88.05,-161.93 90.02,-161.83 91.97,-161.54 93.89,-161.06 95.74,-160.39 97.53,-159.55 99.22,-158.53 100.8,-157.35 102.26,-156.02 103.58,-154.55 104.75,-152.96 105.76,-151.26 106.6,-149.47 107.26,-147.61 107.72,-145.69 108,-143.74 108.09,-141.76 107.98,-139.79 107.68,-137.84 107.18,-135.93 106.5,-134.07 105.65,-132.3 104.62,-130.61 103.43,-129.04 102.09,-127.58 100.61,-126.27 99.01,-125.11 97.31,-124.11 95.52,-123.29 93.65,-122.64 91.73,-122.19 89.77,-121.92 87.8,-121.85 85.83,-121.97 83.88,-122.28 81.97,-122.79 80.12,-123.48 78.35,-124.35 76.67,-125.39 75.1,-126.59 73.66,-127.93 72.35,-129.42 71.2,-131.02 70.22,-132.73 69.4,-134.53 68.77,-136.4 68.32,-138.33 68.07,-140.28 68.01,-142.26 68.14,-144.23 68.47,-146.17 68.98,-148.08" fill="none" stroke="#1f2933" stroke-width="3.4" stroke-linejoin="round"/>
-    <text x="88.05" y="-142.49" font-size="8.8" text-anchor="middle" font-weight="bold" fill="#1f2933">Gly14</text>
-    <text x="88.05" y="-134.43" font-size="7.6" text-anchor="middle" fill="#1f2933">16/20</text>
+    <line x1="87.33" y1="-115.74" x2="87.18" y2="-119.2" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="86.24" cy="-140.83" r="15.64" fill="#ecebd8" stroke="#5b6472" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.91"/>
+    <circle cx="86.24" cy="-140.83" r="20.04" fill="none" stroke="#d5dae1" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="86.24,-160.87 88.21,-160.77 90.16,-160.48 92.08,-160 93.93,-159.33 95.72,-158.48 97.41,-157.47 98.99,-156.29 100.45,-154.96 101.77,-153.49 102.94,-151.9 103.95,-150.2 104.79,-148.41 105.44,-146.55 105.91,-144.63 106.19,-142.68 106.28,-140.7 106.17,-138.73 105.87,-136.78 105.37,-134.87 104.69,-133.01 103.84,-131.24 102.81,-129.55 101.62,-127.97 100.28,-126.52 98.8,-125.21 97.2,-124.05 95.5,-123.05 93.71,-122.23 91.84,-121.58 89.92,-121.12 87.96,-120.86 85.99,-120.78 84.02,-120.91 82.07,-121.22 80.16,-121.73 78.31,-122.42 76.54,-123.29 74.86,-124.33 73.29,-125.53 71.85,-126.87 70.54,-128.36 69.39,-129.96 68.4,-131.67 67.59,-133.47 66.96,-135.34 66.51,-137.26 66.26,-139.22 66.2,-141.2 66.33,-143.17 66.66,-145.11 67.17,-147.02" fill="none" stroke="#1f2933" stroke-width="3.4" stroke-linejoin="round"/>
+    <text x="86.24" y="-141.43" font-size="8.8" text-anchor="middle" font-weight="bold" fill="#1f2933">Gly14</text>
+    <text x="86.24" y="-133.37" font-size="7.6" text-anchor="middle" fill="#1f2933">16/20</text>
    </g>
    <g class="residue" data-class="polar" data-form="fragment" data-n-models="13/20" data-residue="A:THR15">
     <title>Thr15: contacted in 13 of 20 models (hydrogen bond 13)</title>
     <g class="fragment">
-     <line x1="165.41" y1="-82.16" x2="174.31" y2="-94.58" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <text x="161.9" y="-73.83" font-size="9.5" text-anchor="middle" fill="#2f5fd0">N</text>
+     <line x1="163.86" y1="-84.33" x2="172.62" y2="-96.92" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <text x="160.44" y="-76.01" font-size="9.5" text-anchor="middle" fill="#2f5fd0">N</text>
     </g>
-    <line x1="174.31" y1="-94.58" x2="180.98" y2="-103.89" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="193.58" cy="-121.48" r="15.64" fill="#9fdcee" stroke="#5b6472" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.84"/>
-    <circle cx="193.58" cy="-121.48" r="20.04" fill="none" stroke="#d5dae1" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
-    <polyline points="193.58,-141.52 195.57,-141.42 197.54,-141.12 199.48,-140.63 201.35,-139.95 203.15,-139.08 204.85,-138.05 206.44,-136.84 207.91,-135.49 209.23,-133.99 210.4,-132.37 211.4,-130.65 212.22,-128.83 212.86,-126.94 213.31,-124.99 213.56,-123.01 213.61,-121.02 213.47,-119.03 213.12,-117.06 212.59,-115.14 211.86,-113.28 210.96,-111.5 209.88,-109.83 208.64,-108.26 207.25,-106.83 205.72,-105.54 204.08,-104.41 202.33,-103.45 200.49,-102.67 198.59,-102.08 196.64,-101.67 194.65,-101.47 192.66,-101.46 190.67,-101.65 188.71,-102.04 186.8,-102.62 184.96,-103.39 183.2,-104.33 181.55,-105.45 180.02,-106.73 178.62,-108.15 177.36,-109.7" fill="none" stroke="#1f2933" stroke-width="3.4" stroke-linejoin="round"/>
-    <text x="193.58" y="-122.08" font-size="8.8" text-anchor="middle" font-weight="bold" fill="#1f2933">Thr15</text>
-    <text x="193.58" y="-114.02" font-size="7.6" text-anchor="middle" fill="#1f2933">13/20</text>
+    <line x1="172.62" y1="-96.92" x2="179.12" y2="-106.25" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="191.49" cy="-124.01" r="15.64" fill="#9fdcee" stroke="#5b6472" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.84"/>
+    <circle cx="191.49" cy="-124.01" r="20.04" fill="none" stroke="#d5dae1" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="191.49,-144.05 193.48,-143.95 195.46,-143.65 197.39,-143.16 199.26,-142.48 201.06,-141.62 202.77,-140.58 204.36,-139.37 205.82,-138.02 207.14,-136.52 208.31,-134.9 209.31,-133.18 210.13,-131.36 210.77,-129.47 211.22,-127.52 211.47,-125.54 211.52,-123.55 211.38,-121.56 211.04,-119.59 210.5,-117.67 209.78,-115.81 208.87,-114.04 207.79,-112.36 206.55,-110.79 205.16,-109.36 203.64,-108.07 201.99,-106.94 200.24,-105.98 198.41,-105.2 196.5,-104.61 194.55,-104.21 192.56,-104 190.57,-103.99 188.58,-104.18 186.62,-104.57 184.72,-105.15 182.87,-105.92 181.12,-106.86 179.46,-107.98 177.93,-109.26 176.53,-110.68 175.28,-112.23" fill="none" stroke="#1f2933" stroke-width="3.4" stroke-linejoin="round"/>
+    <text x="191.49" y="-124.61" font-size="8.8" text-anchor="middle" font-weight="bold" fill="#1f2933">Thr15</text>
+    <text x="191.49" y="-116.55" font-size="7.6" text-anchor="middle" fill="#1f2933">13/20</text>
    </g>
    <g class="residue" data-class="positive" data-form="fragment" data-n-models="16/20" data-residue="A:ARG88">
     <title>Arg88: contacted in 16 of 20 models (hydrogen bond 12, salt bridge 9, π–cation 8)</title>
@@ -482,24 +483,24 @@
    <g class="residue" data-class="positive" data-form="fragment" data-n-models="12/20" data-residue="A:ARG156">
     <title>Arg156: contacted in 12 of 20 models (salt bridge 11, hydrogen bond 4, π–cation 2)</title>
     <g class="fragment">
-     <line x1="59.58" y1="-202.57" x2="64.99" y2="-181.94" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <line x1="64.99" y1="-181.94" x2="49.83" y2="-166.95" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <line x1="49.83" y1="-166.95" x2="55.24" y2="-146.32" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <line x1="55.24" y1="-146.32" x2="45.01" y2="-136.21" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <line x1="41.37" y1="-126.42" x2="45.49" y2="-110.71" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <line x1="45.49" y1="-110.71" x2="35.27" y2="-100.59" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <line x1="45.1" y1="-109.27" x2="61.13" y2="-104.88" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <line x1="45.89" y1="-112.14" x2="61.13" y2="-107.97" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <text x="40.08" y="-127.92" font-size="9.5" text-anchor="middle" fill="#2f5fd0">N</text>
-     <text x="30.34" y="-92.3" font-size="9.5" text-anchor="middle" fill="#2f5fd0">N</text>
-     <text x="66.06" y="-101.67" font-size="9.5" text-anchor="middle" fill="#2f5fd0">N</text>
+     <line x1="57.5" y1="-203.26" x2="63.16" y2="-182.7" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="63.16" y1="-182.7" x2="48.18" y2="-167.53" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="48.18" y1="-167.53" x2="53.84" y2="-146.97" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="53.84" y1="-146.97" x2="43.71" y2="-136.7" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="40.22" y1="-126.88" x2="44.52" y2="-111.24" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="44.52" y1="-111.24" x2="34.39" y2="-100.97" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="44.15" y1="-109.79" x2="60.22" y2="-105.6" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="44.9" y1="-112.68" x2="60.22" y2="-108.68" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <text x="38.87" y="-128.38" font-size="9.5" text-anchor="middle" fill="#2f5fd0">N</text>
+     <text x="29.55" y="-92.65" font-size="9.5" text-anchor="middle" fill="#2f5fd0">N</text>
+     <text x="65.15" y="-102.45" font-size="9.5" text-anchor="middle" fill="#2f5fd0">N</text>
     </g>
-    <line x1="59.58" y1="-202.57" x2="57.53" y2="-210.37" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="51.38" cy="-233.8" r="18.21" fill="#a9a6f0" stroke="#5b6472" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.82"/>
-    <circle cx="51.38" cy="-233.8" r="22.61" fill="none" stroke="#d5dae1" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
-    <polyline points="51.38,-256.41 53.37,-256.32 55.33,-256.06 57.26,-255.63 59.15,-255.03 60.98,-254.27 62.74,-253.35 64.41,-252.28 65.98,-251.07 67.43,-249.73 68.77,-248.26 69.97,-246.68 71.02,-245.01 71.93,-243.24 72.68,-241.41 73.26,-239.52 73.68,-237.58 73.93,-235.61 74,-233.63 73.9,-231.65 73.62,-229.69 73.18,-227.76 72.57,-225.87 71.79,-224.05 70.86,-222.3 69.78,-220.64 68.55,-219.08 67.2,-217.63 65.72,-216.31 64.14,-215.12 62.45,-214.07 60.68,-213.18 58.84,-212.45 56.94,-211.88 55,-211.47 53.04,-211.24 51.05,-211.18 49.08,-211.3 47.11,-211.59 45.19,-212.05 43.31,-212.67 41.49,-213.46 39.75,-214.41 38.09,-215.5" fill="none" stroke="#1f2933" stroke-width="3.4" stroke-linejoin="round"/>
-    <text x="51.38" y="-234.4" font-size="8.8" text-anchor="middle" font-weight="bold" fill="#1f2933">Arg156</text>
-    <text x="51.38" y="-226.34" font-size="7.6" text-anchor="middle" fill="#1f2933">12/20</text>
+    <line x1="57.5" y1="-203.26" x2="55.3" y2="-211.25" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="48.87" cy="-234.59" r="18.21" fill="#a9a6f0" stroke="#5b6472" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.82"/>
+    <circle cx="48.87" cy="-234.59" r="22.61" fill="none" stroke="#d5dae1" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="48.87,-257.21 50.85,-257.12 52.82,-256.86 54.75,-256.43 56.64,-255.83 58.47,-255.07 60.23,-254.15 61.9,-253.08 63.47,-251.87 64.92,-250.53 66.26,-249.06 67.46,-247.48 68.51,-245.81 69.42,-244.04 70.17,-242.21 70.75,-240.31 71.17,-238.38 71.42,-236.41 71.49,-234.43 71.39,-232.45 71.11,-230.49 70.67,-228.56 70.05,-226.67 69.28,-224.85 68.35,-223.1 67.27,-221.44 66.04,-219.88 64.69,-218.43 63.21,-217.11 61.63,-215.92 59.94,-214.87 58.17,-213.98 56.33,-213.25 54.43,-212.67 52.49,-212.27 50.52,-212.04 48.54,-211.98 46.56,-212.1 44.6,-212.39 42.68,-212.85 40.8,-213.47 38.98,-214.26 37.23,-215.21 35.58,-216.3" fill="none" stroke="#1f2933" stroke-width="3.4" stroke-linejoin="round"/>
+    <text x="48.87" y="-235.19" font-size="8.8" text-anchor="middle" font-weight="bold" fill="#1f2933">Arg156</text>
+    <text x="48.87" y="-227.14" font-size="7.6" text-anchor="middle" fill="#1f2933">12/20</text>
    </g>
    <g class="residue" data-class="positive" data-form="fragment" data-n-models="18/20" data-residue="A:ARG167">
     <title>Arg167: contacted in 18 of 20 models (salt bridge 14, hydrogen bond 11, π–cation 3)</title>
@@ -526,17 +527,17 @@
    <g class="residue" data-class="positive" data-form="fragment" data-n-models="13/20" data-residue="A:LYS200">
     <title>Lys200: contacted in 13 of 20 models (hydrogen bond 13)</title>
     <g class="fragment">
-     <line x1="404.81" y1="91.47" x2="386.35" y2="80.81" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <line x1="385.6" y1="79.52" x2="373.08" y2="86.75" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <line x1="387.09" y1="82.1" x2="373.08" y2="90.19" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-     <text x="367.88" y="94.88" font-size="9.5" text-anchor="middle" fill="#d6332a">O</text>
+     <line x1="365.07" y1="172.06" x2="345.37" y2="163.9" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="346.85" y1="163.71" x2="344.74" y2="147.67" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="343.9" y1="164.09" x2="341.73" y2="147.67" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <text x="342.59" y="146.17" font-size="9.5" text-anchor="middle" fill="#d6332a">O</text>
     </g>
-    <line x1="404.81" y1="91.47" x2="414.97" y2="97.34" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="435.94" cy="109.45" r="18.22" fill="#a9a6f0" stroke="#5b6472" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.84"/>
-    <circle cx="435.94" cy="109.45" r="22.62" fill="none" stroke="#d5dae1" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
-    <polyline points="435.94,86.83 437.91,86.91 439.86,87.17 441.77,87.59 443.65,88.18 445.47,88.93 447.21,89.83 448.87,90.88 450.43,92.08 451.88,93.4 453.22,94.84 454.42,96.4 455.48,98.05 456.4,99.79 457.16,101.6 457.76,103.47 458.2,105.39 458.46,107.33 458.56,109.29 458.49,111.26 458.25,113.21 457.84,115.13 457.26,117.01 456.52,118.83 455.63,120.58 454.59,122.25 453.41,123.82 452.1,125.28 450.66,126.62 449.12,127.83 447.47,128.91 445.74,129.83 443.93,130.61 442.07,131.22 440.15,131.67 438.21,131.95 436.25,132.06 434.28,132 432.33,131.77 430.41,131.38 428.53,130.81 426.7,130.09 424.94,129.21 423.27,128.18 421.69,127.01 420.22,125.7 418.87,124.28 417.65,122.74" fill="none" stroke="#1f2933" stroke-width="3.4" stroke-linejoin="round"/>
-    <text x="435.94" y="108.85" font-size="8.8" text-anchor="middle" font-weight="bold" fill="#1f2933">Lys200</text>
-    <text x="435.94" y="116.9" font-size="7.6" text-anchor="middle" fill="#1f2933">13/20</text>
+    <line x1="365.07" y1="172.06" x2="374.52" y2="175.97" fill="none" stroke="#6b7a90" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="396.9" cy="185.24" r="18.22" fill="#a9a6f0" stroke="#5b6472" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.84"/>
+    <circle cx="396.9" cy="185.24" r="22.62" fill="none" stroke="#d5dae1" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="396.9,162.62 398.86,162.71 400.81,162.96 402.73,163.39 404.6,163.98 406.42,164.72 408.16,165.63 409.82,166.68 411.39,167.87 412.84,169.19 414.17,170.64 415.37,172.19 416.44,173.85 417.35,175.58 418.11,177.4 418.71,179.27 419.15,181.18 419.42,183.13 419.52,185.09 419.44,187.05 419.2,189 418.79,190.93 418.21,192.8 417.48,194.63 416.59,196.38 415.55,198.04 414.36,199.61 413.05,201.07 411.62,202.42 410.07,203.63 408.42,204.7 406.69,205.63 404.89,206.4 403.02,207.02 401.11,207.47 399.16,207.75 397.2,207.86 395.24,207.8 393.28,207.57 391.36,207.17 389.48,206.61 387.65,205.88 385.9,205 384.22,203.97 382.64,202.8 381.17,201.5 379.82,200.07 378.6,198.54" fill="none" stroke="#1f2933" stroke-width="3.4" stroke-linejoin="round"/>
+    <text x="396.9" y="184.64" font-size="8.8" text-anchor="middle" font-weight="bold" fill="#1f2933">Lys200</text>
+    <text x="396.9" y="192.7" font-size="7.6" text-anchor="middle" fill="#1f2933">13/20</text>
    </g>
    <g class="residue" data-class="polar" data-form="bubble" data-n-models="5/20" data-residue="A:THR31">
     <title>Thr31: contacted in 5 of 20 models (hydrogen bond 5)</title>
@@ -572,27 +573,27 @@
    </g>
    <g class="residue" data-class="hydrophobic" data-form="bubble" data-n-models="5/20" data-residue="A:TYR133">
     <title>Tyr133: contacted in 5 of 20 models (hydrogen bond 5)</title>
-    <circle cx="202.52" cy="-66.33" r="17.56" fill="#b8dc7a" stroke="#5b6472" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.66"/>
-    <circle cx="202.52" cy="-66.33" r="21.96" fill="none" stroke="#d5dae1" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
-    <polyline points="202.52,-88.29 204.44,-88.21 206.33,-87.96 208.21,-87.54 210.03,-86.97 211.8,-86.23 213.5,-85.35 215.12,-84.32 216.64,-83.15 218.05,-81.86 219.35,-80.45 220.51,-78.93 221.54,-77.31 222.43,-75.61 223.16,-73.84 223.74,-72.01 224.15,-70.14 224.4,-68.24 224.48,-66.33" fill="none" stroke="#1f2933" stroke-width="3.4" stroke-linejoin="round"/>
-    <text x="202.52" y="-66.93" font-size="8.8" text-anchor="middle" fill="#1f2933">Tyr133</text>
-    <text x="202.52" y="-58.87" font-size="7.6" text-anchor="middle" fill="#1f2933">5/20</text>
+    <circle cx="196.65" cy="-69.2" r="17.56" fill="#b8dc7a" stroke="#5b6472" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.66"/>
+    <circle cx="196.65" cy="-69.2" r="21.96" fill="none" stroke="#d5dae1" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="196.65,-91.16 198.56,-91.08 200.46,-90.83 202.33,-90.41 204.16,-89.84 205.93,-89.1 207.63,-88.22 209.25,-87.19 210.77,-86.02 212.18,-84.73 213.47,-83.32 214.64,-81.8 215.67,-80.18 216.55,-78.48 217.29,-76.71 217.86,-74.88 218.28,-73.01 218.53,-71.11 218.61,-69.2" fill="none" stroke="#1f2933" stroke-width="3.4" stroke-linejoin="round"/>
+    <text x="196.65" y="-69.8" font-size="8.8" text-anchor="middle" fill="#1f2933">Tyr133</text>
+    <text x="196.65" y="-61.74" font-size="7.6" text-anchor="middle" fill="#1f2933">5/20</text>
    </g>
    <g class="residue" data-class="hydrophobic" data-form="bubble" data-n-models="5/20" data-residue="A:PHE137">
     <title>Phe137: contacted in 5 of 20 models (hydrogen bond 3, π–π stacking 2)</title>
-    <circle cx="256.1" cy="-48.4" r="18.66" fill="#b8dc7a" stroke="#5b6472" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.66"/>
-    <circle cx="256.1" cy="-48.4" r="23.06" fill="none" stroke="#d5dae1" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
-    <polyline points="256.1,-71.46 258,-71.38 259.9,-71.14 261.76,-70.75 263.59,-70.21 265.36,-69.52 267.07,-68.68 268.71,-67.7 270.26,-66.6 271.72,-65.36 273.06,-64.02 274.3,-62.56 275.4,-61.01 276.38,-59.37 277.22,-57.66 277.91,-55.89 278.45,-54.06 278.84,-52.2 279.08,-50.3 279.16,-48.4" fill="none" stroke="#1f2933" stroke-width="3.4" stroke-linejoin="round"/>
-    <text x="256.1" y="-49" font-size="8.8" text-anchor="middle" fill="#1f2933">Phe137</text>
-    <text x="256.1" y="-40.94" font-size="7.6" text-anchor="middle" fill="#1f2933">5/20</text>
+    <circle cx="248.73" cy="-50.52" r="18.66" fill="#b8dc7a" stroke="#5b6472" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.66"/>
+    <circle cx="248.73" cy="-50.52" r="23.06" fill="none" stroke="#d5dae1" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="248.73,-73.58 250.63,-73.5 252.52,-73.27 254.39,-72.87 256.22,-72.33 257.99,-71.64 259.7,-70.8 261.34,-69.83 262.89,-68.72 264.35,-67.49 265.69,-66.14 266.93,-64.68 268.03,-63.13 269.01,-61.5 269.84,-59.78 270.54,-58.01 271.08,-56.18 271.47,-54.32 271.71,-52.43 271.79,-50.52" fill="none" stroke="#1f2933" stroke-width="3.4" stroke-linejoin="round"/>
+    <text x="248.73" y="-51.12" font-size="8.8" text-anchor="middle" fill="#1f2933">Phe137</text>
+    <text x="248.73" y="-43.06" font-size="7.6" text-anchor="middle" fill="#1f2933">5/20</text>
    </g>
    <g class="residue" data-class="polar" data-form="bubble" data-n-models="7/20" data-residue="A:ASN138">
     <title>Asn138: contacted in 7 of 20 models (hydrogen bond 7)</title>
-    <circle cx="305.36" cy="-19.53" r="18.88" fill="#9fdcee" stroke="#5b6472" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.71"/>
-    <circle cx="305.36" cy="-19.53" r="23.28" fill="none" stroke="#d5dae1" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
-    <polyline points="305.36,-42.81 307.32,-42.72 309.28,-42.47 311.2,-42.06 313.08,-41.49 314.91,-40.76 316.67,-39.87 318.35,-38.84 319.93,-37.68 321.41,-36.38 322.78,-34.96 324.02,-33.44 325.13,-31.81 326.1,-30.1 326.92,-28.31 327.58,-26.45 328.09,-24.55 328.43,-22.61 328.61,-20.65 328.62,-18.69 328.47,-16.72 328.15,-14.78 327.66,-12.87 327.02,-11.01 326.22,-9.21 325.28,-7.49 324.19,-5.85" fill="none" stroke="#1f2933" stroke-width="3.4" stroke-linejoin="round"/>
-    <text x="305.36" y="-20.13" font-size="8.8" text-anchor="middle" fill="#1f2933">Asn138</text>
-    <text x="305.36" y="-12.07" font-size="7.6" text-anchor="middle" fill="#1f2933">7/20</text>
+    <circle cx="297.77" cy="-21.87" r="18.88" fill="#9fdcee" stroke="#5b6472" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.71"/>
+    <circle cx="297.77" cy="-21.87" r="23.28" fill="none" stroke="#d5dae1" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="297.77,-45.15 299.73,-45.06 301.69,-44.81 303.61,-44.4 305.49,-43.83 307.32,-43.1 309.08,-42.21 310.76,-41.18 312.34,-40.02 313.82,-38.72 315.19,-37.31 316.43,-35.78 317.54,-34.15 318.51,-32.44 319.33,-30.65 319.99,-28.79 320.5,-26.89 320.84,-24.95 321.02,-22.99 321.03,-21.03 320.87,-19.06 320.55,-17.12 320.07,-15.21 319.43,-13.35 318.63,-11.55 317.69,-9.83 316.6,-8.19" fill="none" stroke="#1f2933" stroke-width="3.4" stroke-linejoin="round"/>
+    <text x="297.77" y="-22.47" font-size="8.8" text-anchor="middle" fill="#1f2933">Asn138</text>
+    <text x="297.77" y="-14.41" font-size="7.6" text-anchor="middle" fill="#1f2933">7/20</text>
    </g>
    <g class="residue" data-class="negative" data-form="bubble" data-n-models="7/20" data-residue="A:ASP158">
     <title>Asp158: contacted in 7 of 20 models (hydrogen bond 7)</title>
@@ -604,7 +605,7 @@
    </g>
   </g>
  </g>
- <g class="legend" transform="translate(18 453.2)">
+ <g class="legend" transform="translate(18 496.47)">
   <circle cx="5.5" cy="9.19" r="5.5" fill="#b8dc7a" stroke="#5b6472" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="16" y="12.96" font-size="10.5" fill="#667085">Hydrophobic</text>
   <circle cx="98.44" cy="9.19" r="5.5" fill="#9fdcee" stroke="#5b6472" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -632,11 +633,11 @@
   <text x="655.05" y="31.33" font-size="10.5" fill="#667085">&lt; 50 %</text>
  </g>
  <g class="footnotes">
-  <text x="18" y="503.49" font-size="10.5" fill="#667085">Stroke weight and opacity follow occupancy, the share of 20 samples of BioEmu 2 in which a contact is made, in three steps (90 % and more, 50 to 90 %, less than 50 %); the share is written on</text>
-  <text x="18" y="518.71" font-size="10.5" fill="#667085">the line, or under the name of a residue that has none.</text>
-  <text x="18" y="533.94" font-size="10.5" fill="#667085">Counted by residue, over all 20 models: no single one is drawn, and the ligand is drawn as in model 8. A residue that half of them or more contact is drawn as atoms; a line goes to the part of the</text>
-  <text x="18" y="549.16" font-size="10.5" fill="#667085">ligand that most of them have it on.</text>
-  <text x="18" y="564.39" font-size="10.5" fill="#667085">Not drawn: 14 residues that fewer of the models contact (Gly32 (4 of 20); Asp84 (4 of 20); Gln92 (4 of 20); and 11 more).</text>
-  <text x="18" y="579.61" font-size="10.5" fill="#667085">The ligand has ends that are alike: in 1 model they are named the other way round, so that the contacts agree best.</text>
+  <text x="18" y="546.76" font-size="10.5" fill="#667085">Stroke weight and opacity follow occupancy, the share of 20 samples of BioEmu 2 in which a contact is made, in three steps (90 % and more, 50 to 90 %, less than 50 %); the share is written on</text>
+  <text x="18" y="561.98" font-size="10.5" fill="#667085">the line, or under the name of a residue that has none.</text>
+  <text x="18" y="577.21" font-size="10.5" fill="#667085">Counted by residue, over all 20 models: no single one is drawn, and the ligand is drawn as in model 8. A residue that half of them or more contact is drawn as atoms; a line goes to the part of the</text>
+  <text x="18" y="592.43" font-size="10.5" fill="#667085">ligand that most of them have it on.</text>
+  <text x="18" y="607.66" font-size="10.5" fill="#667085">Not drawn: 14 residues that fewer of the models contact (Gly32 (4 of 20); Asp84 (4 of 20); Gln92 (4 of 20); and 11 more).</text>
+  <text x="18" y="622.88" font-size="10.5" fill="#667085">The ligand has ends that are alike: in 1 model they are named the other way round, so that the contacts agree best.</text>
  </g>
 </svg>
