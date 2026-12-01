@@ -11,7 +11,7 @@ both themes and ``bare`` (a page says in its own words what a figure shows). Tho
 keep their words: each is what the block above it on that page writes. An open book or a pocket is drawn in both
 themes too, each on a ground of its theme (its pictures are light in both); a sketch of ``prototype`` has one theme
 and stands on white. The badges (``docs/images/badges``) are read off ``pyproject.toml``. Every input is in the
-repository.
+repository. The screenshots in ``docs/images/screens`` are not figures: ``build_docs_screens.py`` takes them.
 """
 from __future__ import annotations
 
@@ -92,8 +92,22 @@ def _figures() -> dict:
                                           ensemble="21 models of an NMR bundle")
         return bundle.consensus().render(bare=True, **o)
 
+    def case(slug, **options):                        # as the manual's case(): the meta.json and table of a folder
+        ligand = meta_of(slug)["ligand"]
+        return Diagram.from_structure(model_of(slug), ligand["residue_name_in_cif"], ligand["smiles"],
+                                      str(model_of(slug).parent / "interactions.tsv"), name=ligand["name"], **options)
+
+    def shared(**o):                                  # four steroids of the glucocorticoid receptor: what they share
+        from bindview import Comparison
+
+        steroids = ("gr_dexamethasone", "gr_mometasone", "gr_budesonide", "gr_desciclesonide")
+        return Comparison([case(s) for s in steroids]).render(bare=True, **o)
+
     return {
         "nmr": nmr,
+        "shared": shared,
+        "exposure": lambda **o: case("egfr_osimertinib", covalent=True).render(exposure=True, bare=True, **o),
+        "sticks": lambda **o: kit().sticks(**o),
         "start": lambda **o: start().render(**o),
         "start_schematic": lambda **o: start().render(style="schematic", **o),
         "start_plip": lambda **o: start(plip_table).render(**o),
@@ -125,7 +139,8 @@ def _books() -> dict:
     and loses at the interface with the antibody HyHEL-10 (3D9A). ``variant_map`` is its flat map alone, light, with no
     picture in it, so that GitHub shows it answering the pointer when it is opened by itself. ``pae_sure`` and
     ``pae_unsure``: two models of the AlphaFold database cut between their domains, one whose domains the model places
-    with confidence (FAH) and one whose arrangement it does not know (APOBEC3D), coloured by the PAE."""
+    with confidence (FAH) and one whose arrangement it does not know (APOBEC3D), coloured by the PAE. ``colour_*``:
+    the two domains of beta-tectorin, as the manual's ``domains``, in the colourings of the book."""
     from conftest import structure_of
 
     from bindview import Interface, read_structure
@@ -143,7 +158,14 @@ def _books() -> dict:
     kinds = {f"C:{n}": "kept" for n in (615, 621, 662, 663, 675, 693)}
     kinds |= {"C:696": "changed", "C:697": "changed", "C:700": "lost", "C:701": "lost", "C:702": "lost", "C:703": "lost"}
     look = dict(categories={"kept": "#8fb9d9", "changed": "#e3a63b", "lost": "#d64545"}, colour_label="in a variant")
+    tectb = ROOT / "testdata" / "interface_pae" / "afdb_tectb"
+    model = read_structure(tectb / "model.cif.gz").split("A", {"N": (28, 124), "Z": (126, 269)})
+    tectorin = Interface(model, ["N-terminal domain=N", "ZP domain=Z"], interface_contacts(model, ["N"], ["Z"]),
+                         pae=str(tectb / "predicted_aligned_error.json.gz"), ipsae=True)
+    colourings = {f"colour_{c}": (lambda theme, c=c: tectorin.book(colour=c, theme=theme))
+                  for c in ("area", "class", "region", "contacts")}
     return {
+        **colourings,
         "variant": lambda theme: hel.book(colour=kinds, theme=theme, **look),
         "variant_map": lambda theme: hel.book(colour=kinds, surfaces=False, **look) if theme == "light" else None,
         "pae_sure": lambda theme: domains("afdb_fah").book(colour="pae", theme=theme),
@@ -265,7 +287,8 @@ def main(argv: "list[str] | None" = None) -> int:
         if only is None or name in only:
             for theme in ("light", "dark"):
                 made[f"{name}.{theme}"] = draw(theme=theme).svg
-    for name, draw in (_books() if only is None or only & {"variant", "variant_map", "pae_sure", "pae_unsure"} else {}).items():
+    books = {"variant", "variant_map", "pae_sure", "pae_unsure", "colour_area", "colour_class", "colour_region", "colour_contacts"}
+    for name, draw in (_books() if only is None or only & books else {}).items():
         if only is None or name in only:
             for theme in ("light", "dark"):
                 result = draw(theme)

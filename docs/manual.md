@@ -5,14 +5,14 @@ One task at a time, each with the figure it draws. New to bindview? Start with [
 <table>
 <tr>
 <td align="center" width="25%"><a href="#contacts-and-the-ligand"><picture><source media="(prefers-color-scheme: dark)" srcset="images/start_plip.dark.svg"><img src="images/start_plip.light.svg" width="190" alt="a ligand and its contacts"></picture><br>Contacts</a></td>
-<td align="center" width="25%"><a href="#covalent-ligands-ions-and-waters"><picture><source media="(prefers-color-scheme: dark)" srcset="images/water.dark.svg"><img src="images/water.light.svg" width="190" alt="a predicted water"></picture><br>Covalent ligands, ions, waters</a></td>
+<td align="center" width="25%"><a href="#covalent-ligands-ions-and-solvent"><picture><source media="(prefers-color-scheme: dark)" srcset="images/water.dark.svg"><img src="images/water.light.svg" width="190" alt="a predicted water"></picture><br>Covalent ligands, ions, solvent</a></td>
 <td align="center" width="25%"><a href="#confidence-of-a-prediction"><picture><source media="(prefers-color-scheme: dark)" srcset="images/plddt_glow.dark.svg"><img src="images/plddt_glow.light.svg" width="190" alt="pLDDT as a glow"></picture><br>Predicted models</a></td>
-<td align="center" width="25%"><a href="#interfaces-pae-and-ipsae"><picture><source media="(prefers-color-scheme: dark)" srcset="images/readme/plddt.dark.svg"><img src="images/readme/plddt.light.svg" width="190" alt="an interface opened like a book"></picture><br>Interfaces</a></td>
+<td align="center" width="25%"><a href="#interfaces-pae-and-ipsae"><picture><source media="(prefers-color-scheme: dark)" srcset="images/colour_region.dark.svg"><img src="images/colour_region.light.svg" width="190" alt="an interface opened like a book"></picture><br>Interfaces</a></td>
 </tr>
 <tr>
 <td align="center"><a href="#isoforms-and-variants"><picture><source media="(prefers-color-scheme: dark)" srcset="images/variant.dark.svg"><img src="images/variant.light.svg" width="190" alt="residues a variant keeps, changes and loses"></picture><br>Isoforms and variants</a></td>
 <td align="center"><a href="#base-pairs"><picture><source media="(prefers-color-scheme: dark)" srcset="images/basepairs.dark.svg"><img src="images/basepairs.light.svg" width="190" alt="two RNA strands and their base pairs"></picture><br>RNA and DNA</a></td>
-<td align="center"><a href="#several-ligands"><picture><source media="(prefers-color-scheme: dark)" srcset="images/readme/difference.dark.svg"><img src="images/readme/difference.light.svg" width="190" alt="two ligands compared"></picture><br>Several ligands</a></td>
+<td align="center"><a href="#several-ligands"><picture><source media="(prefers-color-scheme: dark)" srcset="images/shared.dark.svg"><img src="images/shared.light.svg" width="190" alt="four ligands of one pocket, what they share"></picture><br>Several ligands</a></td>
 <td align="center"><a href="#several-models"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nmr.dark.svg"><img src="images/nmr.light.svg" width="190" alt="an NMR bundle"></picture><br>Ensembles: BioEmu, NMR, MD</a></td>
 </tr>
 <tr>
@@ -144,18 +144,23 @@ print(haem.render().status)                                   # degraded: drawn 
 If a SMILES is refused, check that it is the molecule as it sits in the model: its protonation, atoms the model
 lacks, a group lost on binding.
 
-### Covalent ligands, ions and waters
+### Covalent ligands, ions and solvent
 
-| `covalent=True` | `solvent_sites=True` | `ions=True` |
-|---|---|---|
-| <picture><source media="(prefers-color-scheme: dark)" srcset="images/covalent.dark.svg"><img src="images/covalent.light.svg" alt="osimertinib bound to Cys797 of EGFR"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="images/water.dark.svg"><img src="images/water.light.svg" alt="a predicted water between R1881 and the androgen receptor"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="images/readme/ion.dark.svg"><img src="images/readme/ion.light.svg" alt="celecoxib on the zinc of carbonic anhydrase II"></picture> |
-| osimertinib bound to Cys797 of EGFR | R1881 in the androgen receptor, its waters removed | celecoxib on the zinc of carbonic anhydrase II |
+| `covalent=True` | `ions=True` |
+|---|---|
+| <picture><source media="(prefers-color-scheme: dark)" srcset="images/covalent.dark.svg"><img src="images/covalent.light.svg" alt="osimertinib bound to Cys797 of EGFR"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="images/readme/ion.dark.svg"><img src="images/readme/ion.light.svg" alt="celecoxib on the zinc of carbonic anhydrase II"></picture> |
+| osimertinib bound to Cys797 of EGFR | celecoxib on the zinc of carbonic anhydrase II |
+| **`solvent_sites=True`** | **`exposure=True`** |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="images/water.dark.svg"><img src="images/water.light.svg" alt="a predicted water between R1881 and the androgen receptor"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="images/exposure.dark.svg"><img src="images/exposure.light.svg" alt="osimertinib with grey halos on the atoms open to solvent"></picture> |
+| R1881 in the androgen receptor, its waters removed | osimertinib again: its tail reaches out of the pocket |
 
 * `covalent=True` (`--covalent`) draws the bond between ligand and residue, where the file declares it or the distance
   shows it.
 * `ions=True` (`--ions`) draws an ion between ligand and protein as the bridge it is. An ion can also be the ligand.
 * Waters in the model appear as water bridges. For a model without waters, such as a prediction,
   `solvent_sites=True` (`--solvent-sites`) suggests where a water could bridge and marks each site as predicted.
+* `exposure=True` puts a grey halo on each atom of the ligand that is open to solvent, larger where it is more open;
+  `dia.ligand_exposure()` gives the numbers, and the line above the figure says how much of the ligand is buried.
 
 ```python
 from bindview import Structure
@@ -164,6 +169,7 @@ egfr = json.load(open("testdata/egfr_osimertinib/meta.json"))["ligand"]
 osimertinib = Diagram.from_structure("testdata/egfr_osimertinib/model.cif.gz", "YY3", egfr["smiles"],
                                      "testdata/egfr_osimertinib/interactions.tsv", covalent=True)
 print(osimertinib.render().warnings)                          # the bond to Cys797 SG, declared by the file
+exposed = osimertinib.render(exposure=True)                   # its atoms open to solvent
 ca2 = json.load(open("testdata/ca2_celecoxib/meta.json"))["ligand"]
 celecoxib = Diagram.from_structure("testdata/ca2_celecoxib/model.cif.gz", "CEL", ca2["smiles"],
                                    "testdata/ca2_celecoxib/interactions.tsv", ions=True)
@@ -233,10 +239,15 @@ print(shown.render(plddt_colors="bonds").confidence["contacts_by_band"])
 
 ### Interfaces, PAE and ipSAE
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="images/readme/plddt.dark.svg"><img src="images/readme/plddt.light.svg" width="720" alt="two domains of an AlphaFold model opened like a book, in the colours of pLDDT"></picture></p>
+| `book()`: the area each residue's partner covers (default) | `book(colour="class")`: the kind of residue |
+|---|---|
+| <picture><source media="(prefers-color-scheme: dark)" srcset="images/colour_area.dark.svg"><img src="images/colour_area.light.svg" alt="two domains of beta-tectorin opened like a book, coloured by area"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="images/colour_class.dark.svg"><img src="images/colour_class.light.svg" alt="the same, coloured by kind of residue"></picture> |
+| **`colour="region"`: parts of the interface that face each other** | **`colour="contacts"`: how many partner residues each touches** |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="images/colour_region.dark.svg"><img src="images/colour_region.light.svg" alt="the same, coloured by region"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="images/colour_contacts.dark.svg"><img src="images/colour_contacts.light.svg" alt="the same, coloured by number of contacts"></picture> |
 
 `Interface` takes two chains, or two parts of one chain, and the contacts between them. `book()` opens the interface
-like a book, as above. `render()` draws the residues of one side as a column of boxes with their partners around them,
+like a book: the same interface, coloured four ways above, and by pLDDT, PAE or ipSAE in
+[Confidence of a prediction](#confidence-of-a-prediction). `render()` draws the residues of one side as a column of boxes with their partners around them,
 and writes the PAE on each contact from 5 Å, in bold from 10 Å. `ipsae=True` adds ipSAE, a score for the interface as
 a whole, in both directions.
 
@@ -249,7 +260,7 @@ afdb = "testdata/interface_pae/afdb_tectb"                    # beta-tectorin, f
 model = read_structure(f"{afdb}/model.cif.gz").split("A", {"N": (28, 124), "Z": (126, 269)})    # its two domains
 domains = Interface(model, ["N-terminal domain=N", "ZP domain=Z"], interface_contacts(model, ["N"], ["Z"]),
                     pae=f"{afdb}/predicted_aligned_error.json.gz", ipsae=True)
-domains.book(colour="plddt")                                  # the picture; or "pae", "ipsae", "region", "class"
+domains.book()                                                # the pictures: colour="class", "region", "contacts"
 domains.render_svg("domains.svg", style="schematic")          # the column, each contact with its PAE
 fab = read_structure("testdata/fab_lysozyme/model.cif.gz")    # the antibody HyHEL-10 on lysozyme, PDB 3D9A
 Path("hel.tsv").write_text(dump_interface_contacts(interface_contacts(fab, ["H", "L"], ["C"])))   # for the command
@@ -383,9 +394,15 @@ def case(slug):
                                   f"testdata/{slug}/interactions.tsv", name=lig["name"])
 
 Comparison([case("ar_r1881"), case("ar_bicalutamide")]).render_svg("difference.svg")     # the androgen receptor
-steroids = Comparison([case(s) for s in ("gr_dexamethasone", "gr_mometasone", "gr_budesonide")])
+steroids = Comparison([case(s) for s in ("gr_dexamethasone", "gr_mometasone", "gr_budesonide", "gr_desciclesonide")])
+steroids.render_svg("shared.svg")                                              # the picture below
 steroids.table.to_csv("steroids.csv")                                          # their contacts as a table
 ```
+
+With more than two ligands, the figure shows what they share: each residue's ring is the share of the ligands that
+touch it, with the kinds of contact under it, and each ligand is drawn small below, on the part they all have.
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="images/shared.dark.svg"><img src="images/shared.light.svg" width="720" alt="four steroids in the glucocorticoid receptor: the share of the ligands at each residue, and each ligand on the common scaffold"></picture></p>
 
 ```bash
 bindview compare testdata/ar_r1881/model.cif.gz testdata/ar_bicalutamide/model.cif.gz -o difference.svg
@@ -440,9 +457,9 @@ Diagram.from_structure(frames.frame, "BGD", md.smiles, frames.records, ensemble=
 
 ### Opened like a book, and in three dimensions
 
-| `dia.book()` | `pocket()`, on R1881 in the androgen receptor |
-|---|---|
-| <picture><source media="(prefers-color-scheme: dark)" srcset="images/readme/opened.dark.svg"><img src="images/readme/opened.light.svg" alt="c-Kit opened like a book along imatinib"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="images/readme/enclosed.dark.svg"><img src="images/readme/enclosed.light.svg" alt="the pocket of R1881, cut through"></picture> |
+| `dia.book()` | `dia.sticks()` | `pocket()`, on R1881 |
+|---|---|---|
+| <picture><source media="(prefers-color-scheme: dark)" srcset="images/readme/opened.dark.svg"><img src="images/readme/opened.light.svg" alt="c-Kit opened like a book along imatinib"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="images/sticks.dark.svg"><img src="images/sticks.light.svg" alt="the diagram of imatinib, and under it its contacts as sticks in 3D"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="images/readme/enclosed.dark.svg"><img src="images/readme/enclosed.light.svg" alt="the pocket of R1881 in the androgen receptor, cut through"></picture> |
 
 These figures show where the contacts lie in the structure itself, with pictures of the surfaces. They draw the
 contacts the diagram or interface already has, so they agree with it. An open book has four panels: **a** the complex
@@ -452,7 +469,7 @@ same face as a flat map of residues.
 ```python
 opened = dia.book()                     # the ligand's pocket, opened like a book
 dia.pocket(residues=True)               # the diagram, with the pocket seen from its open side and cut open below
-sticks = dia.sticks(kinds=["hbond", "saltbridge"])        # the diagram, with its contacts as 3D sticks below
+sticks = dia.sticks()                   # the diagram, with its contacts as 3D sticks below; kinds= picks some
 print(sticks.data["sticks"]["camera"])  # the view, for a structure viewer to show the same
 Interface(fab, ["H+L", "C"], interface_contacts(fab, ["H", "L"], ["C"])).book(colour="region")
 ```
@@ -518,7 +535,9 @@ dia.render(colors="house", theme="auto")
 
 ### Arranging by hand
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="images/arranged.dark.svg"><img src="images/arranged.light.svg" width="620" alt="imatinib in c-Kit, arranged by hand"></picture></p>
+| the page `dia.arrange()` opens | the figure after four moves |
+|---|---|
+| <img src="images/screens/arrange.png" alt="the page for arranging a figure by hand, in a browser"> | <picture><source media="(prefers-color-scheme: dark)" srcset="images/arranged.dark.svg"><img src="images/arranged.light.svg" alt="imatinib in c-Kit, arranged by hand"></picture> |
 
 `dia.arrange()` opens the figure in your browser (served only on your own machine). Drag a residue or the key; with a
 residue selected, the mouse wheel or <kbd>r</kbd> turns it, <kbd>f</kbd> flips it, the arrow keys nudge it and a
@@ -558,6 +577,8 @@ Path("page.html").write_text(f"<!doctype html><meta charset='utf-8'><body>{page}
 
 `bindview report` looks at a model, or a folder of them, says what it finds (chains, peptides, small molecules, ions,
 waters, models) and draws a figure of each, with the code that draws it: copy the code and change it.
+
+<p align="center"><img src="images/screens/report.png" width="720" alt="the report of c-Kit with imatinib: what the file holds, and the figure with its code"></p>
 
 ```bash
 bindview report testdata/kit_imatinib -o report.html
