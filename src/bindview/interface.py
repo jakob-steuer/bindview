@@ -1331,7 +1331,8 @@ class Interface:
     def book(self, colour: Any = "area", *, theme: Any = "light", colors: str = "standard",
              surfaces: "str | bool" = "webp", names: str = "contacts", lines: str = "all", regions: bool = True,
              sticks: str = "element", interactive: bool = True, title: "str | None" = None,
-             categories: "Mapping[str, str] | None" = None, colour_label: "str | None" = None) -> Any:
+             categories: "Mapping[str, str] | None" = None, colour_label: "str | None" = None,
+             pictures: str = "light") -> Any:
         """The interface opened like a book (:mod:`bindview.openbook`), in four panels: **a** the complex as it
         stands, **b** opened, both faces to the reader, **c** the face of the first participant with the atoms of
         the second on it, **d** the same face as a flat map of residues, at the scale of c.
@@ -1346,7 +1347,8 @@ class Interface:
         colouring is an argument of the one figure and is not kept: one Interface draws one for each of many
         isoforms. ``surfaces``: ``"webp"`` or ``"png"``, how the pictures of the surfaces are stored, or ``False``
         for none: panel d alone. ``theme`` and ``colors`` as for :meth:`render`; the pictures are light in every
-        theme. ``names``: which residues are named, ``"contacts"`` (those at the end of a line), ``"touching"`` or
+        theme, unless ``pictures="dark"``: then they, and what lies on them, are drawn for a dark page too (with a
+        theme of its own, not ``"auto"``, which a picture cannot follow). ``names``: which residues are named, ``"contacts"`` (those at the end of a line), ``"touching"`` or
         ``"all"``. ``lines``: ``"all"`` contacts, or the ``"polar"`` ones. ``regions``: the parts of the interface,
         numbered alike in every panel. ``sticks``: what the atoms of the second participant in panel c are
         coloured by, ``"element"`` or anything ``colour`` takes. ``interactive``: pointing at a residue in one
@@ -1383,7 +1385,7 @@ class Interface:
                 raise ValueError(f"colour is a name or {{residue: kind}}, not {colour!r}")
             svg, facts, theme_name = figure.draw(self._book, paint, names=names, lines=lines, regions=regions,
                                                  sticks=sticks, surfaces=surfaces, theme=theme, colors=colors,
-                                                 interactive=interactive, title=title)
+                                                 interactive=interactive, title=title, pictures=pictures)
         except ValueError as exc:
             raise BindviewError(str(exc)) from None
         return RenderResult(status="ok", svg=svg, figure="book", style="book", theme=theme_name, data={"book": facts},

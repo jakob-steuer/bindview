@@ -350,9 +350,14 @@ fewer names.</figcaption></figure>
 """
 
 
-def painted(page: str) -> str:
-    """A page of the sketches in the light palette: bindview's figures name their colours by tokens, which its
-    methods resolve for the theme asked for."""
+def painted(page: str, theme: str = "light") -> str:
+    """A page of the sketches in the light palette, or in the dark one with its pictures drawn for a dark page
+    (``theme="dark"``): bindview's figures name their colours by tokens, which its methods resolve for the theme
+    asked for."""
+    if theme == "dark":
+        from bindview.theme import DARK
+
+        return paint(page, DARK, DARK, page_is_dark=True, pictures_dark=True)
     return paint(page, LIGHT, LIGHT)
 
 

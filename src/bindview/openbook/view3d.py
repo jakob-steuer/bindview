@@ -132,6 +132,9 @@ def _rgb(colour: str) -> np.ndarray:
 
 
 def _mix(colour, fog: float) -> np.ndarray:
+    """A colour mixed into the ground of the view by ``fog``: white, or the dark of a dark page (``pictures="dark"``)."""
+    if openbook.GROUND.get() == "dark":
+        return np.asarray(colour, dtype=float) * (1.0 - fog) + fog * np.asarray(surface.DARK_GROUND["haze"])
     return np.asarray(colour, dtype=float) * (1.0 - fog) + fog
 
 
@@ -427,7 +430,7 @@ def clear_spot(candidates, half_w: float, half_h: float, ink: np.ndarray, taken,
 
 def _halo(x: float, y: float, words: str, size: float, fill: str, weight: str = "600", anchor: str = "middle") -> str:
     return openbook.text(x, y, words, size, fill, anchor, weight,
-                         ' stroke="#ffffff" stroke-width="3.2" stroke-opacity="0.92" paint-order="stroke" '
+                         f' stroke="{openbook.PIC_GROUND}" stroke-width="3.2" stroke-opacity="0.92" paint-order="stroke" '
                          'stroke-linejoin="round"')
 
 
@@ -437,14 +440,14 @@ def _contact_line(pa, pb, colour: str, dash: str, width: float, opacity: float, 
     small ring where an end is the middle of a ring. Its distance is drawn by the caller, over all the lines."""
     xy = f'x1="{pa[0]:.1f}" y1="{pa[1]:.1f}" x2="{pb[0]:.1f}" y2="{pb[1]:.1f}"'
     d = f' stroke-dasharray="{dash}"' if dash else ""
-    out = [f'<line {xy} stroke="#ffffff" stroke-opacity="0.85" stroke-width="{width + 2.4:.2f}" stroke-linecap="round"/>',
+    out = [f'<line {xy} stroke="{openbook.PIC_GROUND}" stroke-opacity="0.85" stroke-width="{width + 2.4:.2f}" stroke-linecap="round"/>',
            f'<line {xy} stroke="{colour}" stroke-width="{width:.2f}"{d} stroke-linecap="{"round" if fine else "butt"}"/>']
     for p, ring in ((pa, ring_a), (pb, ring_b)):
         if ring:
-            out.append(f'<circle cx="{p[0]:.1f}" cy="{p[1]:.1f}" r="3.6" fill="#ffffff" stroke="{colour}" '
+            out.append(f'<circle cx="{p[0]:.1f}" cy="{p[1]:.1f}" r="3.6" fill="{openbook.PIC_GROUND}" stroke="{colour}" '
                        f'stroke-width="1.4"/>')
         elif not fine:
-            out.append(f'<circle cx="{p[0]:.1f}" cy="{p[1]:.1f}" r="2.1" fill="{colour}" stroke="#ffffff" '
+            out.append(f'<circle cx="{p[0]:.1f}" cy="{p[1]:.1f}" r="2.1" fill="{colour}" stroke="{openbook.PIC_GROUND}" '
                        f'stroke-width="0.8"/>')
     return f'<g opacity="{opacity:.2f}">{"".join(out)}</g>' if opacity < 0.999 else "".join(out)
 
@@ -532,7 +535,7 @@ def _draw(diagram: Diagram, style: str = "detailed", plddt_colors: bool = False,
         return look_of(min(values), by_colour=plddt_colors) if values else PLAIN
 
     parts = [_headline(0, 14, letter, _heading(cx, pose, bool(others))),
-             f'<rect x="0" y="{head:.1f}" width="{w:.1f}" height="{h:.1f}" fill="#ffffff"/>']
+             f'<rect x="0" y="{head:.1f}" width="{w:.1f}" height="{h:.1f}" fill="{openbook.PIC_GROUND}"/>']
     if backdrop:
         parts.append(_backdrop(cx, at, (x0, x1, y0, y1), scale, head))
 
@@ -614,8 +617,8 @@ def _draw(diagram: Diagram, style: str = "detailed", plddt_colors: bool = False,
             lead = ""
             if float(np.hypot(*(q - spots[0]))) > 7.0:
                 lead = (f'<line x1="{q[0]:.1f}" y1="{q[1]:.1f}" x2="{end[0]:.1f}" y2="{end[1]:.1f}" '
-                        f'stroke="{openbook.QUIET}" stroke-width="0.7"/>')
-            ink_ = openbook.INK if i in lined else openbook.QUIET
+                        f'stroke="{openbook.PIC_QUIET}" stroke-width="0.7"/>')
+            ink_ = openbook.PIC_INK if i in lined else openbook.PIC_QUIET
             names.append(f'<g class="res" data-id="{r.key}">{lead}'
                          + _halo(q[0], q[1] + size * 0.36, tag, size, ink_, "700" if i in lined else "600")
                          + f"<title>{r.label} (chain {r.chain})</title></g>")
@@ -766,11 +769,13 @@ def _backdrop(cx: book.Complex, at: np.ndarray, bounds, scale: float, head: floa
     through it is hatched; the hollow in it is the pocket. (With the ligand's plane flat on the page
     that is the cut of the second panel of :func:`pocket.figure`.)"""
     protein = cx.side == 0
-    colours = np.tile(np.array([0.90, 0.91, 0.93]), (int(protein.sum()), 1))
+    dark = openbook.GROUND.get() == "dark"
+    colours = np.tile(np.array([0.42, 0.45, 0.50] if dark else [0.90, 0.91, 0.93]), (int(protein.sum()), 1))
     x0, x1, y0, y1 = bounds
     extra, k = 3.6, scale / 2.0                 # drawn a little beyond the page and trimmed: the surface is worn
     img, _ = surface.render(at[protein], [e for e, k_ in zip(cx.elements, protein) if k_], colours,      # back at an edge
-                            (x0 - extra, x1 + extra, y0 - extra, y1 + extra), k, flat=0.55, cut=0.0)
+                            (x0 - extra, x1 + extra, y0 - extra, y1 + extra), k, flat=0.55, cut=0.0,
+                            ground=surface.DARK_GROUND if dark else None)
     trim = int(round(extra * k))
     img = img[trim:img.shape[0] - trim, trim:img.shape[1] - trim]
     rows, cols = img.shape[:2]                                  # the body goes on beyond the page: it fades out
@@ -881,8 +886,8 @@ def _key(cx: book.Complex, width: float, top: float, plddt_colors: bool, stated:
         y += 17.0
     bar_y = top - 12.0                                          # in the corner of the picture, over the key
     out.append(f'<line x1="{room - 5 * scale:.1f}" y1="{bar_y}" x2="{room:.1f}" y2="{bar_y}" '
-               f'stroke="{openbook.INK}" stroke-width="1.2"/>'          # (on the view, which is on white)
-               + openbook.text(room, bar_y - 4.0, "5 Å", 9.5, openbook.QUIET, "end"))
+               f'stroke="{openbook.PIC_INK}" stroke-width="1.2"/>'      # (on the view, in the ink of its ground)
+               + openbook.text(room, bar_y - 4.0, "5 Å", 9.5, openbook.PIC_QUIET, "end"))
     return "".join(out), y - top + 4.0
 
 

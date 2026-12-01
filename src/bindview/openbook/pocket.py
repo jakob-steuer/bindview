@@ -177,13 +177,13 @@ def panels(cx: book.Complex, colour: str = "area", residues: bool = False) -> op
             pa, pb = px(view[list(c.atoms_a)].mean(axis=0)), px(view[list(c.atoms_b)].mean(axis=0))
             stroke, dash = colour_of(c.kind), KINDS[c.kind][1]
             parts.append(
-                f'<line x1="{pa[0]:.1f}" y1="{pa[1]:.1f}" x2="{pb[0]:.1f}" y2="{pb[1]:.1f}" stroke="#ffffff" '
+                f'<line x1="{pa[0]:.1f}" y1="{pa[1]:.1f}" x2="{pb[0]:.1f}" y2="{pb[1]:.1f}" stroke="{openbook.PIC_GROUND}" '
                 f'stroke-opacity="0.8" stroke-width="3.4" stroke-linecap="round"/>'
                 f'<line class="link" data-a="{a_key}" data-b="{b_key}" x1="{pa[0]:.1f}" y1="{pa[1]:.1f}" '
                 f'x2="{pb[0]:.1f}" y2="{pb[1]:.1f}" stroke="{stroke}" stroke-width="1.5" '
                 f'stroke-dasharray="{dash or "none"}"><title>{cx.residues[c.a].label}: {KINDS[c.kind][0]}, '
                 f'{c.distance:.1f} Å</title></line>'
-                f'<circle cx="{pa[0]:.1f}" cy="{pa[1]:.1f}" r="2.4" fill="{stroke}" stroke="#ffffff" stroke-width="0.9"/>')
+                f'<circle cx="{pa[0]:.1f}" cy="{pa[1]:.1f}" r="2.4" fill="{stroke}" stroke="{openbook.PIC_GROUND}" stroke-width="0.9"/>')
         parts += _names(cx, view, [i for i in shown if below[i] == low], px,
                         (origin + 2, head + 2, origin + w - 2, head + h - 2), residues=residues)
         origin += w + gap

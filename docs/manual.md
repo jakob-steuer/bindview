@@ -468,6 +468,7 @@ same face as a flat map of residues.
 
 ```python
 opened = dia.book()                     # the ligand's pocket, opened like a book
+dia.book(theme="dark", pictures="dark")  # for a dark page, the pictures too
 dia.pocket(residues=True)               # the diagram, with the pocket seen from its open side and cut open below
 sticks = dia.sticks()                   # the diagram, with its contacts as 3D sticks below; kinds= picks some
 print(sticks.data["sticks"]["camera"])  # the view, for a structure viewer to show the same
@@ -481,7 +482,8 @@ Interface(fab, ["H+L", "C"], interface_contacts(fab, ["H", "L"], ["C"])).book(co
 | `Diagram.pocket()` | `"area"`, `"class"`, `"contacts"`; `"plddt"` for a predicted model |
 
 Pointing at a residue in one panel lights it up in the others; `interactive=False` turns that off. `theme=` and
-`colors=` work as for `render()`; the surface pictures stay light in a dark theme. A figure with pictures takes a few
+`colors=` work as for `render()`. The surface pictures and the 3D view stay light unless you also pass
+`pictures="dark"`, as the dark versions on this page do (not with `theme="auto"`). A figure with pictures takes a few
 seconds and 150 to 250 KB; `surfaces=False` draws the flat map alone, without pictures.
 
 ## The look

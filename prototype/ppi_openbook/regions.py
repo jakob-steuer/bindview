@@ -433,4 +433,4 @@ def figure(cx: book.Complex) -> openbook.Sketch:
                      f"the partner; the {len(g.mids)} pairs of residues with atoms within {book.TOUCH:g} Å fall into "
                      f"{g.k} groups of {', '.join(str(v) for v in facts['points_per_group'][:-1])} and "
                      f"{facts['points_per_group'][-1]}. {len(g.mids) - between} of the pairs lie inside one region, {between} reach into another.")
-    return openbook.Sketch(svg, "how the regions are calculated", facts)
+    return openbook.Sketch(openbook.painted(svg), "how the regions are calculated", facts)

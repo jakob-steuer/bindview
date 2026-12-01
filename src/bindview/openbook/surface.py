@@ -137,10 +137,14 @@ def sticks(xyz: np.ndarray, elements, carbon, radius: float = STICK, step: float
     return centres, np.full(len(centres), radius), np.concatenate(colours)
 
 
+#: A picture for a dark page: what is far away fades into the page's dark, not into white, and a cut is a dark face.
+DARK_GROUND = {"haze": (0.059, 0.090, 0.165), "paper": (0.215, 0.250, 0.310), "hatch": (0.330, 0.370, 0.440)}
+
+
 def render(xyz: np.ndarray, elements, colours: np.ndarray, bounds, scale: float, oversample: int = 2,
            probe: float = PROBE, flat: float = 0.0, light=(-0.45, 0.55, 0.70),
-           groups: "np.ndarray | None" = None, licorice=None, cut: "float | None" = None, hatched: bool = True
-           ) -> "tuple[np.ndarray, np.ndarray | None]":
+           groups: "np.ndarray | None" = None, licorice=None, cut: "float | None" = None, hatched: bool = True,
+           ground: "dict | None" = None) -> "tuple[np.ndarray, np.ndarray | None]":
     """An RGBA picture (uint8) of the surface of these atoms, seen from +z.
 
     ``colours`` is one RGB triple (0 to 1) per atom. ``flat`` between 0 and 1 takes the shading out, for a
@@ -150,7 +154,8 @@ def render(xyz: np.ndarray, elements, colours: np.ndarray, bounds, scale: float,
     is in front). ``licorice`` is what :func:`sticks` gives: atoms drawn as sticks in the same picture,
     in front of the surface where they are in front of it and hidden by it where they are not. ``cut``
     is a height: what is in front of it is taken away, and where the body is cut through, the cut is
-    drawn as a flat, hatched face (the sticks are not cut); without ``hatched`` as a flat, plain one.
+    drawn as a flat, hatched face (the sticks are not cut); without ``hatched`` as a flat, plain one. ``ground``:
+    the picture is for a dark page (:data:`DARK_GROUND`); without it, for a white one.
     """
     s = scale * oversample
     rad = radii(elements)
@@ -195,7 +200,10 @@ def render(xyz: np.ndarray, elements, colours: np.ndarray, bounds, scale: float,
     shade = np.where(stick, 0.62 + 0.38 * diffuse, shade)
     rgb = tint * shade[..., None]
     haze = np.where(stick, 0.0, (1.0 - near) * 0.22 * (1.0 - flat))[..., None]
-    rgb = rgb * (1.0 - haze) + haze
+    if ground is None:
+        rgb = rgb * (1.0 - haze) + haze
+    else:
+        rgb = rgb * (1.0 - haze) + haze * np.asarray(ground["haze"])
 
     # Lines where one part of the surface stands in front of another, and around the whole.
     step = np.zeros_like(z0)
@@ -210,7 +218,8 @@ def render(xyz: np.ndarray, elements, colours: np.ndarray, bounds, scale: float,
     if cut_face.any():                                           # the cut: flat, hatched, with a line around it
         rows, cols = np.indices(cut_face.shape)
         hatch = np.asarray(((rows + cols) % max(4, int(round(0.95 * s)))) < max(1, int(round(0.16 * s))))
-        paper = np.where((hatch & hatched)[..., None], np.array([0.66, 0.69, 0.73]), np.array([0.87, 0.88, 0.90]))
+        lines_, face = ((0.66, 0.69, 0.73), (0.87, 0.88, 0.90)) if ground is None else (ground["hatch"], ground["paper"])
+        paper = np.where((hatch & hatched)[..., None], np.array(lines_), np.array(face))
         rgb = np.where(cut_face[..., None], paper, rgb)
         around = cut_face & ~wear_edge(cut_face, max(1, int(round(0.10 * s)))) & wear_edge(mask, 2)
         rgb = np.where(around[..., None], ink, rgb)

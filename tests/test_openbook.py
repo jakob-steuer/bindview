@@ -115,6 +115,30 @@ def test_the_page_follows_the_theme_and_the_pictures_do_not(fab):
     assert PICTURE.findall(light.svg) == PICTURE.findall(dark.svg)
 
 
+def mean_of_pictures(svg: str) -> float:
+    """How light the pictures of a figure are, 0 to 1: the mean of all their pixels, each weighted by how opaque."""
+    total = weight = 0.0
+    for im in pictures(svg):
+        a = np.asarray(im, dtype=float) / 255.0
+        total += float((a[..., :3].mean(axis=2) * a[..., 3]).sum())
+        weight += float(a[..., 3].sum())
+    return total / weight
+
+
+def test_pictures_for_a_dark_page_only_when_asked(fab):
+    """``pictures="dark"`` draws the pictures, and what lies on them, for a dark page: the light ones stay the
+    default in every theme."""
+    dark = fab.book(theme="dark")
+    assert fab.book(theme="dark", pictures="light").svg == dark.svg
+    darker = fab.book(theme="dark", pictures="dark")
+    assert darker.theme == "dark" and held(darker.svg) == held(dark.svg)
+    assert mean_of_pictures(darker.svg) < 0.75 * mean_of_pictures(dark.svg)      # (the residues keep their colours)
+    assert 'stroke="#ffffff"' in dark.svg and 'stroke="#ffffff"' not in darker.svg       # the halos on the pictures
+    assert f'stroke="{DARK.background}"' in darker.svg
+    flat = fab.book(theme="dark", pictures="dark", surfaces=False)
+    assert "<image" not in flat.svg and 'stroke="#ffffff"' not in flat.svg
+
+
 def test_without_surfaces_the_flat_map_alone(fab):
     flat = fab.book(surfaces=False)
     assert "<image" not in flat.svg and 'class="link"' in flat.svg
@@ -164,6 +188,10 @@ def test_what_is_refused():
         two.book(surfaces="jpeg")
     with pytest.raises(BindviewError, match="lines"):
         two.book(lines="some")
+    with pytest.raises(BindviewError, match="pictures"):
+        two.book(pictures="grey")
+    with pytest.raises(BindviewError, match="auto"):                 # a picture cannot follow the reader
+        two.book(theme="auto", pictures="dark")
 
 
 def test_kinds_of_one_s_own_colour_it_and_are_not_kept(fab):

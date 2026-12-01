@@ -711,12 +711,17 @@ c-Kit (`kit_imatinib`).
     them; *fit* above is the root-mean-square distance between the two.
   * `lean="auto"` tries leans of 0°, ±20° and ±35°, back and to the side. It picks the one that hides the least, each
     degree costing 0.06 of what it uncovers, and leans only where less than 0.7 of what was hidden stays hidden.
-  * Farther sticks are up to 22 % thinner and are mixed by up to 34 % towards white.
+  * Farther sticks are up to 22 % thinner and are mixed by up to 34 % towards the ground of the view: white, or the
+    page's dark with `pictures="dark"`.
 * **Colour:**
   * The page follows `theme` and `colors`: headings, keys, names, the spine, the diagram over the panels, and the
     ground.
   * Whatever lies on a picture, and the view of `sticks()`, is drawn in the light palette of the scheme in every
     theme (a `Palette` handed in colours both).
+  * `pictures="dark"` draws them for a dark page instead, in the dark palette of the scheme: a body in mid grey,
+    the haze of what is far and the face of a cut in the page's dark, the halos under words and lines in it too. A
+    picture cannot follow the reader, so it is refused with `theme="auto"`. The sketch `interact3d.several` takes
+    `theme="dark"` for the same.
   * The contacts are in the palette's colours throughout.
 * **Pictures** are stored as WebP at quality 80 (Pillow, method 4), or as PNG written by bindview. Their bytes follow
   the release of libwebp, or of zlib, so the stored figures of the tests (`tests/golden/openbook`) name each picture

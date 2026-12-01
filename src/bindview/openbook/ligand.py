@@ -42,6 +42,7 @@ if TYPE_CHECKING:
     from ..diagram import Diagram
 
 INK, QUIET, FAINT = openbook.INK, openbook.QUIET, openbook.FAINT
+PIC_INK, PIC_GROUND = openbook.PIC_INK, openbook.PIC_GROUND
 
 
 ROOM, GAP = 774.0, 26.0      # the width of the figure (that of the four panels of a peptide), and between two panels
@@ -318,7 +319,7 @@ def whole(cx: book.Complex, colour: str, cut: bool, low: bool, who: str, frame) 
         if colour == "area":                                  # the ligand atom by atom, on a scale of its own
             lost, most = lost_by_atom(cx)
             for a, v in zip(np.where(ligand)[0], lost):
-                colours[a] = openbook.blend(openbook.RAMP, v / most) if v > 0.5 else np.array(openbook.BODY[1])
+                colours[a] = openbook.blend(openbook.RAMP, v / most) if v > 0.5 else np.array(openbook.bodies()[1])
         pages = [(turned(cx, below), box(turned(cx, below)[m]), m) for below, m in ((True, protein), (False, ligand))]
     y0, y1 = min(b[2] for _, b, _ in pages), max(b[3] for _, b, _ in pages)
     between = 8.0                                                         # ångström between the two pages
@@ -367,9 +368,9 @@ def whole(cx: book.Complex, colour: str, cut: bool, low: bool, who: str, frame) 
             fx0, fx1 = max(x, x + (frame[0] - b[0]) * k2), min(x + w, x + (frame[1] - b[0]) * k2)
             fy0, fy1 = max(top2, top2 + (y1 - frame[3]) * k2), min(top2 + h, top2 + (y1 - frame[2]) * k2)
             parts.append(f'<rect x="{fx0:.1f}" y="{fy0:.1f}" width="{fx1 - fx0:.1f}" height="{fy1 - fy0:.1f}" '
-                         f'fill="none" stroke="{INK}" stroke-width="0.8"/>'
-                         + openbook.text(fx1 - 4, fy0 + 12, "c, d", 9.5, INK, "end", "600",
-                                         ' stroke="#ffffff" stroke-width="3" stroke-opacity="0.9" '
+                         f'fill="none" stroke="{PIC_INK}" stroke-width="0.8"/>'
+                         + openbook.text(fx1 - 4, fy0 + 12, "c, d", 9.5, PIC_INK, "end", "600",
+                                         f' stroke="{PIC_GROUND}" stroke-width="3" stroke-opacity="0.9" '
                                          'paint-order="stroke"'))
         if n == 0:
             spine = x + w + between * k2 / 2.0
@@ -431,7 +432,7 @@ def thin_sticks(cx: book.Complex, i: int, view: np.ndarray, px, over) -> str:
             dots.append(f'<circle cx="{p[0]:.1f}" cy="{p[1]:.1f}" r="2.3" '
                         f'fill="{openbook.as_hex(np.array(surface.ELEMENT[cx.elements[a].upper()]))}"/>')
     d = " ".join(runs)
-    return (f'<g opacity="0.45"><path d="{d}" fill="none" stroke="#ffffff" stroke-opacity="0.8" '
+    return (f'<g opacity="0.45"><path d="{d}" fill="none" stroke="{PIC_GROUND}" stroke-opacity="0.8" '
             f'stroke-width="4.4" stroke-linecap="round"/><path d="{d}" fill="none" stroke="{openbook.STICK}" '
             f'stroke-width="2.2" stroke-linecap="round"/>{"".join(dots)}</g>') if d else ""
 
@@ -466,14 +467,14 @@ def close_up(cx: book.Complex, view: np.ndarray, bounds, scale: float, colour: s
         for thick, ring, only in ((1.5, 2.4, ""), (2.8, 4.0, " only")):
             if not only and not (c.a in here and c.kind in pocket.LINED):
                 continue
-            ends = (f'<circle cx="{pa[0]:.1f}" cy="{pa[1]:.1f}" r="{ring}" fill="{stroke}" stroke="#ffffff" '
+            ends = (f'<circle cx="{pa[0]:.1f}" cy="{pa[1]:.1f}" r="{ring}" fill="{stroke}" stroke="{PIC_GROUND}" '
                     f'stroke-width="0.9"/>')
             if len(c.atoms_b) > 1 or only:
-                ends += (f'<circle cx="{pb[0]:.1f}" cy="{pb[1]:.1f}" r="{ring}" fill="#ffffff" '
+                ends += (f'<circle cx="{pb[0]:.1f}" cy="{pb[1]:.1f}" r="{ring}" fill="{PIC_GROUND}" '
                          f'fill-opacity="{0.6 if only else 1}" stroke="{stroke}" '
                          f'stroke-width="{1.8 if only else 1.3}"/>')
             lines.append(f'<g class="link{only}" data-a="{cx.residues[c.a].key}" data-b="{cx.residues[c.b].key}">'
-                         f'<line {at} stroke="#ffffff" stroke-opacity="0.85" stroke-width="{thick + 2.2:.1f}" '
+                         f'<line {at} stroke="{PIC_GROUND}" stroke-opacity="0.85" stroke-width="{thick + 2.2:.1f}" '
                          f'stroke-linecap="round"/><line {at} stroke="{stroke}" stroke-width="{thick}" '
                          f'stroke-dasharray="{dash or "none"}"/>{ends}<title>{says(cx, c)}</title></g>')
 
@@ -502,7 +503,7 @@ def close_up(cx: book.Complex, view: np.ndarray, bounds, scale: float, colour: s
     soft = np.concatenate([body[i] for i in here]) if here else np.zeros((0, 2))
     many = len({cx.residues[i].chain for i in (*here, *away)}) > 1
     words = {i: cx.residues[i].label + (f" {cx.residues[i].chain}" if many else "") for i in (*here, *away)}
-    halo = 'stroke="#ffffff" stroke-width="3" stroke-opacity="0.9" paint-order="stroke" stroke-linejoin="round"'
+    halo = f'stroke="{PIC_GROUND}" stroke-width="3" stroke-opacity="0.9" paint-order="stroke" stroke-linejoin="round"'
     names: "list[str]" = []
     fixed: "list[Any]" = []
     for ids, hidden in ((here, False), (away, True)):
@@ -516,7 +517,7 @@ def close_up(cx: book.Complex, view: np.ndarray, bounds, scale: float, colour: s
             to = own[i][int(np.argmin(np.hypot(*(own[i] - q).T)))]
             fixed.append((q, t.hw, t.hh, (q, to)))
             name = (f'{lead}<text x="{q[0]:.1f}" y="{q[1] + size * 0.36:.1f}" font-size="{size}" font-weight="600" '
-                    f'fill="{INK}" text-anchor="middle" {halo}>{words[i]}</text>')
+                    f'fill="{PIC_INK}" text-anchor="middle" {halo}>{words[i]}</text>')
             if hidden:
                 name = f'<g class="reach">{name}</g>'
             r = cx.residues[i]
@@ -574,7 +575,7 @@ def skeleton_of(diagram: Diagram, at: np.ndarray) -> "tuple[str, str, np.ndarray
                 if float((z - a) @ u) > 2.0:
                     strokes.append((a, z))
     d = " ".join(f"M {p[0]:.1f} {p[1]:.1f} L {q[0]:.1f} {q[1]:.1f}" for p, q in strokes)
-    out = [f'<path d="{d}" fill="none" stroke="{INK}" stroke-width="1.35" stroke-linecap="round" '
+    out = [f'<path d="{d}" fill="none" stroke="{PIC_INK}" stroke-width="1.35" stroke-linecap="round" '
            f'stroke-linejoin="round"/>']
     points, letters = [openbook.along(b[:2], b[2:]) for b in bones], []
     for k, e in enumerate(symbols):
@@ -582,7 +583,7 @@ def skeleton_of(diagram: Diagram, at: np.ndarray) -> "tuple[str, str, np.ndarray
             elements = openbook.PICTURES.get().elements
             colour = elements.get(e, elements["*"])
             out.append(openbook.text(at[k][0], at[k][1] + 3.6, e, 10.0, colour, "middle", "600",
-                                     ' stroke="#ffffff" stroke-width="2.4" stroke-opacity="0.85" paint-order="stroke"'))
+                                     f' stroke="{PIC_GROUND}" stroke-width="2.4" stroke-opacity="0.85" paint-order="stroke"'))
             points.append(at[k] + np.array([[-4.0, 0.0], [4.0, 0.0], [0.0, -4.0], [0.0, 4.0]]))
             letters.append([at[k][0], at[k][1], 3.5 + 3.0 * len(e), 6.5])
     return under, "".join(out), bones, np.concatenate([at, *points]), np.array(letters).reshape(-1, 4)
@@ -648,12 +649,12 @@ def flat_map(diagram: Diagram, cx: book.Complex, view: np.ndarray, bounds, scale
         d = route.path(way)
         said = "; ".join(says(cx, c) for c in made)
         link = f'class="link" data-a="{cx.residues[i].key}" data-b="{one.key}"'
-        drawn.append(f'<path {link} d="{d}" fill="none" stroke="#ffffff" stroke-opacity="0.7" stroke-width="3.2"/>'
+        drawn.append(f'<path {link} d="{d}" fill="none" stroke="{PIC_GROUND}" stroke-opacity="0.7" stroke-width="3.2"/>'
                      f'<path {link} d="{d}" fill="none" stroke="{stroke}" stroke-width="{WIDTHS.get(kind, 1.5)}"'
                      + (f' stroke-dasharray="{dash}"' if dash else "") + f'><title>{said}</title></path>')
         if not single:
             dots.append(f'<g {link}><circle cx="{start[0]:.1f}" cy="{start[1]:.1f}" r="2.6" fill="{stroke}" '
-                        f'stroke="#ffffff" stroke-width="0.9"/></g>')
+                        f'stroke="{PIC_GROUND}" stroke-width="0.9"/></g>')
     marks = []
     for i in ids:
         r = cx.residues[i]

@@ -92,6 +92,23 @@ def test_the_page_follows_the_theme_and_the_pictures_do_not(kit, what):
     assert PICTURE.findall(light.svg) == PICTURE.findall(dark.svg)
 
 
+@pytest.mark.parametrize("what", FIGURES)
+def test_pictures_for_a_dark_page_only_when_asked(kit, what):
+    """``pictures="dark"``: the pictures, the view of the sticks and what lies on them are drawn for a dark page; by
+    default they stay light in every theme."""
+    dark = getattr(kit, what)(theme="dark")
+    assert getattr(kit, what)(theme="dark", pictures="light").svg == dark.svg
+    darker = getattr(kit, what)(theme="dark", pictures="dark")
+    assert held(darker.svg) == held(dark.svg)
+    assert 'stroke="#ffffff"' in dark.svg and 'stroke="#ffffff"' not in darker.svg
+    if what == "sticks":                                       # no picture: the view itself is on the page's dark
+        assert f'fill="{DARK.background}"' in darker.svg and darker.svg.count('fill="#ffffff"') < dark.svg.count('fill="#ffffff"')
+    else:
+        assert PICTURE.findall(darker.svg) != PICTURE.findall(dark.svg)
+    with pytest.raises(BindviewError, match="auto"):
+        getattr(kit, what)(theme="auto", pictures="dark")
+
+
 def test_a_palette_of_your_own_colours_the_contacts(kit):
     mine = replace(LIGHT, name="mine", hbond="#123456")
     for what in FIGURES:
@@ -139,3 +156,5 @@ def test_what_is_refused(kit):
         kit.book(surfaces=False)
     with pytest.raises(BindviewError, match="kinds"):
         kit.sticks(kinds="hbond")
+    with pytest.raises(BindviewError, match="pictures"):
+        kit.sticks(pictures="grey")

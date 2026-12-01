@@ -146,7 +146,7 @@ case("ar_r1881").pocket()          # Diagram.sticks(): the contacts as sticks, u
 
 <table><tr>
 <td width="50%" align="center" valign="top"><a href="docs/images/readme/difference.live.svg?raw=true"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/difference.dark.svg"><img src="docs/images/readme/difference.light.svg" alt="two ligands of the androgen receptor, compared residue by residue"></picture></a><br><b>What differs</b><br><sub>a steroid and bicalutamide on one frame of residues</sub></td>
-<td width="50%" align="center" valign="top"><a href="docs/images/readme/several.svg?raw=true"><img src="docs/images/readme/several.svg" alt="three steroids in one pocket as sticks"></a><br><b>In 3D (a sketch)</b><br><sub>three corticosteroids in one pocket, and what they share</sub></td>
+<td width="50%" align="center" valign="top"><a href="docs/images/readme/several.light.svg?raw=true"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/several.dark.svg"><img src="docs/images/readme/several.light.svg" alt="three steroids in one pocket as sticks"></picture></a><br><b>In 3D (a sketch)</b><br><sub>three corticosteroids in one pocket, and what they share</sub></td>
 </tr></table>
 
 <!-- draws: difference several -->

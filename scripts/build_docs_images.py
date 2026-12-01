@@ -8,9 +8,9 @@
 The pictures of the README (``docs/images/readme``) are drawn by the code that stands under them there, which this
 script runs; those of the manual by the calls below, on the test systems of ``testdata`` (``tests/conftest.py``), in
 both themes and ``bare`` (a page says in its own words what a figure shows). Those of getting started (``start*``)
-keep their words: each is what the block above it on that page writes. An open book or a pocket is drawn in both
-themes too, each on a ground of its theme (its pictures are light in both); a sketch of ``prototype`` has one theme
-and stands on white. The badges (``docs/images/badges``) are read off ``pyproject.toml``. Every input is in the
+keep their words: each is what the block above it on that page writes. An open book, a pocket or the sticks are
+drawn in both themes too, each on a ground of its theme, the dark one with its pictures drawn for a dark page
+(``pictures="dark"``); a sketch of ``prototype`` has one theme and stands on white. The badges (``docs/images/badges``) are read off ``pyproject.toml``. Every input is in the
 repository. The screenshots in ``docs/images/screens`` are not figures: ``build_docs_screens.py`` takes them.
 """
 from __future__ import annotations
@@ -107,7 +107,7 @@ def _figures() -> dict:
         "nmr": nmr,
         "shared": shared,
         "exposure": lambda **o: case("egfr_osimertinib", covalent=True).render(exposure=True, bare=True, **o),
-        "sticks": lambda **o: kit().sticks(**o),
+        "sticks": lambda **o: kit().sticks(pictures=o["theme"], **o),
         "start": lambda **o: start().render(**o),
         "start_schematic": lambda **o: start().render(style="schematic", **o),
         "start_plip": lambda **o: start(plip_table).render(**o),
@@ -162,14 +162,14 @@ def _books() -> dict:
     model = read_structure(tectb / "model.cif.gz").split("A", {"N": (28, 124), "Z": (126, 269)})
     tectorin = Interface(model, ["N-terminal domain=N", "ZP domain=Z"], interface_contacts(model, ["N"], ["Z"]),
                          pae=str(tectb / "predicted_aligned_error.json.gz"), ipsae=True)
-    colourings = {f"colour_{c}": (lambda theme, c=c: tectorin.book(colour=c, theme=theme))
+    colourings = {f"colour_{c}": (lambda theme, c=c: tectorin.book(colour=c, theme=theme, pictures=theme))
                   for c in ("area", "class", "region", "contacts")}
     return {
         **colourings,
-        "variant": lambda theme: hel.book(colour=kinds, theme=theme, **look),
+        "variant": lambda theme: hel.book(colour=kinds, theme=theme, pictures=theme, **look),
         "variant_map": lambda theme: hel.book(colour=kinds, surfaces=False, **look) if theme == "light" else None,
-        "pae_sure": lambda theme: domains("afdb_fah").book(colour="pae", theme=theme),
-        "pae_unsure": lambda theme: domains("afdb_apobec3d").book(colour="pae", theme=theme),
+        "pae_sure": lambda theme: domains("afdb_fah").book(colour="pae", theme=theme, pictures=theme),
+        "pae_unsure": lambda theme: domains("afdb_apobec3d").book(colour="pae", theme=theme, pictures=theme),
     }
 
 
@@ -187,7 +187,8 @@ def _panels(only: "set[str] | None" = None) -> "dict[str, str]":
     """What the code in the README draws, by file: every statement of a block that is a call and is given to nobody is
     a figure, in the order of the names. One of the library is drawn for both themes, without its words, and once more
     as it is opened by itself: following the reader's theme and answering the pointer. An open book or a pocket is
-    drawn for both themes, each on a ground of its own; a sketch is one file, on white."""
+    drawn for both themes, each on a ground of its own, the dark one with its pictures for a dark page; a sketch is
+    one file, on white."""
     from bindview import BasePairs
     from bindview.errors import BindviewError
 
@@ -220,8 +221,10 @@ def _panels(only: "set[str] | None" = None) -> "dict[str, str]":
                         out[f"readme/{name}.{theme}"] = draw(*args, **{**given, "theme": theme, **bare}).svg
                     out[f"readme/{name}.live"] = draw(*args, **{**given, "theme": "auto", "interactive": True}).svg
                 elif "theme" in inspect.signature(draw).parameters:        # an open book, a pocket: both themes
+                    dark_pictures = "pictures" in inspect.signature(draw).parameters
                     for theme in ("light", "dark"):
-                        out[f"readme/{name}.{theme}"] = _on_ground(draw(*args, **{**given, "theme": theme}).svg, theme)
+                        asked = {**given, "theme": theme, **({"pictures": theme} if dark_pictures else {})}
+                        out[f"readme/{name}.{theme}"] = _on_ground(draw(*args, **asked).svg, theme)
                 else:                                                       # a sketch: light, on white
                     out[f"readme/{name}"] = _on_ground(draw(*args, **given).svg)
             if left:

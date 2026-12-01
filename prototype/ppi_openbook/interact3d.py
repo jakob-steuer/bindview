@@ -96,7 +96,7 @@ def view(diagram: Diagram, *, style: str = "detailed", plddt_colors: bool = Fals
     return got
 
 
-def several(diagrams, **options) -> openbook.Sketch:
+def several(diagrams, theme: str = "light", **options) -> openbook.Sketch:
     """Several ligands of one pocket in one view: the first in full, the others thinner.
 
     ``diagrams`` are bindview ``Diagram`` objects of ligands in the same pocket, as a ``Comparison`` takes
@@ -105,9 +105,12 @@ def several(diagrams, **options) -> openbook.Sketch:
     pose of the first ligand's diagram, and the other ligands where they lie in that frame, each in a
     colour of its own. A contact of the first is weighted by the share of the ligands that make a
     contact of that kind with that residue, and says so beside its length (``2/3``). What the others
-    make and the first does not is counted in ``facts`` and said under the figure, not drawn. The
-    options are those of :func:`view`.
+    make and the first does not is counted in ``facts`` and said under the figure, not drawn. ``theme``:
+    ``"dark"`` draws the view for a dark page, as the package's ``Diagram.sticks(pictures="dark")`` does. The
+    other options are those of :func:`view`.
     """
+    if theme not in ("light", "dark"):
+        raise ValueError(f"theme={theme!r} is not 'light' or 'dark'")
     diagrams = list(diagrams)
     n = len(diagrams)
     if n < 2:
@@ -141,12 +144,20 @@ def several(diagrams, **options) -> openbook.Sketch:
                                                                    else "") if missing else "") + ". "
             f"The models are fitted on the first with {', '.join(f'{f:.1f}' for f in fits[1:])} Å over the backbone "
             f"around the ligands.")
-    got = _draw(diagrams[0], others=list(zip(each[1:], diagrams[1:])), shares=made, footnote=said, **options)
+    from bindview.openbook import figure as drawn
+    from bindview.theme import DARK
+
+    grounded, palette = drawn.GROUND.set(theme), drawn.PICTURES.set(DARK if theme == "dark" else LIGHT)
+    try:
+        got = _draw(diagrams[0], others=list(zip(each[1:], diagrams[1:])), shares=made, footnote=said, **options)
+    finally:
+        drawn.GROUND.reset(grounded)
+        drawn.PICTURES.reset(palette)
     svg = got.sketch.svg
     facts = dict(got.sketch.facts, ligands=[cx.names[1] for cx in each],
                  fits=[None if f is None else round(f, 2) for f in fits], contacts_of_the_first=len(first),
                  made_by_all=every, not_drawn=len(missing), said=said)
-    return openbook.Sketch(openbook.painted(svg), "several ligands of one pocket, in three dimensions", facts)
+    return openbook.Sketch(openbook.painted(svg, theme), "several ligands of one pocket, in three dimensions", facts)
 
 
 # ---------------------------------------------------------------------------------------- a page of them
