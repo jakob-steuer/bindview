@@ -8,14 +8,16 @@
 The pictures of the README (``docs/images/readme``) are drawn by the code that stands under them there, which this
 script runs; those of the manual by the calls below, on the test systems of ``testdata`` (``tests/conftest.py``), in
 both themes and ``bare`` (a page says in its own words what a figure shows). Those of getting started (``start*``)
-keep their words: each is what the block above it on that page writes. The open books of the manual and the sketches
-of ``prototype`` have one theme and stand on white. The badges (``docs/images/badges``) are read off
-``pyproject.toml``. Every input is in the repository.
+keep their words: each is what the block above it on that page writes. An open book or a pocket is drawn in both
+themes too, each on a ground of its theme (its pictures are light in both); a sketch of ``prototype`` has one theme
+and stands on white. The badges (``docs/images/badges``) are read off ``pyproject.toml``. Every input is in the
+repository.
 """
 from __future__ import annotations
 
 import argparse
 import ast
+import inspect
 import json
 import os
 import re
@@ -107,6 +109,7 @@ def _figures() -> dict:
                                                                          "*": "bubbles"}, bare=True, **o),
         "plddt_lines": lambda **o: predicted_diagram("kit_imatinib").render(bare=True, **o),
         "plddt_bonds": lambda **o: predicted_diagram("kit_imatinib").render(plddt_colors="bonds", bare=True, **o),
+        "plddt_glow": lambda **o: predicted_diagram("kit_imatinib").render(plddt_colors=True, bare=True, **o),
         "water": water,
         "absent": lambda **o: kit().render(**construct, **o),
         "absent_faint": lambda **o: kit().render(absent_style="faint", **construct, **o),
@@ -116,15 +119,24 @@ def _figures() -> dict:
 
 
 def _books() -> dict:
-    """The open books of the manual, by name: one file each, on white, as the README's (their pictures are light).
+    """The open books of the manual, by name: each a call that takes the theme, drawn in both, as the README's are.
 
     The kinds of ``variant`` are INVENTED, to show the drawing: which residues of lysozyme a variant keeps, changes
-    and loses at the interface with the antibody HyHEL-10 (3D9A). ``variant_map`` is its flat map alone, with no
-    picture in it, so that GitHub shows it answering the pointer."""
+    and loses at the interface with the antibody HyHEL-10 (3D9A). ``variant_map`` is its flat map alone, light, with no
+    picture in it, so that GitHub shows it answering the pointer when it is opened by itself. ``pae_sure`` and
+    ``pae_unsure``: two models of the AlphaFold database cut between their domains, one whose domains the model places
+    with confidence (FAH) and one whose arrangement it does not know (APOBEC3D), coloured by the PAE."""
     from conftest import structure_of
 
-    from bindview import Interface
+    from bindview import Interface, read_structure
     from bindview.distance_table import interface_contacts
+
+    def domains(slug):
+        folder = ROOT / "testdata" / "interface_pae" / slug
+        a, b = json.loads((folder / "meta.json").read_text(encoding="utf-8"))["participants"]
+        model = read_structure(folder / "model.cif.gz").split("A", {"N": tuple(a["residues"]), "C": tuple(b["residues"])})
+        return Interface(model, [f"{a['name']}=N", f"{b['name']}=C"], interface_contacts(model, ["N"], ["C"]),
+                         pae=str(folder / "predicted_aligned_error.json.gz"), ipsae=True)
 
     fab = structure_of("fab_lysozyme")
     hel = Interface(fab, ["lysozyme=C", "HyHEL-10 Fab=H+L"], interface_contacts(fab, ["C"], ["H", "L"]))
@@ -132,8 +144,10 @@ def _books() -> dict:
     kinds |= {"C:696": "changed", "C:697": "changed", "C:700": "lost", "C:701": "lost", "C:702": "lost", "C:703": "lost"}
     look = dict(categories={"kept": "#8fb9d9", "changed": "#e3a63b", "lost": "#d64545"}, colour_label="in a variant")
     return {
-        "variant": lambda: hel.book(colour=kinds, **look),
-        "variant_map": lambda: hel.book(colour=kinds, surfaces=False, **look),
+        "variant": lambda theme: hel.book(colour=kinds, theme=theme, **look),
+        "variant_map": lambda theme: hel.book(colour=kinds, surfaces=False, **look) if theme == "light" else None,
+        "pae_sure": lambda theme: domains("afdb_fah").book(colour="pae", theme=theme),
+        "pae_unsure": lambda theme: domains("afdb_apobec3d").book(colour="pae", theme=theme),
     }
 
 
@@ -150,7 +164,8 @@ def readme_blocks() -> "list[tuple[list[str], str]]":
 def _panels(only: "set[str] | None" = None) -> "dict[str, str]":
     """What the code in the README draws, by file: every statement of a block that is a call and is given to nobody is
     a figure, in the order of the names. One of the library is drawn for both themes, without its words, and once more
-    as it is opened by itself: following the reader's theme and answering the pointer. A sketch is one file."""
+    as it is opened by itself: following the reader's theme and answering the pointer. An open book or a pocket is
+    drawn for both themes, each on a ground of its own; a sketch is one file, on white."""
     from bindview import BasePairs
     from bindview.errors import BindviewError
 
@@ -182,8 +197,11 @@ def _panels(only: "set[str] | None" = None) -> "dict[str, str]":
                     for theme in ("light", "dark"):
                         out[f"readme/{name}.{theme}"] = draw(*args, **{**given, "theme": theme, **bare}).svg
                     out[f"readme/{name}.live"] = draw(*args, **{**given, "theme": "auto", "interactive": True}).svg
-                else:
-                    out[f"readme/{name}"] = _on_white(draw(*args, **given).svg)
+                elif "theme" in inspect.signature(draw).parameters:        # an open book, a pocket: both themes
+                    for theme in ("light", "dark"):
+                        out[f"readme/{name}.{theme}"] = _on_ground(draw(*args, **{**given, "theme": theme}).svg, theme)
+                else:                                                       # a sketch: light, on white
+                    out[f"readme/{name}"] = _on_ground(draw(*args, **given).svg)
             if left:
                 raise AssertionError(f"the README names {left} and draws nothing for them")
     finally:
@@ -223,13 +241,15 @@ def _badges() -> "dict[str, str]":
     return out
 
 
-def _on_white(svg: str, pad: float = 14.0) -> str:
-    """A sketch on a ground of its own: it is drawn for a white page."""
+def _on_ground(svg: str, theme: str = "light", pad: float = 14.0) -> str:
+    """A figure on a ground of its own, in the background of its theme (a sketch is drawn for a white page)."""
+    from bindview.theme import DARK, LIGHT
+
     x, y, w, h = (float(v) for v in re.search(r'viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"', svg).groups())
     box = f'{x - pad:g} {y - pad:g} {w + 2 * pad:g} {h + 2 * pad:g}'
     head = re.match(r"<svg[^>]*>", svg).group(0)
     new = re.sub(r' (?:width|height)="[^"]*"', "", re.sub(r'viewBox="[^"]*"', f'viewBox="{box}"', head))
-    ground = f'<rect x="{x - pad:g}" y="{y - pad:g}" width="{w + 2 * pad:g}" height="{h + 2 * pad:g}" rx="8" fill="#ffffff"/>'
+    ground = f'<rect x="{x - pad:g}" y="{y - pad:g}" width="{w + 2 * pad:g}" height="{h + 2 * pad:g}" rx="8" fill="{(DARK if theme == "dark" else LIGHT).background}"/>'
     return svg.replace(head, new.replace("<svg ", f'<svg width="{w + 2 * pad:g}" height="{h + 2 * pad:g}" ', 1) + ground, 1)
 
 
@@ -245,9 +265,12 @@ def main(argv: "list[str] | None" = None) -> int:
         if only is None or name in only:
             for theme in ("light", "dark"):
                 made[f"{name}.{theme}"] = draw(theme=theme).svg
-    for name, draw in (_books() if only is None or only & {"variant", "variant_map"} else {}).items():
+    for name, draw in (_books() if only is None or only & {"variant", "variant_map", "pae_sure", "pae_unsure"} else {}).items():
         if only is None or name in only:
-            made[name] = _on_white(draw().svg)
+            for theme in ("light", "dark"):
+                result = draw(theme)
+                if result is not None:
+                    made[f"{name}.{theme}" if name != "variant_map" else name] = _on_ground(result.svg, theme)
     named = {n for names, _ in readme_blocks() for n in names}
     if only is None or only & named:
         made.update(_panels(only))

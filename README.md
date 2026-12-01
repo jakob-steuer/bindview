@@ -28,13 +28,13 @@
 pip install bindview
 ```
 
-Python 3.12 or newer, on macOS and Linux; it brings RDKit and NumPy. Detecting contacts with
-[PLIP](https://github.com/pharmai/plip) is optional and GPL-2.0 (`pip install "bindview[plip]"`). Without it, bindview
-finds contacts from distances, or draws the table you give it.
+Needs Python 3.12 or newer, on macOS or Linux; RDKit and NumPy come with it. Detecting contacts with
+[PLIP](https://github.com/pharmai/plip) is optional (GPL-2.0): `pip install "bindview[plip]"`. Without PLIP, bindview
+finds contacts from distances, or draws a table of contacts you give it.
 
 ## Quick start
 
-An entry of the PDB, its ligand, and the ligand's SMILES:
+Fetch an entry from the PDB and draw its ligand. You need the file, the ligand's residue name and its SMILES:
 
 ```python
 from urllib.request import urlretrieve
@@ -48,22 +48,23 @@ dia.render_svg("imatinib.svg")
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/start.dark.svg"><img src="docs/images/start.light.svg" width="560" alt="imatinib in c-Kit, the figure the quick start draws"></picture></p>
 
-The same from the command line, on the file just fetched:
+Or from the command line, on the same file:
 
 ```bash
 bindview render 1T46.cif.gz --ligand STI --distances-only -o imatinib.svg \
     --smiles "Cc1ccc(cc1Nc2nccc(n2)c3cccnc3)NC(=O)c4ccc(cc4)CN5CCN(CC5)C"
 ```
 
-**[Getting started](docs/getting-started.md)** goes on from here, a picture a step: residues as bubbles, contacts from
-PLIP, a figure for a journal's column, arranging by hand, and your own structure. Not sure what a file holds?
-`bindview report model.cif -o report.html` draws every figure it has, with the call under each.
+**[Getting started](docs/getting-started.md)** continues from here in five short steps, each with its picture. To see
+what a file of your own holds, run `bindview report model.cif -o report.html`: it draws every figure it can, each
+with the code that draws it.
 
 ## Figures
 
-The code under each picture draws it in a clone of the repository (`git clone https://github.com/jakob-steuer/bindview`),
-from its root; here without the words: `bare=True`. A figure of the library, opened by a click, answers the pointer.
-`case` reads a folder of [`testdata`](testdata): a PDB entry, its ligand's SMILES, and the contacts that PLIP found.
+Each picture is drawn by the code under it, run from the root of a clone of this repository
+(`git clone https://github.com/jakob-steuer/bindview`), without the text around the figure (`bare=True`). Click a
+picture to open it; most then respond to the pointer. `case()` loads a folder of [`testdata`](testdata): a PDB entry,
+its ligand's SMILES and the contacts PLIP found.
 
 <!-- runs -->
 ```python
@@ -95,12 +96,12 @@ kit.render(style="schematic")
 
 ### Confidence of a prediction
 
-The repository holds no predicted complex with a ligand: these are two domains of an AlphaFold database model, with
-its own pLDDT and predicted aligned error (PAE).
+The repository has no predicted complex with a ligand, so these show two domains of one AlphaFold database model,
+with its pLDDT and predicted aligned error (PAE).
 
 <table><tr>
 <td width="50%" align="center" valign="top"><a href="docs/images/readme/pae.live.svg?raw=true"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/pae.dark.svg"><img src="docs/images/readme/pae.light.svg" alt="contacts between two domains, each with its PAE"></picture></a><br><b>PAE on the contacts</b><br><sub>written from 5 Å; pLDDT by line weight</sub></td>
-<td width="50%" align="center" valign="top"><a href="docs/images/readme/plddt.svg"><img src="docs/images/readme/plddt.svg" alt="the two domains opened like a book, in the colours of pLDDT"></a><br><b>pLDDT on the opened interface</b><br><sub>AlphaFold's colours, read only where the file declares it</sub></td>
+<td width="50%" align="center" valign="top"><a href="docs/images/readme/plddt.light.svg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/plddt.dark.svg"><img src="docs/images/readme/plddt.light.svg" alt="the two domains opened like a book, in the colours of pLDDT"></picture></a><br><b>pLDDT on the opened interface</b><br><sub>AlphaFold's colours, read only where the file declares it</sub></td>
 </tr></table>
 
 <!-- draws: pae plddt -->
@@ -131,8 +132,8 @@ case("ca2_celecoxib", ions=True).render()                    # 1OQ5
 ### The pocket in 3D
 
 <table><tr>
-<td width="50%" align="center" valign="top"><a href="docs/images/readme/opened.svg"><img src="docs/images/readme/opened.svg" alt="c-Kit cut open along imatinib"></a><br><b>Opened like a book</b><br><sub>the ligand, both halves of the pocket, and a flat map</sub></td>
-<td width="50%" align="center" valign="top"><a href="docs/images/readme/enclosed.svg"><img src="docs/images/readme/enclosed.svg" alt="the pocket of R1881, cut through"></a><br><b>An enclosed ligand</b><br><sub>cut along its own plane</sub></td>
+<td width="50%" align="center" valign="top"><a href="docs/images/readme/opened.light.svg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/opened.dark.svg"><img src="docs/images/readme/opened.light.svg" alt="c-Kit cut open along imatinib"></picture></a><br><b>Opened like a book</b><br><sub>the ligand, both halves of the pocket, and a flat map</sub></td>
+<td width="50%" align="center" valign="top"><a href="docs/images/readme/enclosed.light.svg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/enclosed.dark.svg"><img src="docs/images/readme/enclosed.light.svg" alt="the pocket of R1881, cut through"></picture></a><br><b>An enclosed ligand</b><br><sub>cut along its own plane</sub></td>
 </tr></table>
 
 <!-- draws: opened enclosed -->
@@ -201,10 +202,10 @@ BasePairs(model, ["A", "B"], read_rnapolis_pairs(found), stacks=read_rnapolis_st
 
 ### Peptides and proteins
 
-Two chains opened like a book are `Interface.book()`; how its regions are found is a sketch.
+`Interface.book()` opens two chains like a book. The second picture, how an interface falls into regions, is a sketch.
 
 <table><tr>
-<td width="50%" align="center" valign="top"><a href="docs/images/readme/groove.svg"><img src="docs/images/readme/groove.svg" alt="a peptide in the groove of HLA-A2, opened"></a><br><b>A peptide in its groove</b><br><sub>HLA-A2 with a nonamer (3MRE), opened like a book</sub></td>
+<td width="50%" align="center" valign="top"><a href="docs/images/readme/groove.light.svg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/groove.dark.svg"><img src="docs/images/readme/groove.light.svg" alt="a peptide in the groove of HLA-A2, opened"></picture></a><br><b>A peptide in its groove</b><br><sub>HLA-A2 with a nonamer (3MRE), opened like a book</sub></td>
 <td width="50%" align="center" valign="top"><a href="docs/images/readme/regions.svg"><img src="docs/images/readme/regions.svg" alt="an antibody on lysozyme, the interface in regions"></a><br><b>An interface in regions</b><br><sub>HyHEL-10 on lysozyme (3D9A), and how its regions are found</sub></td>
 </tr></table>
 
@@ -217,15 +218,12 @@ import book, regions                               # the sketch, in prototype/pp
 regions.figure(book.load("testdata/fab_lysozyme/model.cif.gz", ["H", "L"], ["C"], names=("HyHEL-10 Fab", "lysozyme")))
 ```
 
-Also in the [manual](docs/manual.md): [isoforms and variants](docs/manual.md#isoforms-and-variants), [NMR bundles](docs/manual.md#several-models),
-[arranging by hand](docs/manual.md#arranging-by-hand), [a page that drives its figures](docs/manual.md#figures-in-a-web-page).
-
 ## Where to look
 
 | I want to … | |
 |---|---|
 | draw my first figure, step by step | [Getting started](docs/getting-started.md) |
-| do one task: contacts, predictions, interfaces, RNA, 3D, the look | [Manual](docs/manual.md) |
+| do one task: contacts, predictions, interfaces, variants, ensembles, RNA, 3D, the look | [Manual](docs/manual.md) |
 | see every option and what it does | [API](docs/api.md), or `bindview.options()` in Python |
 | know the rules, the thresholds and the limits | [Reference](docs/reference.md) |
 | read or write a figure's layout as JSON | [Graph schema](docs/graph-schema.md) |
@@ -240,7 +238,7 @@ Also in the [manual](docs/manual.md): [isoforms and variants](docs/manual.md#iso
 
 ## Licence and citation
 
-MIT ([LICENSE](LICENSE)). The core imports RDKit and NumPy (both BSD), and the open book Pillow (MIT-CMU), which RDKit's
-package requires; nothing else. One module imports PLIP, when asked to. The test data are open: each folder says where it is from, and [NOTICE](NOTICE) names the work of others
-in the repository. Cite bindview by its DOI, [10.5281/zenodo.24568132](https://doi.org/10.5281/zenodo.24568132) (every
-version; Zenodo has one for each release too), or with [CITATION.cff](CITATION.cff). Changes: [CHANGELOG.md](CHANGELOG.md).
+MIT ([LICENSE](LICENSE)). The core needs only RDKit, NumPy (both BSD) and Pillow (MIT-CMU); PLIP (GPL-2.0) is imported
+only when you ask for it. The test data are open, and [NOTICE](NOTICE) names their sources. Cite bindview by its DOI,
+[10.5281/zenodo.24568132](https://doi.org/10.5281/zenodo.24568132), or with [CITATION.cff](CITATION.cff). Changes:
+[CHANGELOG.md](CHANGELOG.md).

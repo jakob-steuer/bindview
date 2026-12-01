@@ -198,7 +198,8 @@ def test_every_picture_of_the_front_page_has_the_code_that_draws_it():
     assert len(blocks("README.md", "python")) == len(build_docs_images.readme_blocks()) + 1          # (and the quick start)
     for name in drawn:
         files = {f.name for f in (IMAGES / "readme").glob(f"{name}.*")}
-        assert files in ({f"{name}.svg"}, {f"{name}.light.svg", f"{name}.dark.svg", f"{name}.live.svg"}), name
+        assert files in ({f"{name}.svg"}, {f"{name}.light.svg", f"{name}.dark.svg"},                 # a sketch; a book
+                         {f"{name}.light.svg", f"{name}.dark.svg", f"{name}.live.svg"}), name            # a diagram
     assert {f.name.split(".")[0] for f in (IMAGES / "readme").iterdir()} == set(drawn)               # nothing left over
 
 
