@@ -537,7 +537,7 @@ dia.render(colors="house", theme="auto")
 
 | the page `dia.arrange()` opens | the figure after four moves |
 |---|---|
-| <img src="images/screens/arrange.png" alt="the page for arranging a figure by hand, in a browser"> | <picture><source media="(prefers-color-scheme: dark)" srcset="images/arranged.dark.svg"><img src="images/arranged.light.svg" alt="imatinib in c-Kit, arranged by hand"></picture> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="images/screens/arrange.dark.png"><img src="images/screens/arrange.light.png" alt="the page for arranging a figure by hand, in a browser"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="images/arranged.dark.svg"><img src="images/arranged.light.svg" alt="imatinib in c-Kit, arranged by hand"></picture> |
 
 `dia.arrange()` opens the figure in your browser (served only on your own machine). Drag a residue or the key; with a
 residue selected, the mouse wheel or <kbd>r</kbd> turns it, <kbd>f</kbd> flips it, the arrow keys nudge it and a
@@ -578,7 +578,7 @@ Path("page.html").write_text(f"<!doctype html><meta charset='utf-8'><body>{page}
 `bindview report` looks at a model, or a folder of them, says what it finds (chains, peptides, small molecules, ions,
 waters, models) and draws a figure of each, with the code that draws it: copy the code and change it.
 
-<p align="center"><img src="images/screens/report.png" width="720" alt="the report of c-Kit with imatinib: what the file holds, and the figure with its code"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="images/screens/report.dark.png"><img src="images/screens/report.light.png" width="720" alt="the report of c-Kit with imatinib: what the file holds, and the figure with its code"></picture></p>
 
 ```bash
 bindview report testdata/kit_imatinib -o report.html
