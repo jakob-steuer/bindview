@@ -31,10 +31,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import build_api  # noqa: E402
 import build_docs_images  # noqa: E402
 
-PAGES = {name: ROOT / name for name in ("README.md", "docs/manual.md", "docs/reference.md", "docs/api.md",
-                                        "docs/graph-schema.md")}
+PAGES = {name: ROOT / name for name in ("README.md", "docs/getting-started.md", "docs/manual.md", "docs/reference.md",
+                                        "docs/api.md", "docs/graph-schema.md")}
 #: The pages that show how the library is called.
-TAUGHT = ("README.md", "docs/manual.md")
+TAUGHT = ("README.md", "docs/getting-started.md", "docs/manual.md")
 
 
 def page(name: str) -> str:
@@ -126,7 +126,7 @@ TAKES = {
 }
 
 
-@pytest.mark.parametrize("name", ["README.md", "docs/manual.md", "docs/reference.md"])
+@pytest.mark.parametrize("name", ["README.md", "docs/getting-started.md", "docs/manual.md", "docs/reference.md"])
 def test_the_calls_that_are_printed_are_calls_of_the_library(name):
     found = 0
     for code in blocks(name, "python"):
@@ -149,7 +149,7 @@ def test_the_calls_that_are_printed_are_calls_of_the_library(name):
     assert found or name not in TAUGHT
 
 
-@pytest.mark.parametrize("name", ["README.md", "docs/manual.md", "docs/reference.md"])
+@pytest.mark.parametrize("name", ["README.md", "docs/getting-started.md", "docs/manual.md", "docs/reference.md"])
 def test_the_commands_that_are_printed_are_commands_of_bindview(name, monkeypatch):
     def refuse(self, message):
         raise AssertionError(message)

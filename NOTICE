@@ -29,6 +29,7 @@ In the repository, not in the package
 
 Structures under testdata/ are entries of the RCSB Protein Data Bank, whose data are in the public domain
 (CC0 1.0); each folder's meta.json names its entry. Berman et al., Nucleic Acids Res. 2000, 28, 235.
+testdata/ensemble/dhfr_mtx/pocket.pdb.gz is the NMR bundle 1AO8 cut to its pocket (trim.py beside it).
 
 testdata/interface_pae: models and predicted aligned errors of the AlphaFold Protein Structure Database
 (CC BY 4.0; Jumper et al., Nature 2021, 596, 583; Varadi et al., Nucleic Acids Res. 2024, 52, D368). The files

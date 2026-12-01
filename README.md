@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#figures">Figures</a> ·
-  <a href="docs/manual.md">Manual</a> · <a href="docs/api.md">API</a> · <a href="docs/reference.md">Reference</a>
+  <a href="docs/getting-started.md">Getting started</a> · <a href="docs/manual.md">Manual</a> · <a href="docs/api.md">API</a> · <a href="docs/reference.md">Reference</a>
 </p>
 
 - **Every contact ends on what makes it**: a halogen bond on its fluorine, stacking on the ring, a salt bridge at the charged group.
@@ -25,48 +25,51 @@
 ## Install
 
 ```bash
-git clone https://github.com/jakob-steuer/bindview && cd bindview
-pip install .                     # RDKit and NumPy (and Pillow, which RDKit brings along)
+pip install bindview
 ```
 
-Python 3.12 or newer, tested on 3.12 on macOS and Linux. Detecting contacts with [PLIP](https://github.com/pharmai/plip)
-is optional and GPL-2.0 (`pip install ".[plip]"`). Without it, bindview makes a plain table of contacts itself, or
-draws the one you give it.
+Python 3.12 or newer, on macOS and Linux; it brings RDKit and NumPy. Detecting contacts with
+[PLIP](https://github.com/pharmai/plip) is optional and GPL-2.0 (`pip install "bindview[plip]"`). Without it, bindview
+finds contacts from distances, or draws the table you give it.
 
 ## Quick start
 
+An entry of the PDB, its ligand, and the ligand's SMILES:
+
 ```python
+from urllib.request import urlretrieve
 from bindview import Diagram
 
-dia = Diagram.from_structure(
-    "testdata/egfr_osimertinib/model.cif.gz", ligand="YY3",   # a residue name, "chain:number", or a peptide's chain
-    smiles="Cn1cc(c2c1cccc2)c3ccnc(n3)Nc4cc(c(cc4OC)N(C)CCN(C)C)NC(=O)C=C",
-    interactions="distances",                     # or a table, a list of records, or None to detect with PLIP
-    covalent=True)                                # the bond to Cys797 that the file declares
-dia.render_svg("osimertinib.svg")
+urlretrieve("https://files.rcsb.org/download/1T46.cif.gz", "1T46.cif.gz")      # c-Kit with imatinib
+dia = Diagram.from_structure("1T46.cif.gz", ligand="STI", interactions="distances",
+                             smiles="Cc1ccc(cc1Nc2nccc(n2)c3cccnc3)NC(=O)c4ccc(cc4)CN5CCN(CC5)C")
+dia.render_svg("imatinib.svg")
 ```
 
-The same from the command line:
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/start.dark.svg"><img src="docs/images/start.light.svg" width="560" alt="imatinib in c-Kit, the figure the quick start draws"></picture></p>
+
+The same from the command line, on the file just fetched:
 
 ```bash
-bindview render testdata/egfr_osimertinib/model.cif.gz --ligand YY3 --distances-only --covalent -o osimertinib.svg \
-    --smiles "Cn1cc(c2c1cccc2)c3ccnc(n3)Nc4cc(c(cc4OC)N(C)CCN(C)C)NC(=O)C=C"
+bindview render 1T46.cif.gz --ligand STI --distances-only -o imatinib.svg \
+    --smiles "Cc1ccc(cc1Nc2nccc(n2)c3cccnc3)NC(=O)c4ccc(cc4)CN5CCN(CC5)C"
 ```
 
-Not sure what is in a file? `bindview report testdata/kit_imatinib -o report.html` looks, draws every figure the input
-has, and prints the call under each.
+**[Getting started](docs/getting-started.md)** goes on from here, a picture a step: residues as bubbles, contacts from
+PLIP, a figure for a journal's column, arranging by hand, and your own structure. Not sure what a file holds?
+`bindview report model.cif -o report.html` draws every figure it has, with the call under each.
 
 ## Figures
 
-The code under each picture draws it from the root of the repository (here without its words: `bare=True`). A figure
-of the library, opened by a click, answers the pointer. `case` reads a folder of [`testdata`](testdata): a PDB entry,
-its ligand's SMILES, and the contacts that PLIP found.
+The code under each picture draws it in a clone of the repository (`git clone https://github.com/jakob-steuer/bindview`),
+from its root; here without the words: `bare=True`. A figure of the library, opened by a click, answers the pointer.
+`case` reads a folder of [`testdata`](testdata): a PDB entry, its ligand's SMILES, and the contacts that PLIP found.
 
 <!-- runs -->
 ```python
 import json, sys
-from bindview import (BasePairs, Comparison, Diagram, Interface, Structure, read_rnapolis_pairs,
-                      read_rnapolis_stacks, read_structure)
+from bindview import (BasePairs, Comparison, Diagram, Ensemble, Interface, Structure, read_models,
+                      read_rnapolis_pairs, read_rnapolis_stacks, read_structure)
 from bindview.distance_table import interface_contacts
 
 def case(slug, model=None, interactions=None, **options):
@@ -97,7 +100,7 @@ its own pLDDT and predicted aligned error (PAE).
 
 <table><tr>
 <td width="50%" align="center" valign="top"><a href="docs/images/readme/pae.live.svg?raw=true"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/pae.dark.svg"><img src="docs/images/readme/pae.light.svg" alt="contacts between two domains, each with its PAE"></picture></a><br><b>PAE on the contacts</b><br><sub>written from 5 Å; pLDDT by line weight</sub></td>
-<td width="50%" align="center" valign="top"><a href="docs/images/readme/plddt.live.svg?raw=true"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/plddt.dark.svg"><img src="docs/images/readme/plddt.light.svg" alt="the same with residues in the colours of pLDDT"></picture></a><br><b>pLDDT in AlphaFold's colours</b><br><sub>read only where the file declares it</sub></td>
+<td width="50%" align="center" valign="top"><a href="docs/images/readme/plddt.svg"><img src="docs/images/readme/plddt.svg" alt="the two domains opened like a book, in the colours of pLDDT"></a><br><b>pLDDT on the opened interface</b><br><sub>AlphaFold's colours, read only where the file declares it</sub></td>
 </tr></table>
 
 <!-- draws: pae plddt -->
@@ -107,7 +110,7 @@ model = read_structure(f"{afdb}/model.cif.gz").split("A", {"N": (28, 124), "Z": 
 domains = Interface(model, ["N-terminal domain=N", "ZP domain=Z"], interface_contacts(model, ["N"], ["Z"]),
                     pae=f"{afdb}/predicted_aligned_error.json.gz")
 domains.render()
-domains.render(plddt_colors=True)
+domains.book(colour="plddt")
 ```
 
 ### Waters and ions
@@ -154,14 +157,20 @@ import interact3d
 interact3d.several([case(s) for s in ("gr_dexamethasone", "gr_mometasone", "gr_budesonide")])
 ```
 
-### A trajectory
+### Ensembles
 
 <table><tr>
+<td width="50%" align="center" valign="top"><a href="docs/images/readme/samples.live.svg?raw=true"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/samples.dark.svg"><img src="docs/images/readme/samples.light.svg" alt="AP5A in adenylate kinase over 20 samples of BioEmu 2"></picture></a><br><b>Samples of a prediction</b><br><sub>20 of BioEmu 2, each ring the share that touches its residue</sub></td>
 <td width="50%" align="center" valign="top"><a href="docs/images/readme/trajectory.live.svg?raw=true"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/trajectory.dark.svg"><img src="docs/images/readme/trajectory.light.svg" alt="a ligand in RNA with the share of the frames on every contact"></picture></a><br><b>One frame, with the shares of all</b><br><sub>each contact with the share of 4,001 frames that make it</sub></td>
 </tr></table>
 
-<!-- draws: trajectory -->
+<!-- draws: samples trajectory -->
 ```python
+ap5a = ("Nc1ncnc2n(cnc12)[C@@H]3O[C@H](COP(O)(=O)OP(O)(=O)OP(O)(=O)OP(O)(=O)OP(O)(=O)OC[C@H]4O[C@H]([C@H](O)"
+        "[C@@H]4O)n5cnc6c(N)ncnc56)[C@@H](O)[C@H]3O")
+samples = read_models("testdata/ensemble_bioemu2/ake_ap5a.pdb.gz")        # adenylate kinase with AP5A
+Ensemble.from_structures(samples, "AP5", ap5a, "distances", ensemble="20 samples of BioEmu 2").consensus().render()
+
 sys.path.insert(0, "prototype/md_occupancy")      # bindview reads no trajectory: a sketch counts the contacts
 import occupancy
 
@@ -208,16 +217,15 @@ import book, regions                               # the sketch, in prototype/pp
 regions.figure(book.load("testdata/fab_lysozyme/model.cif.gz", ["H", "L"], ["C"], names=("HyHEL-10 Fab", "lysozyme")))
 ```
 
-Also in the manual: [arranging by hand](docs/manual.md#arranging-by-hand) (`dia.arrange()`),
-[residues a shorter construct lacks](docs/manual.md#residues-an-isoform-lacks),
-[ensembles of models](docs/manual.md#several-models), [a page that drives its figures](docs/manual.md#figures-in-a-web-page),
-[dark mode](docs/manual.md#colours-and-themes), [fingerprints as CSV](docs/manual.md#several-ligands).
+Also in the [manual](docs/manual.md): [isoforms and variants](docs/manual.md#isoforms-and-variants), [NMR bundles](docs/manual.md#several-models),
+[arranging by hand](docs/manual.md#arranging-by-hand), [a page that drives its figures](docs/manual.md#figures-in-a-web-page).
 
 ## Where to look
 
 | I want to … | |
 |---|---|
-| draw my first figure, pass in contacts, change its look | [Manual](docs/manual.md) |
+| draw my first figure, step by step | [Getting started](docs/getting-started.md) |
+| do one task: contacts, predictions, interfaces, RNA, 3D, the look | [Manual](docs/manual.md) |
 | see every option and what it does | [API](docs/api.md), or `bindview.options()` in Python |
 | know the rules, the thresholds and the limits | [Reference](docs/reference.md) |
 | read or write a figure's layout as JSON | [Graph schema](docs/graph-schema.md) |

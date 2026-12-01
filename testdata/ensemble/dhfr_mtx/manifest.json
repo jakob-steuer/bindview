@@ -2,6 +2,7 @@
  "what": "The 21 models of an NMR bundle, dihydrofolate reductase with methotrexate (PDB 1AO8), as models of one ligand complex for bindview.Ensemble: models that come in one file.",
  "what_it_is_not": "Not samples of a prediction, and not the frames of a simulation. The models of an NMR bundle are the structures its authors kept as agreeing with their restraints: how far they lie apart says how closely the measurement pins the complex down, which is not the same as how much the complex moves.",
  "structures": "Not in the repository. The entry is fetched from the RCSB PDB into a folder of its own, testdata/ensemble/dhfr_mtx/structure/, by scripts/fetch_structures.py --download --only ensemble, and checked against testdata/structures.sha256. It is read and never written.",
+ "pocket": "In the repository: pocket.pdb.gz, the heavy atoms of the 21 models within 10 Å of the ligand, cut from the fetched entry by trim.py, for the pictures of the docs. The figures of the bundle drawn from it with the tables of this folder are those drawn from the whole entry.",
  "fetch": [
   {
    "pdb_id": "1AO8",

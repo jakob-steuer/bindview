@@ -7,14 +7,16 @@
 
 The pictures of the README (``docs/images/readme``) are drawn by the code that stands under them there, which this
 script runs; those of the manual by the calls below, on the test systems of ``testdata`` (``tests/conftest.py``), in
-both themes and ``bare`` (a page says in its own words what a figure shows). The badges (``docs/images/badges``) are
-read off ``pyproject.toml``. The sketches of ``prototype`` have one theme and stand on white. Every input is in the
-repository.
+both themes and ``bare`` (a page says in its own words what a figure shows). Those of getting started (``start*``)
+keep their words: each is what the block above it on that page writes. The open books of the manual and the sketches
+of ``prototype`` have one theme and stand on white. The badges (``docs/images/badges``) are read off
+``pyproject.toml``. Every input is in the repository.
 """
 from __future__ import annotations
 
 import argparse
 import ast
+import json
 import os
 import re
 import sys
@@ -39,7 +41,7 @@ def _figures() -> dict:
     def kit():
         return diagram_of("kit_imatinib")             # c-Kit with imatinib (1T46), its table of contacts by PLIP
 
-    def covalent(**o):                                # the figure of the quick start in the README
+    def covalent(**o):                                # osimertinib on Cys797 of EGFR
         ligand = meta_of("egfr_osimertinib")["ligand"]
         return Diagram.from_structure(model_of("egfr_osimertinib"), ligand["residue_name_in_cif"], ligand["smiles"],
                                       "distances", covalent=True).render(bare=True, **o)
@@ -60,7 +62,42 @@ def _figures() -> dict:
 
     #: Residues 788 to 829 of c-Kit missing, as the manual's section on absent residues has them.
     construct = dict(absent=range(788, 830), absent_label="a shorter construct", bare=True)
+
+    started: dict = {}
+
+    def start(table="distances"):                     # docs/getting-started.md: PDB 1T46 as the archive serves it
+        if table not in started:
+            started[table] = Diagram.from_structure(model_of("kit_imatinib"), "STI",
+                                                    meta_of("kit_imatinib")["ligand"]["smiles"], table)
+        return started[table]
+
+    def start_arranged(**o):                          # the moves of its step 5, with the words (as the page draws it)
+        graph = start().render().graph
+        graph.move("His790", -40, 0)
+        graph.rotate("Thr670", 35)
+        graph.move("Leu595", 0, 20)
+        return start().render(graph=graph, **o)
+
+    plip_table = str(model_of("kit_imatinib").parent / "interactions.tsv")       # what PLIP found in 1T46
+
+    def nmr(**o):                                     # the NMR bundle 1AO8, cut to its pocket, with PLIP's tables
+        from bindview import Ensemble, read_models
+
+        folder = ROOT / "testdata" / "ensemble" / "dhfr_mtx"
+        manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+        bundle = Ensemble.from_structures(read_models(folder / "pocket.pdb.gz"), "MTX", manifest["smiles"],
+                                          [str(folder / m["table"]) for m in manifest["models"]],
+                                          ensemble="21 models of an NMR bundle")
+        return bundle.consensus().render(bare=True, **o)
+
     return {
+        "nmr": nmr,
+        "start": lambda **o: start().render(**o),
+        "start_schematic": lambda **o: start().render(style="schematic", **o),
+        "start_plip": lambda **o: start(plip_table).render(**o),
+        "start_page": lambda **o: start().render(style="schematic", figure_width_mm=85, title="Imatinib in c-Kit",
+                                                 colors="contrast", **o),
+        "start_arranged": start_arranged,
         "covalent": covalent,
         "ensemble": lambda **o: bioemu_samples().consensus().render(bare=True, bond_length=26.0, **o),
         "arranged": arranged,
@@ -75,6 +112,28 @@ def _figures() -> dict:
         "absent_faint": lambda **o: kit().render(absent_style="faint", **construct, **o),
         "rna": lambda **o: nucleic_diagram().render(bare=True, **o),
         "basepairs": lambda **o: nucleic_basepairs().render(**o),
+    }
+
+
+def _books() -> dict:
+    """The open books of the manual, by name: one file each, on white, as the README's (their pictures are light).
+
+    The kinds of ``variant`` are INVENTED, to show the drawing: which residues of lysozyme a variant keeps, changes
+    and loses at the interface with the antibody HyHEL-10 (3D9A). ``variant_map`` is its flat map alone, with no
+    picture in it, so that GitHub shows it answering the pointer."""
+    from conftest import structure_of
+
+    from bindview import Interface
+    from bindview.distance_table import interface_contacts
+
+    fab = structure_of("fab_lysozyme")
+    hel = Interface(fab, ["lysozyme=C", "HyHEL-10 Fab=H+L"], interface_contacts(fab, ["C"], ["H", "L"]))
+    kinds = {f"C:{n}": "kept" for n in (615, 621, 662, 663, 675, 693)}
+    kinds |= {"C:696": "changed", "C:697": "changed", "C:700": "lost", "C:701": "lost", "C:702": "lost", "C:703": "lost"}
+    look = dict(categories={"kept": "#8fb9d9", "changed": "#e3a63b", "lost": "#d64545"}, colour_label="in a variant")
+    return {
+        "variant": lambda: hel.book(colour=kinds, **look),
+        "variant_map": lambda: hel.book(colour=kinds, surfaces=False, **look),
     }
 
 
@@ -186,6 +245,9 @@ def main(argv: "list[str] | None" = None) -> int:
         if only is None or name in only:
             for theme in ("light", "dark"):
                 made[f"{name}.{theme}"] = draw(theme=theme).svg
+    for name, draw in (_books() if only is None or only & {"variant", "variant_map"} else {}).items():
+        if only is None or name in only:
+            made[name] = _on_white(draw().svg)
     named = {n for names, _ in readme_blocks() for n in names}
     if only is None or only & named:
         made.update(_panels(only))
