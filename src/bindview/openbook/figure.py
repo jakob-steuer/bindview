@@ -113,6 +113,7 @@ NO_VALUE = (0.66, 0.69, 0.73)                             # a residue its colour
 
 
 WHOLE = 30                                                # a partner of up to this many residues is drawn whole as licorice
+NAME_HALF = 3.3                                           # half the width of a letter of a name under a picture
 
 
 #: What a figure may be coloured by, which residues get a name, and which contacts are lines.
@@ -876,13 +877,18 @@ def overview(cx: book.Complex, colour: "str | Categories" = "area", regions: boo
     parts.append(f'<line x1="{mid:.1f}" y1="{y2 + 6:.1f}" x2="{mid:.1f}" y2="{y2 + h2 - 6:.1f}" stroke="{PAGE_FAINT}" '
                  f'stroke-width="0.8" stroke-dasharray="5 3"/>')
     under = [(shut[cx.side == s, 0].mean() - b1[0]) * k1 for s in (0, 1)]
-    close = abs(under[1] - under[0]) < 3.3 * (len(cx.names[0]) + len(cx.names[1]))
+    close = abs(under[1] - under[0]) < NAME_HALF * (len(cx.names[0]) + len(cx.names[1]))
     for s in (0, 1):
         m = cx.side == s
-        parts.append(text(min(max(under[s], 40.0), w1 - 20.0), y1 + h1 + 16 + (13 if close and s else 0),
+        # Under its partner, but whole: a long name is moved in from the edge of the figure, and from the
+        # pictures of b.
+        half = NAME_HALF * len(cx.names[s])
+        x = max(min(max(under[s], 40.0), w1 - 20.0, w1 + gap - 6.0 - half), half)
+        parts.append(text(x, y1 + h1 + 16 + (13 if close and s else 0),
                           html.escape(cx.names[s]), 11, PAGE_SECOND if s else PAGE_INK, "middle", "600"))
         cx2 = x2 + (opened[m, 0].mean() - b2[0]) * k2
-        parts.append(text(cx2, y2 + h2 + 16, html.escape(cx.names[s]), 11, PAGE_INK, "middle", "600"))
+        parts.append(text(min(cx2, width - half), y2 + h2 + 16, html.escape(cx.names[s]), 11, PAGE_INK, "middle",
+                          "600"))
     # A name on the surface for whoever points at a residue.
     for i in cx.at_interface(0) + cx.at_interface(1):
         r = cx.residues[i]

@@ -11,6 +11,7 @@ elsewhere, what it holds is compared: its residues and its lines by kind. To sto
 from __future__ import annotations
 
 import base64
+import html
 import io
 import re
 from collections import Counter
@@ -176,6 +177,27 @@ def test_a_model_s_own_confidence_colours_it():
     itf = conftest.pae_case("afdb_tectb", fresh=True)
     for colour in ("plddt", "pae"):
         assert itf.book(colour).status == "ok"
+
+
+def names_under_the_pictures(svg: str) -> "tuple[float, list[tuple[float, str]]]":
+    """The panels a and b of a book, which it holds as a figure of their own: their width, and the names under
+    their pictures, each with its middle."""
+    inner = re.search(r'<svg x="[^"]+" y="[^"]+" width="([\d.]+)"[^>]*>(.*?)</svg>', svg, re.S)
+    assert inner
+    names = re.findall(r'<text x="([-\d.]+)"[^>]*font-size="11"[^>]*text-anchor="middle" font-weight="600"[^>]*>'
+                       r'([^<]+)</text>', inner.group(2))
+    return float(inner.group(1)), [(float(x), html.unescape(n)) for x, n in names]
+
+
+def test_the_names_under_the_pictures_stay_whole():
+    """A long name under the pictures of a and b is moved in from the edge of the figure, which would cut it."""
+    from bindview.openbook.figure import NAME_HALF
+
+    itf = conftest.pae_case("afdb_fah", fresh=True)                # "the N-terminal domain", under the left edge
+    width, names = names_under_the_pictures(itf.book().svg)
+    assert sorted(n for _, n in names) == sorted(2 * [p.name for p in itf.participants])
+    for x, name in names:
+        assert NAME_HALF * len(name) <= x <= width - NAME_HALF * len(name), name
 
 
 def test_what_is_refused():
