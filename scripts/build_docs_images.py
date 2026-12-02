@@ -32,9 +32,10 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests")]
 def _figures() -> dict:
     """The pictures of the manual, by name: each a call that takes the theme and gives a result of the library.
 
-    The pLDDT of ``plddt_lines`` and ``plddt_bonds`` is MADE UP (:func:`conftest.invented_plddt`: 100 minus the
-    temperature factor of each atom): a crystal structure has none, and the repository holds no predicted complex
-    with a ligand."""
+    The pLDDT of ``plddt_lines``, ``plddt_glow`` and ``plddt_bonds`` is MADE UP (:func:`conftest.invented_plddt`: 100
+    minus the temperature factor of each atom): a crystal structure has none, and the one predicted complex with a
+    ligand in the repository (``testdata/kit_imatinib_boltz2``, which the README draws) puts every atom at 90 or more,
+    so that it would show the three ways in one colour."""
     from conftest import (bioemu_samples, diagram_of, meta_of, model_of, nucleic_basepairs, nucleic_diagram,
                           predicted_diagram, structure_of, without_waters)
 

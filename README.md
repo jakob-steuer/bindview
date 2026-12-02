@@ -97,22 +97,23 @@ kit.render(style="schematic")
 
 ### Confidence of a prediction
 
-The repository has no predicted complex with a ligand, so these show two domains of one AlphaFold database model,
-with its pLDDT and predicted aligned error (PAE).
+On the left, imatinib in c-Kit as Boltz-2 predicts it; on the right, two domains of an AlphaFold database model.
+The [manual](docs/manual.md#confidence-of-a-prediction) shows the other ways to draw pLDDT and PAE.
 
 <table><tr>
-<td width="50%" align="center" valign="top"><a href="docs/images/readme/pae.live.svg?raw=true"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/pae.dark.svg"><img src="docs/images/readme/pae.light.svg" alt="contacts between two domains, each with its PAE"></picture></a><br><b>PAE on the contacts</b><br><sub>written from 5 Å; pLDDT by line weight</sub></td>
-<td width="50%" align="center" valign="top"><a href="docs/images/readme/plddt.light.svg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/plddt.dark.svg"><img src="docs/images/readme/plddt.light.svg" alt="the two domains opened like a book, in the colours of pLDDT"></picture></a><br><b>pLDDT on the opened interface</b><br><sub>AlphaFold's colours, read only where the file declares it</sub></td>
+<td width="50%" align="center" valign="top"><a href="docs/images/readme/glow.live.svg?raw=true"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/glow.dark.svg"><img src="docs/images/readme/glow.light.svg" alt="imatinib in c-Kit as Boltz-2 predicts it, on a glow in the colour of its pLDDT"></picture></a><br><b>pLDDT as a glow</b><br><sub>Boltz-2's model of 1T46: every atom at 90 or more</sub></td>
+<td width="50%" align="center" valign="top"><a href="docs/images/readme/ipsae.light.svg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/ipsae.dark.svg"><img src="docs/images/readme/ipsae.light.svg" alt="two domains opened like a book, in the colours of ipSAE"></picture></a><br><b>ipSAE on the opened interface</b><br><sub>two domains the model places with confidence</sub></td>
 </tr></table>
 
-<!-- draws: pae plddt -->
+<!-- draws: glow ipsae -->
 ```python
-afdb = "testdata/interface_pae/afdb_tectb"                  # beta-tectorin, cut between its domains
-model = read_structure(f"{afdb}/model.cif.gz").split("A", {"N": (28, 124), "Z": (126, 269)})
-domains = Interface(model, ["N-terminal domain=N", "ZP domain=Z"], interface_contacts(model, ["N"], ["Z"]),
-                    pae=f"{afdb}/predicted_aligned_error.json.gz")
-domains.render()
-domains.book(colour="plddt")
+boltz = case("kit_imatinib", "testdata/kit_imatinib_boltz2/model.cif.gz", "distances")      # 1T46 by Boltz-2
+boltz.render(plddt_colors=True)
+fah = "testdata/interface_pae/afdb_fah"                     # fumarylacetoacetase, cut between its domains
+model = read_structure(f"{fah}/model.cif.gz").split("A", {"N": (18, 115), "C": (123, 412)})
+domains = Interface(model, ["N-terminal domain=N", "catalytic domain=C"], interface_contacts(model, ["N"], ["C"]),
+                    pae=f"{fah}/predicted_aligned_error.json.gz", ipsae=True)
+domains.book(colour="ipsae")
 ```
 
 ### Waters and ions
