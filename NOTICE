@@ -45,5 +45,8 @@ https://github.com/jakob-steuer/FHNW-Summer-School-2025-MolSim-Analysis (MIT).
 
 testdata/ensemble_bioemu2: samples of BioEmu 2 (Microsoft), whose code and checkpoint are under the MIT licence.
 
+testdata/kit_imatinib_boltz2: a prediction by Boltz-2 (Passaro et al., bioRxiv 2025; code and checkpoints MIT)
+of the complex of PDB entry 1T46, numbered as in that entry (renumber.py beside it).
+
 testdata/*/interactions.tsv were written by PLIP (Adasme et al., Nucleic Acids Res. 2021, 49, W530), which is
 GPL-2.0 and not part of this repository.
