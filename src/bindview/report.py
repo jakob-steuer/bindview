@@ -67,7 +67,9 @@ R7b An oligonucleotide is drawn as the ligand, like a peptide, where the complex
 R8  An interface is drawn for every pair of protein chains of more than 50 residues for which the plain
     distance table has a row; three at most, those with the most rows first. A file of predicted
     aligned errors beside the model goes in: ``*confidences.json`` (not the summary), the AlphaFold database's
-    ``*predicted_aligned_error*.json``, each gzipped or not, or ``pae_<model>.npz``.
+    ``*predicted_aligned_error*.json``, each gzipped or not, or ``pae_<model>.npz``. AlphaFold Server numbers
+    the files of its models: ``<job>_model_<n>`` goes with ``<job>_full_data_<n>.json`` and
+    ``<job>_summary_confidences_<n>.json``, and with no other number's.
 R8b Interfaces are between chains of more than 50 residues, protein or nucleic, and between any two
     nucleic chains that touch, whatever their length. Three at most.
 R9  An ensemble is the models of one file, or the members of a set of one composition (R1c). It is drawn
@@ -76,8 +78,10 @@ R9  An ensemble is the models of one file, or the members of a set of one compos
     own the table beside each, R5), else with PLIP for 25 models at most, else from the table of heavy
     atoms, model by model.
 R10 Confidence is the library's business. The report says what it saw (a declared pLDDT, a file of
-    predicted aligned errors, a summary of the model's scores) and hands on two things: the file of
-    predicted aligned errors to an interface (R8, R12), and ``plddt_colors=True`` to one view (R15).
+    predicted aligned errors, a summary of the model's scores) and hands on three things: the file of
+    predicted aligned errors to an interface (R8, R12); the summary of a model of AlphaFold Server
+    (``model_confidence=``), whose numbered name the library does not pair with the model by itself; and
+    the pLDDT to two views (R15).
 R11 The page has what the input holds first, then the figures in the order of these rules (small
     molecules or ions, chains as ligands, interfaces, each pair of nucleic chains followed by its base
     pairs, parts, the ensemble), then what was found and has no figure, with the reason.
@@ -98,8 +102,10 @@ R14 A figure whose call asks for the detailed style and comes back unreadable is
 R15 Views. Where a figure's call names a style and its figure is ok or degraded, the same object is drawn
     again, each time by a last line of its own that the page prints above it: in the other style (not
     where R14 left the detailed style for being unreadable); with pLDDT in AlphaFold's colours
-    (``plddt_colors=True``), where the file declares a pLDDT; and as a figure that answers the pointer
-    (``interactive=True``). The first figure is what it was. A view that comes back unreadable, empty
+    (``plddt_colors=True``), where the file declares a pLDDT; as a figure that answers the pointer
+    (``interactive=True``); and, for a diagram or an interface, opened like a book (``book()``), across
+    the page: coloured by the predicted aligned errors where the interface was given them, else by pLDDT
+    where the file declares one, else by area. The first figure is what it was. A view that comes back unreadable, empty
     or refused is not shown: the page names it and what the library said. ``views=False``
     (``--one-view``) draws the first figure alone. A call that names no style (an ensemble, a series)
     has no views.
@@ -280,6 +286,7 @@ class View:
     svg: str = ""
     status: str = ""
     said: list[str] = field(default_factory=list)
+    wide: bool = False               # drawn across the row of views: the open book
 
 
 @dataclass
@@ -469,8 +476,17 @@ def _one_protein(looks: Sequence[Found]) -> bool:
                for c in firsts[1:])
 
 
+def _server_names(model: Path) -> dict[str, str]:
+    """R8: the files AlphaFold Server writes for a model by its number, lower case, and what each is."""
+    job, sep, number = _stem(model).rpartition("_model_")
+    if not sep or not job or not number.isdigit():
+        return {}
+    return {f"{job}_full_data_{number}.json".lower(): "pae", f"{job}_summary_confidences_{number}.json".lower(): "summary"}
+
+
 def _beside(model: Path) -> Beside:
     out = Beside()
+    numbered = _server_names(model)
     # R5: a table that is named after a model is that model's: its own comes first, another model's is not read.
     own = f"{_stem(model)}.interactions.tsv"
     others = {f"{_stem(p)}.interactions.tsv" for p in model.parent.iterdir() if p != model and _is_model(p)} - {own}
@@ -491,6 +507,8 @@ def _beside(model: Path) -> Beside:
             named = {n for r in rows for n in ([r.ligand_atom] if r.ligand_atom not in (None, NOT_GIVEN_OR_A_NAME) else [])
                      + list(r.ligand_atoms or ())}
             out.tables.append((p, rows, named, any("/" in n for n in named)))
+        elif low.removesuffix(".gz") in numbered:            # R8: AlphaFold Server's, by the model's number
+            setattr(out, numbered[low.removesuffix(".gz")], p)
         elif low.endswith(("summary_confidences.json", "summary_confidences.json.gz")):
             out.summary = out.summary or p
         elif (low.endswith(("confidences.json", "confidences.json.gz")) or low == f"pae_{_stem(model).lower()}.npz"
@@ -595,6 +613,14 @@ def _smiles(cand: Candidate, found: Found, by: Beside, given: Mapping[str, str])
     return None, "none: the library draws the connectivity and says so"
 
 
+def _summary(model: Path, by: Beside, indent: int) -> str:
+    """R10: the summary of a model of AlphaFold Server, handed on by name (the library pairs only AlphaFold 3's
+    own names by itself)."""
+    if by.summary is None or by.summary.name.lower().removesuffix(".gz") not in _server_names(model):
+        return ""
+    return f",\n{' ' * indent}model_confidence={_q(_shown(by.summary))}"
+
+
 def _ligand_track(cand: Candidate, model: Path, st: Structure, found: Found, by: Beside,
                   given: Mapping[str, str]) -> Track:
     cand, table = _table_of(cand, found, st, by)
@@ -604,7 +630,7 @@ def _ligand_track(cand: Candidate, model: Path, st: Structure, found: Found, by:
     seen = (f"{cand.name} on chain {cand.chain}: {what} of {cand.heavy} heavy atom{'s' if cand.heavy != 1 else ''}"
             + (f", {cand.copies} copies in the file" if cand.copies > 1 else "")
             + (", within bonding distance of the chain" if cand.bonded else "") + f". SMILES: {where}.")
-    extra = f",\n                             smiles={_q(smiles)}" if smiles else ""
+    extra = (f",\n                             smiles={_q(smiles)}" if smiles else "") + _summary(model, by, 29)
     if table is not None:
         names_atoms = any(named for path, _, named, _ in by.tables if path == table)
         seen += (f" Contacts: the table {table.name} beside the model, which names its atoms." if names_atoms else
@@ -634,7 +660,7 @@ def _ligand_track(cand: Candidate, model: Path, st: Structure, found: Found, by:
     code = ("from bindview import Diagram, read_structure\n"
             "from bindview.distance_table import ligand_contacts      # heavy atoms only: cruder than PLIP\n\n"
             f"model = read_structure({_q(_shown(model))})\n" + first
-            + f"dia = Diagram.from_structure(model, ligand={_q(cand.spec)}{hand},\n"
+            + f"dia = Diagram.from_structure(model, ligand={_q(cand.spec)}{hand}{_summary(model, by, 29)},\n"
             f"                             interactions=ligand_contacts(model, {_q(cand.spec)}{', smiles' if smiles else ''}))\n"
             'figure = dia.render(style="detailed")')
     return Track(kind, f"{cand.name} in its pocket", seen, code)
@@ -642,6 +668,7 @@ def _ligand_track(cand: Candidate, model: Path, st: Structure, found: Found, by:
 
 def _peptide_track(chain: Chain, model: Path, by: Beside, proteins: Sequence[str] = ()) -> Track:
     table = next((path for path, _, _, chain_names in by.tables if chain_names), None)
+    conf = _summary(model, by, 29)
     if chain.kind == "nucleic":
         seen = (f"Chain {chain.name} is a nucleic chain of {chain.residues} nucleotides beside a protein: an "
                 "oligonucleotide, drawn as the ligand.")
@@ -650,7 +677,7 @@ def _peptide_track(chain: Chain, model: Path, by: Beside, proteins: Sequence[str
     if table is not None:
         seen += f" Contacts: the table {table.name} beside the model, which names atoms residue by residue."
         code = ("from bindview import Diagram, load_interactions\n\n"
-                f"dia = Diagram.from_structure({_q(_shown(model))}, {_q('chain:' + chain.name)},\n"
+                f"dia = Diagram.from_structure({_q(_shown(model))}, {_q('chain:' + chain.name)}{conf},\n"
                 f"                             interactions=load_interactions({_q(_shown(table))}))\n"
                 'figure = dia.render(style="detailed")')
     else:
@@ -663,7 +690,7 @@ def _peptide_track(chain: Chain, model: Path, by: Beside, proteins: Sequence[str
         code = ("from bindview import Diagram, read_structure\n"
                 "from bindview.distance_table import contact_table      # distances only: no interaction analysis\n\n"
                 f"model = read_structure({_q(_shown(model))})\n"
-                f"dia = Diagram.from_structure(model, {_q('chain:' + chain.name)},\n"
+                f"dia = Diagram.from_structure(model, {_q('chain:' + chain.name)}{conf},\n"
                 f"                             interactions=contact_table(model, {_q(chain.name)}{partners}, stacking=True))\n"
                 'figure = dia.render(style="detailed")')
     if chain.kind == "nucleic":
@@ -683,7 +710,7 @@ def _interface_track(a: Chain, b: Chain, rows: int, model: Path, by: Beside) -> 
             "from bindview.distance_table import interface_contacts      # distances only: no interaction analysis\n\n"
             f"model = read_structure({_q(_shown(model))})\n"
             f"face = Interface(model, [{_q(a.name)}, {_q(b.name)}], "
-            f"interface_contacts(model, [{_q(a.name)}], [{_q(b.name)}], stacking=True){pae})\n"
+            f"interface_contacts(model, [{_q(a.name)}], [{_q(b.name)}], stacking=True){pae}{_summary(model, by, 17)})\n"
             'figure = face.render(style="detailed")')
     return Track("interface", f"The interface of chains {a.name} and {b.name}", seen, code)
 
@@ -864,6 +891,12 @@ def _views(track: Track, names: dict[str, Any], plddt: bool) -> list[View]:
             out.append(View("pLDDT in AlphaFold's colours", last[:-1] + ", plddt_colors=True)"))
         out.append(View("a figure that answers the pointer: point at a residue, or click it",
                         last[:-1] + ", interactive=True)"))
+        held = last.partition("=")[2].strip().partition(".")[0]
+        if hasattr(names.get(held), "book"):                                 # a diagram or an interface
+            colour, by = (("pae", ", coloured by the predicted aligned errors") if track.kind in ("interface", "parts")
+                          and "pae=" in track.code else ("plddt", ", coloured by pLDDT") if plddt else ("", ""))
+            out.append(View(f"opened like a book{by}: point at a residue in one panel to find it in the others",
+                            f"figure = {held}.book({f'colour={_q(colour)}' if colour else ''})", wide=True))
     for view in out:
         try:
             exec(compile(view.line, f"<{track.title}: {view.title}>", "exec"), names)   # noqa: S102 - as printed
@@ -1324,7 +1357,7 @@ _CSS = ("body{font:15px/1.5 -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;
         ".badge.refused,.badge.unreadable{background:#c53030}.badge.empty,.badge.not{background:#718096}"
         "ul{margin:6px 0;padding-left:22px}li{margin:2px 0}code{font-size:13px}"
         "h4{font-size:14px;margin:18px 0 4px}.views{display:grid;grid-template-columns:repeat(auto-fit,"
-        "minmax(320px,1fr));gap:14px}.views figure{margin:0;min-width:0}.views pre{white-space:pre-wrap}"
+        "minmax(320px,1fr));gap:14px}.views figure{margin:0;min-width:0}.views figure.wide{grid-column:1/-1}.views pre{white-space:pre-wrap}"
         "figcaption{font-size:13px}.k{white-space:nowrap}")
 
 
@@ -1390,7 +1423,8 @@ def _page(result: Survey) -> str:
         notes = "".join(f"<li>{esc(s)}</li>" for s in t.said)
         status = t.status or "not run"
         shown = [v for v in t.views if v.svg]
-        views = "".join(f"<figure><pre><code>{esc(v.line)}</code></pre><div class='fig'>{v.svg}</div>"
+        wide = " class='wide'"
+        views = "".join(f"<figure{wide if v.wide else ''}><pre><code>{esc(v.line)}</code></pre><div class='fig'>{v.svg}</div>"
                         f"<figcaption class='quiet'>{esc(v.title)}</figcaption></figure>" for v in shown)
         unshown = "".join(f"<li>{esc(v.title)} (<code>{esc(v.line)}</code>): {esc(v.status)}"
                           + (f": {esc(v.said[0])}" if v.said else "") + "</li>" for v in t.views if not v.svg)

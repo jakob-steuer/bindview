@@ -579,6 +579,10 @@ Path("page.html").write_text(f"<!doctype html><meta charset='utf-8'><body>{page}
 
 `bindview report` looks at a model, or a folder of them, says what it finds (chains, peptides, small molecules, ions,
 waters, models) and draws a figure of each, with the code that draws it: copy the code and change it.
+Under each figure, the same object is drawn again: in the other style, in the colours of pLDDT where the model
+states it, as a figure that answers the pointer, and opened like a book (coloured by PAE where an interface has it).
+A model of AlphaFold Server brings its PAE and ipTM along: `<job>_full_data_<n>.json` and
+`<job>_summary_confidences_<n>.json` beside `<job>_model_<n>.cif`, paired by the number.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="images/screens/report.dark.png"><img src="images/screens/report.light.png" width="720" alt="the report of c-Kit with imatinib: what the file holds, and the figure with its code"></picture></p>
 

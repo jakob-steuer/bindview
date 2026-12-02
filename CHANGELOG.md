@@ -6,6 +6,7 @@
 - Docs: the README installs from PyPI and draws its quick start from an entry of the PDB; a page of first steps (`docs/getting-started.md`); the manual grouped by task, each with its picture, every picture in a light and a dark version.
 - Fixed: in `Interface.book()`, a long name under the picture of panel a could run off the left edge of the figure and be cut (`"N-terminal domain"` of fumarylacetoacetase showed as `"-terminal domain"`). Such a name is now moved in from the edge, and from the pictures of panel b; a name that fitted stays where it was.
 - Docs: a notebook to try bindview in Colab (`notebooks/try_bindview.ipynb`, opened from a badge on the README): a ligand from the PDB, its pocket opened like a book, and the report of a model of your own, uploaded (an AlphaFold Server zip, say), each figure with its code, all of them to download.
+- `bindview report`: under each figure of a diagram or an interface, one view more, the same object opened like a book (`book()`), across the row; an interface given predicted aligned errors is coloured by them, else a model that states its pLDDT by that. The files of AlphaFold Server are read beside a model of its own: `<job>_full_data_<n>.json` for the predicted aligned errors and `<job>_summary_confidences_<n>.json` for ipTM and pTM, by the model's number and no other's; the summary is handed on in the printed call (`model_confidence=`), since the library pairs only AlphaFold 3's own names by itself. No figure changes; a report page of such an input does.
 
 ## 0.3.0 - 2026-11-30
 

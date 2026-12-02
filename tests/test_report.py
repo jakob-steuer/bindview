@@ -127,6 +127,32 @@ def test_the_predicted_aligned_error_of_the_database_beside_the_model_goes_in(tm
     assert "predicted_aligned_error.json.gz" in track.code and "pae=" in track.code
 
 
+def test_alphafold_server_s_files_go_with_their_model_by_its_number(tmp_path):
+    """AlphaFold Server writes <job>_model_<n>.cif with <job>_full_data_<n>.json (the predicted aligned errors)
+    and <job>_summary_confidences_<n>.json; a model takes its own number's, never another's. The library pairs
+    no such name by itself, so the report hands the summary on, and the figure carries its ipTM."""
+    shutil.copy(TESTDATA / "kit_imatinib" / "model.cif.gz", tmp_path / "job_model_0.cif.gz")
+    for name in ("interactions.tsv", "meta.json"):                              # its contacts and its SMILES
+        shutil.copy(TESTDATA / "kit_imatinib" / name, tmp_path / name)
+    with gzip.open(TECTB / "predicted_aligned_error.json.gz", "rb") as errors:
+        pae = errors.read()
+    for number, iptm in ((0, 0.61), (1, 0.93)):
+        (tmp_path / f"job_full_data_{number}.json").write_bytes(pae)
+        (tmp_path / f"job_summary_confidences_{number}.json").write_text(json.dumps(
+            {"iptm": iptm, "ptm": 0.8, "ranking_score": 0.7}))
+    found = survey(tmp_path)
+    assert (found.beside.pae.name, found.beside.summary.name) == ("job_full_data_0.json", "job_summary_confidences_0.json")
+    (track,) = found.tracks
+    assert 'model_confidence="job_summary_confidences_0.json"' in track.code
+    found.draw(views=False)
+    assert track.status == "ok" and track.facts["iptm"] == 0.61
+    # AlphaFold 3's own names are paired by the library: nothing more is handed on.
+    (tmp_path / "job_model_0.cif.gz").rename(tmp_path / "job_model.cif.gz")
+    (tmp_path / "job_summary_confidences_0.json").rename(tmp_path / "job_summary_confidences.json")
+    (plain,) = survey(tmp_path).tracks
+    assert "model_confidence" not in plain.code
+
+
 def test_one_chain_and_nothing_beside_it_has_no_figure_until_somebody_names_its_parts(tmp_path):
     shutil.copy(TECTB / "model.cif.gz", tmp_path / "model.cif.gz")
     found = survey(tmp_path)
@@ -654,35 +680,41 @@ def test_what_is_no_input_is_an_error_with_a_reason(tmp_path, capsys):
 
 def test_a_figure_has_its_views_under_it(monkeypatch, tmp_path):
     """Under a figure, the same object drawn again by a last line of its own: in the other style, with
-    pLDDT in AlphaFold's colours where the file declares a pLDDT, and answering the pointer. The first figure
-    is what it was, and views=False draws it alone. A crystal structure declares no pLDDT."""
+    pLDDT in AlphaFold's colours where the file declares a pLDDT, answering the pointer, and opened like a book
+    across the row. The first figure is what it was, and views=False draws it alone. A crystal structure
+    declares no pLDDT."""
     found = survey(TESTDATA / "kit_imatinib")
     assert not found.found.plddt
     found.draw()
     (track,) = found.tracks
     assert [v.line for v in track.views] == ['figure = dia.render(style="schematic")',
-                                             'figure = dia.render(style="detailed", interactive=True)']
+                                             'figure = dia.render(style="detailed", interactive=True)',
+                                             "figure = dia.book()"]
     assert all(v.status == "ok" and v.svg for v in track.views)
     assert "lf-live" in track.views[1].svg and "lf-live" not in track.svg
+    assert [v.wide for v in track.views] == [False, False, True] and track.views[2].title.startswith("opened like a book:")
     alone = survey(TESTDATA / "kit_imatinib")
     alone.draw(views=False)
     (first,) = alone.tracks
     assert first.svg == track.svg and first.views == []
     page = found.html()
-    assert "<h4>Views (2)</h4>" in page and page.count("<svg") == 3 and alone.html().count("<svg") == 1
+    assert "<h4>Views (3)</h4>" in page and all(v.svg in page for v in track.views) and "<figure class='wide'>" in page
+    assert alone.html().count("<svg") == 1
     # A view is what its printed line draws where the printed call ran: in the folder of the input.
     names: dict = {}
     monkeypatch.chdir(TESTDATA / "kit_imatinib")
     exec(track.code, names)
     exec(track.views[0].line, names)
     assert names["figure"].svg == track.views[0].svg
-    # A model of the AlphaFold database declares its pLDDT: a view in its colours, between the other two.
+    # A model of the AlphaFold database declares its pLDDT: a view in its colours, after the other style. Its
+    # interface was given the predicted aligned errors: its book is coloured by them.
     tectb = survey(with_its_chain(TECTB, tmp_path / "tectb"))
     assert tectb.found.plddt
     tectb.draw()
     assert [v.line for t in tectb.tracks for v in t.views] == [
         'figure = face.render(style="schematic")', 'figure = face.render(style="detailed", plddt_colors=True)',
-        'figure = face.render(style="detailed", interactive=True)']
+        'figure = face.render(style="detailed", interactive=True)', 'figure = face.book(colour="pae")']
+    assert all(v.status == "ok" for t in tectb.tracks for v in t.views)
 
 
 def test_each_input_of_a_folder_gets_a_page_and_a_row(tmp_path, capsys):
