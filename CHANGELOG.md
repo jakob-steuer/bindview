@@ -4,6 +4,7 @@
 
 - `pictures="dark"` on `Interface.book()`, `Diagram.book()`, `Diagram.pocket()` and `Diagram.sticks()`, with `theme="dark"`: the pictures of the surfaces, what lies on them and the view of the sticks drawn for a dark page. The body is a mid grey; the haze of what is far, the face of a cut and the halos under words and lines take the page's dark; what lies on a picture takes the dark palette of the scheme. By default the pictures stay light in every theme, as before, and no figure changes. Refused with `theme="auto"`: a picture cannot follow the reader.
 - Docs: the README installs from PyPI and draws its quick start from an entry of the PDB; a page of first steps (`docs/getting-started.md`); the manual grouped by task, each with its picture, every picture in a light and a dark version.
+- Docs: a notebook to try bindview in Colab (`notebooks/try_bindview.ipynb`): a ligand from the PDB, its pocket opened like a book, and the report of a model of your own, uploaded (an AlphaFold Server zip, say), each figure with its code, all of them to download.
 
 ## 0.3.0 - 2026-11-30
 
