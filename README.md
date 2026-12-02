@@ -5,6 +5,7 @@
   <img src="docs/images/badges/rdkit.svg" alt="RDKit"> <img src="docs/images/badges/numpy.svg" alt="NumPy">
   <img src="docs/images/badges/licence.svg" alt="licence">
   <a href="https://doi.org/10.5281/zenodo.24568132"><img src="docs/images/badges/doi.svg" alt="DOI 10.5281/zenodo.24568132"></a>
+  <a href="https://colab.research.google.com/github/jakob-steuer/bindview/blob/main/notebooks/try_bindview.ipynb"><img src="docs/images/badges/colab.svg" alt="Open in Colab"></a>
 </p>
 
 <p align="center">

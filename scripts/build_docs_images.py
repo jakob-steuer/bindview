@@ -252,7 +252,8 @@ def _badges() -> "dict[str, str]":
             "python": ("Python", project["requires-python"].replace(">=", "\u2265 "), "#2f5fd0"),
             "rdkit": ("RDKit", needs["rdkit"], "#475569"), "numpy": ("NumPy", needs["numpy"], "#475569"),
             "licence": ("licence", project["license"], "#475569"),
-            "doi": ("DOI", citation_doi(), "#0369a1")}
+            "doi": ("DOI", citation_doi(), "#0369a1"),
+            "colab": ("open in", "Colab", "#b45309")}
     out = {}
     for name, (left, right, colour) in said.items():
         a, b = text_width(left, 11.0) + 14.0, text_width(right, 11.0, bold=True) + 14.0

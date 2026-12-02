@@ -166,7 +166,7 @@ def test_the_commands_that_are_printed_are_commands_of_bindview(name, monkeypatc
 
 def test_the_front_page_stays_one_to_be_read():
     text = page("README.md")
-    assert len(text.splitlines()) < 250 and len(text) < 16_000
+    assert len(text.splitlines()) < 250 and len(text) < 16_500
     assert all(word in text for word in ("## Install", "## Quick start", "## Figures", "docs/manual.md", "docs/api.md"))
 
 
