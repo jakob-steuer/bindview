@@ -392,7 +392,7 @@ def colours_of(cx: book.Complex) -> "tuple[str, ...]":
     return COLOURS + tuple(n for n, values in have if values) + tuple(cx.given)
 
 
-def metric_of(cx: book.Complex, colour: "str | Categories", light: Palette = LIGHT) -> Metric:
+def metric_of(cx: book.Complex, colour: str, light: Palette = LIGHT) -> Metric:
     """The colouring of that name for this complex.
 
     ``"area"``: what the partner covers of a residue. ``"class"``: the kind of residue. ``"region"``:
@@ -401,13 +401,9 @@ def metric_of(cx: book.Complex, colour: "str | Categories", light: Palette = LIG
     that says so much of itself: ``"plddt"`` (AlphaFold's four bands in their usual colours),
     ``"pae"`` (the mean predicted aligned error to the residues it touches), ``"ipsae"`` (its term of
     ipSAE) and ``"ensemble"`` (in how many of several models it is at the interface). And any name of
-    ``cx.given``: numbers from outside. Or kinds from outside, :class:`Categories`. ``light`` is the palette the kinds
-    of residue are coloured from: the light one of a colour scheme, since the pictures are light in every theme.
+    ``cx.given``: numbers from outside. ``light`` is the palette the kinds of residue are coloured from: the light
+    one of a colour scheme, since the pictures are light in every theme.
     """
-    if isinstance(colour, Categories):
-        own, kinds = colour.of, {kind: rgb(hexed) for kind, hexed in colour.colours}
-        return Metric("categories", lambda r: kinds[own[r.index]] if r.index in own else None,
-                      lambda x, y: swatch_key(x, y, html.escape(colour.says), colour.colours))
     top = top_of(cx)
     if colour == "area":
         return Metric(colour, lambda r: blend(RAMP, r.buried / top) if r.buried > 1.0 else None,
@@ -469,7 +465,7 @@ def atom_colours(cx: book.Complex, metric: "Metric | None") -> np.ndarray:
         for r in cx.residues:
             if r.side != s:
                 continue
-            base = np.array(chain_tints()[chains.index(r.chain) % 2] if len(chains) > 1 else bodies()[s])
+            base = np.array(CHAINS[chains.index(r.chain) % 2] if len(chains) > 1 else BODY[s])
             col[r.atoms] = base
             if not len(r.near):
                 continue
@@ -506,7 +502,7 @@ def licorice(cx: book.Complex, atoms, view: np.ndarray, px, colours: np.ndarray,
         if one != other:
             m = (at[a] + at[b]) / 2.0
             halves.append(f'<path d="M {at[a][0]:.1f} {at[a][1]:.1f} L {m[0]:.1f} {m[1]:.1f}" stroke="{one}"/>')
-    return (f'<path d="{d}" fill="none" stroke="{PIC_GROUND}" stroke-opacity="0.9" stroke-width="{width + 3.6:.1f}" '
+    return (f'<path d="{d}" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="{width + 3.6:.1f}" '
             f'stroke-linecap="round" stroke-linejoin="round"/>'
             f'<path d="{d}" fill="none" stroke="#1f2933" stroke-width="{width + 1.5:.1f}" stroke-linecap="round"/>'
             f'<g fill="none" stroke-width="{width:.1f}" stroke-linecap="round">{"".join(halves)}</g>')
@@ -551,7 +547,7 @@ def under(cx: book.Complex, i: int, view: np.ndarray, px, look, shown: bool = Fa
     dots = "".join(f'<circle cx="{at[a][0]:.1f}" cy="{at[a][1]:.1f}" r="2.3" '
                    f'fill="{as_hex(np.array(surface.ELEMENT[cx.elements[a].upper()]))}"/>'
                    for a in atoms if cx.elements[a].upper() in surface.ELEMENT)
-    sticks = (f'<g class="sticks{" shown" if shown else ""}"><path d="{d}" fill="none" stroke="{PIC_GROUND}" '
+    sticks = (f'<g class="sticks{" shown" if shown else ""}"><path d="{d}" fill="none" stroke="#ffffff" '
               f'stroke-opacity="0.8" stroke-width="4.4" stroke-linecap="round"/><path d="{d}" fill="none" '
               f'stroke="{STICK}" stroke-width="2.2" stroke-linecap="round"/>{dots}</g>') if d else ""
     if thick is not None:
@@ -565,13 +561,13 @@ def under(cx: book.Complex, i: int, view: np.ndarray, px, look, shown: bool = Fa
         pa, pb = px(view[list(own)].mean(axis=0)), px(view[list(other)].mean(axis=0))
         colour, dash = look[c.kind]
         lines.append(
-            f'<line x1="{pa[0]:.1f}" y1="{pa[1]:.1f}" x2="{pb[0]:.1f}" y2="{pb[1]:.1f}" stroke="{PIC_GROUND}" '
+            f'<line x1="{pa[0]:.1f}" y1="{pa[1]:.1f}" x2="{pb[0]:.1f}" y2="{pb[1]:.1f}" stroke="#ffffff" '
             f'stroke-opacity="0.85" stroke-width="5.6" stroke-linecap="round"/>'
             f'<line x1="{pa[0]:.1f}" y1="{pa[1]:.1f}" x2="{pb[0]:.1f}" y2="{pb[1]:.1f}" stroke="{colour}" '
             f'stroke-width="2.8" stroke-linecap="round"' + (f' stroke-dasharray="{dash}"' if dash else "") + "/>"
-            f'<circle cx="{pb[0]:.1f}" cy="{pb[1]:.1f}" r="4.6" fill="none" stroke="{PIC_GROUND}" stroke-width="3.4"/>'
+            f'<circle cx="{pb[0]:.1f}" cy="{pb[1]:.1f}" r="4.6" fill="none" stroke="#ffffff" stroke-width="3.4"/>'
             f'<circle cx="{pb[0]:.1f}" cy="{pb[1]:.1f}" r="4.6" fill="none" stroke="{colour}" stroke-width="1.8"/>'
-            f'<circle cx="{pa[0]:.1f}" cy="{pa[1]:.1f}" r="2.6" fill="{colour}" stroke="{PIC_GROUND}" stroke-width="0.9"/>')
+            f'<circle cx="{pa[0]:.1f}" cy="{pa[1]:.1f}" r="2.6" fill="{colour}" stroke="#ffffff" stroke-width="0.9"/>')
     return sticks + (f'<g class="reach">{"".join(lines)}</g>' if lines else "")
 
 
@@ -582,11 +578,11 @@ def reaching(cx: book.Complex, c: book.Contact, view: np.ndarray, px, look) -> s
     pa, pb = px(view[list(c.atoms_a)].mean(axis=0)), px(view[list(c.atoms_b)].mean(axis=0))
     colour, dash = look[c.kind]
     line = f'x1="{pa[0]:.1f}" y1="{pa[1]:.1f}" x2="{pb[0]:.1f}" y2="{pb[1]:.1f}" stroke-linecap="round"'
-    rings = "".join(f'<circle cx="{q[0]:.1f}" cy="{q[1]:.1f}" r="4.4" fill="{PIC_GROUND}" fill-opacity="0.55" '
-                    f'stroke="{PIC_GROUND}" stroke-width="3.4"/><circle cx="{q[0]:.1f}" cy="{q[1]:.1f}" r="4.4" '
+    rings = "".join(f'<circle cx="{q[0]:.1f}" cy="{q[1]:.1f}" r="4.4" fill="#ffffff" fill-opacity="0.55" '
+                    f'stroke="#ffffff" stroke-width="3.4"/><circle cx="{q[0]:.1f}" cy="{q[1]:.1f}" r="4.4" '
                     f'fill="none" stroke="{colour}" stroke-width="1.8"/>' for q in (pa, pb))
     return (f'<g class="link only" data-a="{cx.residues[c.a].key}" data-b="{cx.residues[c.b].key}">'
-            f'<line {line} stroke="{PIC_GROUND}" stroke-opacity="0.85" stroke-width="5.6"/>'
+            f'<line {line} stroke="#ffffff" stroke-opacity="0.85" stroke-width="5.6"/>'
             f'<line {line} stroke="{colour}" stroke-width="2.8"' + (f' stroke-dasharray="{dash}"' if dash else "")
             + f'/>{rings}<title>{cx.residues[c.a].label} – {cx.residues[c.b].label}: {KIND[c.kind]}, '
               f'{c.distance:.1f} Å</title></g>')
@@ -626,8 +622,7 @@ def _picture(xyz: np.ndarray, elements, colours: np.ndarray, bounds, scale: floa
     extra = 2.2
     x0, x1, y0, y1 = bounds
     img, front = surface.render(xyz, elements, colours, (x0 - extra, x1 + extra, y0 - extra, y1 + extra), scale,
-                                flat=flat, groups=groups, licorice=licorice, cut=cut, hatched=hatched,
-                                ground=surface.DARK_GROUND if GROUND.get() == "dark" else None)
+                                flat=flat, groups=groups, licorice=licorice, cut=cut, hatched=hatched)
     trim = int(round(extra * scale))
     img = img[trim:img.shape[0] - trim, trim:img.shape[1] - trim].copy()
     if front is not None:
@@ -735,8 +730,8 @@ def line_key(x: float, y: float, kinds) -> "tuple[str, float]":
 # ---------------------------------------------------------------------------------------- a numeral for a region
 def numeral(x: float, y: float, g: int, r: float = 9.0) -> str:
     size = (8.6 if len(ROMAN[g]) < 3 else 7.6) * r / 9.0
-    return (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{PIC_GROUND}" stroke="{PIC_INK}" stroke-width="1"/>'
-            + text(x, y + 0.36 * size, ROMAN[g], round(size, 1), PIC_INK, "middle", "700"))
+    return (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="#ffffff" stroke="{INK}" stroke-width="1"/>'
+            + text(x, y + 0.36 * size, ROMAN[g], round(size, 1), INK, "middle", "700"))
 
 
 def free_spot(target, boxes, taken, bounds, allowed=None, radius: float = 9.0, step: float = 3.0, points=None):
@@ -826,7 +821,7 @@ def lands(boxes_of, w: float, h: float, top: float, reach: float = 21.0, fine: i
 
 
 # ---------------------------------------------------------------------------------------- the whole, closed and opened
-def overview(cx: book.Complex, colour: "str | Categories" = "area", regions: bool = False, letters=("", ""), key: bool = True,
+def overview(cx: book.Complex, colour: str = "area", regions: bool = False, letters=("", ""), key: bool = True,
              light: Palette = LIGHT) -> str:
     metric = metric_of(cx, colour, light)
     colours = atom_colours(cx, metric)
@@ -852,7 +847,7 @@ def overview(cx: book.Complex, colour: "str | Categories" = "area", regions: boo
         stands = colours.copy()
         for r in cx.residues:
             if r.side == 1 and not len(r.near):
-                stands[r.atoms] = np.array(SECOND_DARK if GROUND.get() == "dark" else SECOND)
+                stands[r.atoms] = np.array(SECOND)
         src1, w1, h1, _ = picture(shut, cx, stands, b1, k1)
     src2, w2, h2, front = picture(opened, cx, colours, b2, k2, regions=regions)
     gap, head, foot = 56, 34, (58 if key else 26)
@@ -877,18 +872,13 @@ def overview(cx: book.Complex, colour: "str | Categories" = "area", regions: boo
     parts.append(f'<line x1="{mid:.1f}" y1="{y2 + 6:.1f}" x2="{mid:.1f}" y2="{y2 + h2 - 6:.1f}" stroke="{PAGE_FAINT}" '
                  f'stroke-width="0.8" stroke-dasharray="5 3"/>')
     under = [(shut[cx.side == s, 0].mean() - b1[0]) * k1 for s in (0, 1)]
-    close = abs(under[1] - under[0]) < NAME_HALF * (len(cx.names[0]) + len(cx.names[1]))
+    close = abs(under[1] - under[0]) < 3.3 * (len(cx.names[0]) + len(cx.names[1]))
     for s in (0, 1):
         m = cx.side == s
-        # Under its partner, but whole: a long name is moved in from the edge of the figure, and from the
-        # pictures of b.
-        half = NAME_HALF * len(cx.names[s])
-        x = max(min(max(under[s], 40.0), w1 - 20.0, w1 + gap - 6.0 - half), half)
-        parts.append(text(x, y1 + h1 + 16 + (13 if close and s else 0),
+        parts.append(text(min(max(under[s], 40.0), w1 - 20.0), y1 + h1 + 16 + (13 if close and s else 0),
                           html.escape(cx.names[s]), 11, PAGE_SECOND if s else PAGE_INK, "middle", "600"))
         cx2 = x2 + (opened[m, 0].mean() - b2[0]) * k2
-        parts.append(text(min(cx2, width - half), y2 + h2 + 16, html.escape(cx.names[s]), 11, PAGE_INK, "middle",
-                          "600"))
+        parts.append(text(cx2, y2 + h2 + 16, html.escape(cx.names[s]), 11, PAGE_INK, "middle", "600"))
     # A name on the surface for whoever points at a residue.
     for i in cx.at_interface(0) + cx.at_interface(1):
         r = cx.residues[i]
@@ -1065,7 +1055,7 @@ def hairline(q: np.ndarray, hw: float, hh: float, atoms: np.ndarray, edge: bool 
     if edge:
         d = to - q
         start = q + min(hw / abs(float(d[0])) if d[0] else np.inf, hh / abs(float(d[1])) if d[1] else np.inf, 1.0) * d
-    return (f'<line x1="{start[0]:.1f}" y1="{start[1]:.1f}" x2="{to[0]:.1f}" y2="{to[1]:.1f}" stroke="{PIC_INK}" '
+    return (f'<line x1="{start[0]:.1f}" y1="{start[1]:.1f}" x2="{to[0]:.1f}" y2="{to[1]:.1f}" stroke="{INK}" '
             f'stroke-width="0.6"/>')
 
 
@@ -1109,7 +1099,7 @@ def routed(cx: book.Complex, contacts, marks, casing: bool = False, wrap: float 
         way[0], way[-1] = route.leave(pa, way[1], wa, ha, False), route.leave(pb, way[-2], wb, hb, True)
         d = route.path(way)
         if casing:
-            out.append(f'<path d="{d}" fill="none" stroke="{PIC_GROUND}" stroke-opacity="0.75" stroke-width="{stroke + 1.8}"/>')
+            out.append(f'<path d="{d}" fill="none" stroke="#ffffff" stroke-opacity="0.75" stroke-width="{stroke + 1.8}"/>')
         out.append(f'<path {look} d="{d}">{said}</path>')
     return out
 
@@ -1142,7 +1132,7 @@ def stick_colours(cx: book.Complex, sticks: str = "element", light: Palette = LI
     return col
 
 
-def face(cx: book.Complex, f, at, bounds, scale: float, colour: "str | Categories", names: str, kinds, regions: bool,
+def face(cx: book.Complex, f, at, bounds, scale: float, colour: str, names: str, kinds, regions: bool,
          letter: str = "", sticks: str = "element", light: Palette = LIGHT) -> str:
     """The face of A with the atoms of B on it as licorice: the whole of B where B is small, the residues
     of B at the interface where it is not. Hydrogen bonds and salt bridges run from atom to atom.
@@ -1180,11 +1170,11 @@ def face(cx: book.Complex, f, at, bounds, scale: float, colour: "str | Categorie
         dot = as_hex(np.array(surface.ELEMENT.get(element, (0.35, 0.38, 0.42))))
         bonds.append(
             f'<g class="link" data-a="{cx.residues[c.a].key}" data-b="{cx.residues[c.b].key}">'
-            f'<line x1="{pa[0]:.1f}" y1="{pa[1]:.1f}" x2="{pb[0]:.1f}" y2="{pb[1]:.1f}" stroke="{PIC_GROUND}" '
+            f'<line x1="{pa[0]:.1f}" y1="{pa[1]:.1f}" x2="{pb[0]:.1f}" y2="{pb[1]:.1f}" stroke="#ffffff" '
             f'stroke-opacity="0.8" stroke-width="{width + 2.0}" stroke-linecap="round"/>'
             f'<line x1="{pa[0]:.1f}" y1="{pa[1]:.1f}" x2="{pb[0]:.1f}" y2="{pb[1]:.1f}" stroke="{stroke}" '
             f'stroke-width="{width + 0.2}" stroke-dasharray="{dash or "none"}"/>'
-            f'<circle cx="{pa[0]:.1f}" cy="{pa[1]:.1f}" r="2.6" fill="{dot}" stroke="{PIC_GROUND}" stroke-width="1"/>'
+            f'<circle cx="{pa[0]:.1f}" cy="{pa[1]:.1f}" r="2.6" fill="{dot}" stroke="#ffffff" stroke-width="1"/>'
             f'<title>{cx.residues[c.a].label} – {cx.residues[c.b].label}: {KIND[c.kind]}, {c.distance:.1f} Å</title>'
             f'</g>')
 
@@ -1193,7 +1183,7 @@ def face(cx: book.Complex, f, at, bounds, scale: float, colour: "str | Categorie
     # the flat map next to this picture, and here only while they are pointed at.
     shown = [i for i in sorted(named(cx, names, kinds)) if cx.residues[i].side == 1]
     size, half_h = 9.5, 7.2
-    several = len({r.chain for r in b_residues}) > 1
+    several = cx.always_chain or len({r.chain for r in b_residues}) > 1
     labels = [cx.residues[i].label + (f" {cx.residues[i].chain}" if several else "") for i in shown]
     half_w = np.array([len(t) * size * 0.29 + 3.0 for t in labels])
     want = np.array([px(f[cx.residues[i].atoms][:, :2].mean(axis=0)) for i in shown]).reshape(-1, 2)
@@ -1207,13 +1197,13 @@ def face(cx: book.Complex, f, at, bounds, scale: float, colour: "str | Categorie
     taken: list = []
     pos = beside(want, half_w, half_h, [full[i][1] for i in shown], sticks_at, page, middle, taken,
                  also=[coming_up(i, partners, with_lines) for i in shown])
-    halo = f'stroke="{PIC_GROUND}" stroke-width="3" stroke-opacity="0.9" paint-order="stroke" stroke-linejoin="round"'
+    halo = 'stroke="#ffffff" stroke-width="3" stroke-opacity="0.9" paint-order="stroke" stroke-linejoin="round"'
     tags = []
     for n, i in enumerate(shown):
         r, p = cx.residues[i], pos[n]
         tags.append(f'<g class="res" data-id="{r.key}">{hairline(p, half_w[n], half_h, full[i][0], edge=True)}'
                     f'<text x="{p[0]:.1f}" y="{p[1] + size * 0.36:.1f}" '
-                    f'font-size="{size}" font-weight="600" fill="{PIC_INK}" text-anchor="middle" {halo}>{labels[n]}'
+                    f'font-size="{size}" font-weight="600" fill="{INK}" text-anchor="middle" {halo}>{labels[n]}'
                     f'</text><title>{r.label} (chain {r.chain}): {r.buried:.0f} Å² covered</title></g>')
     # What is there for the pointer alone. Every residue the flat map names, as licorice; every contact
     # that is a line there, bold, from atom to atom; and a name for A's residues, which have none here,
@@ -1253,7 +1243,7 @@ def face(cx: book.Complex, f, at, bounds, scale: float, colour: "str | Categorie
             + "".join(bonds) + "".join(bodies) + "".join(reach) + "".join(ghosts) + "".join(tags) + "</svg>")
 
 
-def sheet(cx: book.Complex, f, at, bounds, scale: float, colour: "str | Categories", names: str, kinds, regions: bool,
+def sheet(cx: book.Complex, f, at, bounds, scale: float, colour: str, names: str, kinds, regions: bool,
           letter: str = "", key: bool = True, background=None, title: str = "the same face as a flat map of residues",
           wrap: float = 0.0, light: Palette = LIGHT) -> str:
     """One sheet with both partners on it: a box for a residue of the first, an ellipse for a residue of
@@ -1272,7 +1262,8 @@ def sheet(cx: book.Complex, f, at, bounds, scale: float, colour: "str | Categori
     src, w, h = background
     ids = sorted(named(cx, names, kinds))
     size = 10.0
-    many = [len({cx.residues[i].chain for i in ids if cx.residues[i].side == s}) > 1 for s in (0, 1)]
+    many = [cx.always_chain or len({cx.residues[i].chain for i in ids if cx.residues[i].side == s}) > 1
+            for s in (0, 1)]
     sizes = np.array([mark_size(cx.residues[i], size, many[cx.residues[i].side], 5.0) for i in ids]).reshape(-1, 2)
     half_w, half_h = sizes[:, 0], sizes[:, 1]
     # A a little up, B a little down: two that lie on top of each other become a pair to read.
@@ -1320,9 +1311,8 @@ def sheet(cx: book.Complex, f, at, bounds, scale: float, colour: "str | Categori
     for n, i in enumerate(ids):
         r = cx.residues[i]
         own = metric.of(r)
-        kind = (f", {html.escape(colour.of[i])}" if isinstance(colour, Categories) and i in colour.of else "")
         marks.append(mark(r, pos[n], half_w[n], half_h[n], np.ones(3) if own is None else own, size,
-                          f'{r.label} (chain {r.chain}){kind}: {r.buried:.0f} Å² covered, region {ROMAN[r.region]}',
+                          f'{r.label} (chain {r.chain}): {r.buried:.0f} Å² covered, region {ROMAN[r.region]}',
                           chain=many[r.side]))
     width, height = (max(w, 660.0) if key else w), head + h + foot
     legend = ""
@@ -1373,7 +1363,7 @@ def facts_of(cx: book.Complex, names: str, kinds) -> dict:
     }
 
 
-def panels(cx: book.Complex, colour: "str | Categories" = "area", names: str = "contacts", lines: str = "all",
+def panels(cx: book.Complex, colour: str = "area", names: str = "contacts", lines: str = "all",
            regions: bool = True, sticks: str = "element", light: Palette = LIGHT) -> Sketch:
     """Four panels. **a** the complex as it stands, **b** opened like a book, **c** the face of the first
     partner with the atoms of the second on it as licorice, **d** the same face as a flat map of residues.
@@ -1438,12 +1428,11 @@ SURFACES = ("webp", "png", False)
 _PAINT = re.compile(r'(fill|stroke)="@(pic:)?([a-z_:]+)@"')
 
 
-def paint(svg: str, page: Palette, pictures: Palette, dark: "Palette | None" = None, page_is_dark: bool = False,
-          pictures_dark: bool = False) -> str:
+def paint(svg: str, page: Palette, pictures: Palette, dark: "Palette | None" = None, page_is_dark: bool = False
+          ) -> str:
     """The figure in colours: every ``@token@`` of the page in the colour ``page`` gives it, or, with ``dark``, as a
     custom property that follows the reader's theme (``page`` is then the light palette of the two); every
-    ``@pic:token@`` in the colour ``pictures`` gives it, whatever the theme (a colour of the book's own in its dark
-    form where ``pictures_dark``)."""
+    ``@pic:token@`` in the colour ``pictures`` gives it, whatever the theme."""
     def tokens(p: Palette) -> "dict[str, str]":
         return {**fixed_tokens(), **p.tokens()}
 
@@ -1457,7 +1446,7 @@ def paint(svg: str, page: Palette, pictures: Palette, dark: "Palette | None" = N
     def one(m: "re.Match[str]") -> str:
         what, pic, token = m.groups()
         if pic:
-            return f'{what}="{value(token, on_pictures, pictures_dark)}"'
+            return f'{what}="{value(token, on_pictures, False)}"'
         if dark is None:
             return f'{what}="{value(token, on_page, page_is_dark)}"'
         name = f"--bk-{token[3:]}" if token.startswith("bk:") else f"--lf-{token.replace('_', '-')}"
@@ -1477,16 +1466,10 @@ def paint(svg: str, page: Palette, pictures: Palette, dark: "Palette | None" = N
     return out
 
 
-def settings(theme: "str | Palette", colors: str, surfaces: "str | bool", pictures: str = "light"
+def settings(theme: "str | Palette", colors: str, surfaces: "str | bool"
              ) -> "tuple[Palette, Palette, Palette | None, str, bool]":
     """What a figure of this module draws with: the palette of the page, that of the pictures, the dark palette where
-    the figure follows the reader (``"auto"``), the name of its theme, and whether the page is the dark one.
-
-    ``pictures``: ``"light"``, the pictures as they are in every theme, or ``"dark"``, drawn for a dark page: in the
-    dark palette of the scheme (or in the palette given as the theme). A picture cannot follow the reader, so
-    ``"dark"`` is refused with ``theme="auto"``."""
-    if pictures not in PICTURE_GROUNDS:
-        raise ValueError(f"pictures={pictures!r} is not one of 'light' or 'dark'")
+    the figure follows the reader (``"auto"``), the name of its theme, and whether the page is the dark one."""
     if surfaces not in SURFACES or isinstance(surfaces, bool) and surfaces:
         raise ValueError(f"surfaces={surfaces!r} is not one of 'webp', 'png' or False")
     if surfaces == "webp":
@@ -1495,14 +1478,11 @@ def settings(theme: "str | Palette", colors: str, surfaces: "str | bool", pictur
         if not features.check("webp"):
             raise ValueError("this Pillow writes no WebP: ask for surfaces='png'")
     auto = isinstance(theme, str) and theme.lower() == "auto"
-    if auto and pictures == "dark":
-        raise ValueError("pictures='dark' needs a theme of its own: with theme='auto' the page follows the reader, "
-                         "and a picture cannot; draw it with theme='dark'")
     light, dark = scheme(colors)
     page = light if auto else get_palette(theme, colors)
-    on_pictures = page if isinstance(theme, Palette) else dark if pictures == "dark" else light
+    pictures = page if isinstance(theme, Palette) else light
     theme_name = "auto" if auto else page.name if isinstance(theme, Palette) else str(theme).lower()
-    return page, on_pictures, dark if auto else None, theme_name, not auto and page is dark
+    return page, pictures, dark if auto else None, theme_name, not auto and page is dark
 
 
 def framed(svg: str, words: str) -> str:
@@ -1524,63 +1504,54 @@ def nested(light: Palette, dark: Palette) -> str:
 
 
 def finished(make: "Callable[[], Sketch]", words: str, theme: "str | Palette", colors: str, surfaces: "str | bool",
-             inner: bool = False, pictures: str = "light") -> "tuple[str, Sketch, str]":
+             inner: bool = False) -> "tuple[str, Sketch, str]":
     """A figure of a ligand (:mod:`.ligand`, :mod:`.pocket`, :mod:`.view3d`) as a figure of the package: ``make``
     draws it with the palette of the pictures and the encoding of ``surfaces``; it is then framed, named ``words``,
     and painted for ``theme`` and ``colors``. ``inner``: it holds a figure of the library, drawn for the same theme.
-    ``pictures``: the page the pictures are drawn for (:func:`settings`). Returns the SVG, the sketch, and the name
-    of the theme."""
-    ground = pictures
-    page, pictures_, dark, theme_name, page_is_dark = settings(theme, colors, surfaces, ground)
+    Returns the SVG, the sketch, and the name of the theme."""
+    page, pictures, dark, theme_name, page_is_dark = settings(theme, colors, surfaces)
     encoding = ENCODING.set("png" if surfaces is False else str(surfaces))
-    palette = PICTURES.set(pictures_)
-    grounded = GROUND.set(ground)
+    palette = PICTURES.set(pictures)
     try:
         sketch = make()
     finally:
         ENCODING.reset(encoding)
         PICTURES.reset(palette)
-        GROUND.reset(grounded)
-    svg = paint(framed(sketch.svg, words), page, pictures_, dark, page_is_dark, pictures_dark=ground == "dark")
+    svg = paint(framed(sketch.svg, words), page, pictures, dark, page_is_dark)
     if inner and dark is not None:
         at = svg.index(">") + 1
         svg = svg[:at] + f"<style>{nested(page, dark)}</style>" + svg[at:]
     return svg + "\n", sketch, theme_name
 
 
-def draw(cx: book.Complex, colour: "str | Categories" = "area", names: str = "contacts", lines: str = "all", regions: bool = True,
+def draw(cx: book.Complex, colour: str = "area", names: str = "contacts", lines: str = "all", regions: bool = True,
          sticks: str = "element", surfaces: "str | bool" = "webp", theme: "str | Palette" = "light",
-         colors: str = "standard", interactive: bool = True, title: "str | None" = None, pictures: str = "light"
+         colors: str = "standard", interactive: bool = True, title: "str | None" = None
          ) -> "tuple[str, dict, str]":
     """The open book as a figure of the package: the SVG, what it says as data, and its theme.
 
     ``surfaces``: ``"webp"`` (the default) or ``"png"``, how the pictures of the surfaces are stored, or ``False`` for
     no picture at all: the flat map of residues (panel d) alone, every line of it drawn. ``theme``: ``"light"``,
     ``"dark"``, ``"auto"`` (one file that follows the reader's setting), or a palette of your own; the page follows
-    it, and the pictures, which are light in every theme, keep the colours of the light palette, unless
-    ``pictures="dark"``. ``colors``: the
+    it, and the pictures, which are light in every theme, keep the colours of the light palette. ``colors``: the
     colour scheme (:data:`bindview.theme.SCHEMES`). ``interactive``: pointing at a residue in one panel brings it up
     in the others, with its partners, its atoms and its contacts, by a style sheet in the figure; a page can ask for
-    one with ``data-active`` on the figure (its number, or its chain and number). ``pictures``: ``"dark"`` draws the
-    pictures, and what lies on them, for a dark page too (:func:`settings`).
+    one with ``data-active`` on the figure (its number, or its chain and number).
     """
-    ground = pictures
-    page, on_pictures, dark, theme_name, page_is_dark = settings(theme, colors, surfaces, ground)
+    page, pictures, dark, theme_name, page_is_dark = settings(theme, colors, surfaces)
     kinds = _KINDS[_one_of(lines, LINES, "lines")]
     token = ENCODING.set("png" if surfaces is False else str(surfaces))
-    grounded = GROUND.set(ground)
     try:
         if surfaces is False:
             f, at, bounds, scale = frame_of(cx)
             said = (f"the face of {html.escape(cx.names[0])} as a flat map of residues, with those of "
                     f"{html.escape(cx.names[1])} it touches")
             svg = Sketch(re.sub(r"<image [^>]*/>", "", sheet(cx, f, at, bounds, scale, colour, names, kinds, regions,
-                                                              title=said, light=on_pictures)), "flat map").svg
+                                                              title=said, light=pictures)), "flat map").svg
         else:
-            svg = panels(cx, colour, names, lines, regions, sticks, light=on_pictures).svg
+            svg = panels(cx, colour, names, lines, regions, sticks, light=pictures).svg
     finally:
         ENCODING.reset(token)
-        GROUND.reset(grounded)
     svg = framed(svg, title if title is not None else f"{cx.names[0]} and {cx.names[1]}, opened like a book")
     svg = numbered(svg, cx.residues)
     if interactive:
@@ -1589,12 +1560,9 @@ def draw(cx: book.Complex, colour: "str | Categories" = "area", names: str = "co
         keys = {cx.residues[i].key: {cx.residues[j].key for j in js} for i, js in partners.items()}
         mark = "bk-" + hashlib.sha1(json.dumps([list(cx.names), sorted(keys)]).encode()).hexdigest()[:8]
         svg = answering(svg, [cx.residues[i] for i in ids], keys, mark)
-    svg = paint(svg, page, on_pictures, dark, page_is_dark, pictures_dark=ground == "dark")
+    svg = paint(svg, page, pictures, dark, page_is_dark)
     facts = facts_of(cx, names, kinds)
     facts["surfaces"] = surfaces
-    if isinstance(colour, Categories):           # how many residues at the interface each kind has, by partner
-        facts["categories"] = {kind: [sum(1 for i, k in colour.of.items() if k == kind and cx.residues[i].side == s
-                                          and len(cx.residues[i].near)) for s in (0, 1)] for kind, _ in colour.colours}
     return svg + "\n", facts, theme_name
 
 
