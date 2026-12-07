@@ -8,6 +8,7 @@
 - Docs: the README's confidence of a prediction is drawn from a prediction by Boltz-2 of c-Kit with imatinib (1T46), its pLDDT as a glow, beside two domains opened like a book in the colours of ipSAE. The prediction is in `testdata/kit_imatinib_boltz2`, numbered as in 1T46.
 - Docs: a notebook to try bindview in Colab (`notebooks/try_bindview.ipynb`, opened from a badge on the README): a ligand from the PDB, its pocket opened like a book, and the report of a model of your own, uploaded (an AlphaFold Server zip, say), each figure with its code, all of them to download.
 - `bindview report`: under each figure of a diagram or an interface, one view more, the same object opened like a book (`book()`), across the row; an interface given predicted aligned errors is coloured by them, else a model that states its pLDDT by that. The files of AlphaFold Server are read beside a model of its own: `<job>_full_data_<n>.json` for the predicted aligned errors and `<job>_summary_confidences_<n>.json` for ipTM and pTM, by the model's number and no other's; the summary is handed on in the printed call (`model_confidence=`), since the library pairs only AlphaFold 3's own names by itself. No figure changes; a report page of such an input does.
+- `show_chain=` on `Interface.book()`, in the three words of `render()`: `"auto"` (as before) names a residue with its chain where its participant has several chains, `"always"` on every residue, `"never"` on none. By Victor Montal (#2).
 
 ## 0.3.0 - 2026-11-30
 

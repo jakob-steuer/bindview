@@ -200,6 +200,29 @@ def test_the_names_under_the_pictures_stay_whole():
         assert NAME_HALF * len(name) <= x <= width - NAME_HALF * len(name), name
 
 
+def test_show_chain_names_the_chain_of_a_lone_chain_on_request(fab):
+    # The second partner is the single chain C: it is named only when asked.
+    chain_c = re.compile(r'<tspan [^>]*dx="2">C</tspan>')
+    default = fab.book(surfaces=False)
+    auto = fab.book(surfaces=False, show_chain="auto")
+    always = fab.book(surfaces=False, show_chain="always")
+    assert auto.svg == default.svg
+    assert not chain_c.search(default.svg)
+    assert chain_c.search(always.svg)
+    # It is a setting of the drawing and does not stay on the object.
+    assert fab.book(surfaces=False).svg == default.svg
+
+
+def test_show_chain_never_names_no_chain_and_other_words_are_refused(fab):
+    """The three words of ``render()``: with ``"never"`` not even H and L, the two chains of the first partner,
+    are told apart."""
+    chain = re.compile(r'<tspan [^>]*dx="2">[HLC]</tspan>')
+    assert chain.search(fab.book(surfaces=False).svg)
+    assert not chain.search(fab.book(surfaces=False, show_chain="never").svg)
+    with pytest.raises(BindviewError, match="show_chain"):
+        fab.book(surfaces=False, show_chain="sometimes")
+
+
 def test_what_is_refused():
     st = conftest.structure_of("fab_lysozyme")
     three = Interface(st, ["H", "L", "C"], interface_contacts(st, ["H"], ["L"]) + interface_contacts(st, ["L"], ["C"]))

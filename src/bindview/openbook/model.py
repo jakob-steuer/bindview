@@ -89,6 +89,8 @@ class Complex:
     given: "dict[str, tuple[str, dict[int, float]]]" = field(default_factory=dict)
     #: The name of every atom, as its file has it (``CA``, ``OE1``): what tells a side chain from the backbone.
     atoms: "list[str]" = field(default_factory=list)
+    #: Where a residue is named with its chain: ``"auto"`` where its participant has several, ``"always"``, ``"never"``.
+    show_chain: str = "auto"
 
     def find(self, chain: str, number: int, icode: str = "") -> "int | None":
         """The index of a residue, or ``None``."""

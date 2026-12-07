@@ -1332,7 +1332,7 @@ class Interface:
              surfaces: "str | bool" = "webp", names: str = "contacts", lines: str = "all", regions: bool = True,
              sticks: str = "element", interactive: bool = True, title: "str | None" = None,
              categories: "Mapping[str, str] | None" = None, colour_label: "str | None" = None,
-             pictures: str = "light") -> Any:
+             pictures: str = "light", show_chain: str = "auto") -> Any:
         """The interface opened like a book (:mod:`bindview.openbook`), in four panels: **a** the complex as it
         stands, **b** opened, both faces to the reader, **c** the face of the first participant with the atoms of
         the second on it, **d** the same face as a flat map of residues, at the scale of c.
@@ -1352,7 +1352,9 @@ class Interface:
         ``"all"``. ``lines``: ``"all"`` contacts, or the ``"polar"`` ones. ``regions``: the parts of the interface,
         numbered alike in every panel. ``sticks``: what the atoms of the second participant in panel c are
         coloured by, ``"element"`` or anything ``colour`` takes. ``interactive``: pointing at a residue in one
-        panel brings it up in the others (a style sheet in the figure, no script).
+        panel brings it up in the others (a style sheet in the figure, no script). ``show_chain``: as for
+        :meth:`render`, ``"auto"`` names a residue with its chain where its participant has several chains,
+        ``"always"`` on every residue, ``"never"`` on none.
 
         The contacts are those of the interface (PLIP's, or the table it was given); the pictures are of every
         heavy atom of the two participants. Returns a :class:`~bindview.RenderResult` whose ``data["book"]`` says
@@ -1369,6 +1371,9 @@ class Interface:
             self._book = model.load(self.structure, list(first.chains), list(second.chains), (first.name, second.name),
                                     self.title, pae=self.pae if isinstance(self.pae, Pae) else None,
                                     contacts=list(self.contacts))
+        if show_chain not in ("auto", "always", "never"):
+            raise BindviewError(f"show_chain={show_chain!r} is not one of 'auto', 'always' or 'never'")
+        self._book.show_chain = show_chain
         warnings: "list[str]" = []
         try:
             if isinstance(colour, str):

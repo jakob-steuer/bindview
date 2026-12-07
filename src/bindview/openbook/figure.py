@@ -612,6 +612,11 @@ def mark(r: book.Residue, p, hw: float, hh: float, fill: np.ndarray, size: float
             f'font-size="{size}" fill="{ink}" text-anchor="middle">{r.label}{letter}</text><title>{title}</title></g>')
 
 
+def chain_named(cx: book.Complex, chains: "set[str]") -> bool:
+    """Whether the residues of a participant with these chains are named with their chain (``show_chain``)."""
+    return cx.show_chain == "always" or (cx.show_chain == "auto" and len(chains) > 1)
+
+
 def mark_size(r: book.Residue, size: float, chain: bool, pad: float) -> "tuple[float, float]":
     """Half the width and half the height of a residue's mark; an ellipse needs more room for the same name."""
     round_ = 1.0 if r.side else 0.0
@@ -1193,7 +1198,7 @@ def face(cx: book.Complex, f, at, bounds, scale: float, colour: "str | Categorie
     # the flat map next to this picture, and here only while they are pointed at.
     shown = [i for i in sorted(named(cx, names, kinds)) if cx.residues[i].side == 1]
     size, half_h = 9.5, 7.2
-    several = len({r.chain for r in b_residues}) > 1
+    several = chain_named(cx, {r.chain for r in b_residues})
     labels = [cx.residues[i].label + (f" {cx.residues[i].chain}" if several else "") for i in shown]
     half_w = np.array([len(t) * size * 0.29 + 3.0 for t in labels])
     want = np.array([px(f[cx.residues[i].atoms][:, :2].mean(axis=0)) for i in shown]).reshape(-1, 2)
@@ -1272,7 +1277,7 @@ def sheet(cx: book.Complex, f, at, bounds, scale: float, colour: "str | Categori
     src, w, h = background
     ids = sorted(named(cx, names, kinds))
     size = 10.0
-    many = [len({cx.residues[i].chain for i in ids if cx.residues[i].side == s}) > 1 for s in (0, 1)]
+    many = [chain_named(cx, {cx.residues[i].chain for i in ids if cx.residues[i].side == s}) for s in (0, 1)]
     sizes = np.array([mark_size(cx.residues[i], size, many[cx.residues[i].side], 5.0) for i in ids]).reshape(-1, 2)
     half_w, half_h = sizes[:, 0], sizes[:, 1]
     # A a little up, B a little down: two that lie on top of each other become a pair to read.
