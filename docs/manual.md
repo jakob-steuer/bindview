@@ -323,6 +323,10 @@ faint = dia.render(absent=range(788, 830), absent_label="a shorter construct", a
 
 On the command line: `--absent 788-829 --absent-label "a shorter construct"`.
 
+Both books take the same three keywords, `dia.book(absent=...)` and `Interface.book(absent=...)`: the marks in panel d
+of the residues the other protein lacks get the marker stroke, or are set back, and the key counts them
+(`result.data["book"]["absent"]`). In an interface, name a residue with its chain where both partners have the number.
+
 ### Peptides and nucleic acids as chains
 
 A peptide of eight residues or more, or a strand of three nucleotides or more, is drawn as a chain of boxes, one per

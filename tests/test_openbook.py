@@ -261,6 +261,32 @@ def test_kinds_of_one_s_own_colour_it_and_are_not_kept(fab):
     assert "categories" not in fab.book(surfaces=False).data["book"]
 
 
+def test_what_another_protein_lacks_is_marked_in_d_and_counted_for_its_participant(fab):
+    """``absent=`` as for ``render()``: the marks in d of the residues another protein lacks carry the marker pen, or
+    are set back, and the key counts them for the participant they are of; nothing else changes."""
+    lost = ["C:615", "C:621", "C:662", "C:663", "C:675"]
+    plain = fab.book(surfaces=False)
+    marked = fab.book(surfaces=False, absent=lost, absent_label="the variant")
+    told = marked.data["book"]["absent"]
+    assert told["said"] == [f"5 of {told['contact_residues']} contact residues of chain C are absent from the variant."]
+    assert len(told["absent"]) == 5 and all(r.startswith("C:") for r in told["absent"] + told["present"])
+    assert marked.svg.count('data-absent-from="the variant"') == 5 and "data-absent-from" not in plain.svg
+    assert held(marked.svg) == held(plain.svg)
+    faint = fab.book(surfaces=False, absent=lost, absent_label="the variant", absent_style="faint")
+    assert faint.svg.count('opacity="0.45" data-absent-from="the variant"') == 5
+    none = fab.book(surfaces=False, absent=[])
+    assert none.data["book"]["absent"]["said"] == ["None of the 26 contact residues is absent from the other protein."]
+
+
+def test_a_name_of_both_participants_is_refused_in_absent_too():
+    pep = conftest.chains_interface("mhc_peptide", "A", "P")
+    with pytest.raises(BindviewError, match="name the one that is meant with its chain, as 'A:3'"):
+        pep.book(absent=[3], surfaces=False)
+    assert pep.book(absent=["P:3"], surfaces=False).data["book"]["absent"]["absent"][0].startswith("P:")
+    with pytest.raises(BindviewError, match="absent_style"):
+        pep.book(absent=["P:3"], absent_style="loud", surfaces=False)
+
+
 def test_kinds_name_residues_as_residues_does_and_a_guess_is_refused():
     """A name that is a residue of both participants is refused, a name of none is said, and a kind without its
     colour, a colour that is not one, or a kind that is not a name are refused."""

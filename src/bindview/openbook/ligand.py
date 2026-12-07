@@ -590,10 +590,11 @@ def skeleton_of(diagram: Diagram, at: np.ndarray) -> "tuple[str, str, np.ndarray
 
 
 def flat_map(diagram: Diagram, cx: book.Complex, view: np.ndarray, bounds, scale: float, colour: str, cut: bool, here,
-             away, title: str) -> str:
+             away, title: str, mask: "openbook.Mask | None" = None) -> str:
     """Panel d. A box for every residue that makes a contact, at its place or, where the ligand or another
     box is, next to it; the ligand as its skeleton; a line for every contact from the ligand's atom (or
-    the middle of its ring, or of its charged group) to the box, around every box but its own."""
+    the middle of its ring, or of its charged group) to the box, around every box but its own. A box of a residue
+    that another protein lacks (``mask``) is marked, or set back."""
     metric = openbook.metric_of(cx, colour, openbook.PICTURES.get())
     x0, x1, y0, y1 = bounds
     head = 30.0
@@ -661,10 +662,11 @@ def flat_map(diagram: Diagram, cx: book.Complex, view: np.ndarray, bounds, scale
         fill = metric.of(r)
         kinds = ", ".join(sorted({pocket.KINDS[k[1]][0] for k in lines if k[0] == i}))
         where = "" if i in here else "; on the half that panel c does not show"
+        lead, attrs = openbook.mask_mark(r, at[i], *half[i], mask, openbook.marker(openbook.PICTURES.get()))
         marks.append(openbook.mark(r, at[i], *half[i], np.ones(3) if fill is None else fill, size,
                                    f"{r.label} (chain {r.chain}): {kinds}; {r.buried:.0f} Å² "
                                    f"covered{where}", chain=many,
-                                   dash="" if i in here else "3.2 2.2"))
+                                   dash="" if i in here else "3.2 2.2", lead=lead, attrs=attrs))
     ground = f'<image href="{src}" x="0" y="{head}" width="{w}" height="{h}" opacity="0.5"/>'
     return (f'<svg class="book" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {head + h:.0f}" width="{w}" '
             f'font-family="{openbook.FONT}">{openbook.heading(0, 14, "d", title)}{ground}'
@@ -673,10 +675,10 @@ def flat_map(diagram: Diagram, cx: book.Complex, view: np.ndarray, bounds, scale
             f'<title>{html.escape(one.label)}</title></g>{"".join(dots)}{"".join(marks)}</svg>')
 
 
-def key_of(cx: book.Complex, colour: str, cut: bool, away: bool, of: int, y: float, width: float
-           ) -> "tuple[str, float]":
+def key_of(cx: book.Complex, colour: str, cut: bool, away: bool, of: int, y: float, width: float,
+           mask: "openbook.Mask | None" = None, counts: "list[str] | None" = None) -> "tuple[str, float]":
     """The key under the panels, from ``y`` on; comes back with where it ends. ``of`` is how many residues
-    the model has."""
+    the model has. ``mask`` and ``counts``: the residues another protein lacks, and how many of them make a contact."""
     metric = openbook.metric_of(cx, colour, openbook.PICTURES.get())
     out, x = metric.key(0, y)
     out = out.replace("the partner", "the ligand")
@@ -733,6 +735,12 @@ def key_of(cx: book.Complex, colour: str, cut: bool, away: bool, of: int, y: flo
                                y2=f"{row + 1.5:.1f}")
                 + openbook.text(x + (30 if drawing else 0), row, label, 9.5, openbook.PAGE_QUIET))
         x += need
+    if mask is not None:
+        row += 20.0
+        out += openbook.mask_key(4.0, row, mask, openbook.marker(openbook.PICTURES.get()))[0]
+        for line in counts or []:
+            row += 15.0
+            out += openbook.text(0, row, html.escape(line), 9.5, openbook.PAGE_QUIET)
     row += 17.0
     out += openbook.text(0, row, "Pointing at a residue in c or d marks it in the other, with its atoms and every "
                                  "contact it makes.", 9.5, openbook.PAGE_QUIET)
@@ -744,8 +752,8 @@ def key_of(cx: book.Complex, colour: str, cut: bool, away: bool, of: int, y: flo
     return out, row + 6.0
 
 
-def panels(diagram: Diagram, colour: str = "area", cut: "bool | None" = None, interactive: bool = True
-           ) -> openbook.Sketch:
+def panels(diagram: Diagram, colour: str = "area", cut: "bool | None" = None, interactive: bool = True,
+           absent: "tuple[tuple[str, ...], str | None, str] | None" = None) -> openbook.Sketch:
     """Four panels for a ligand: **a** the complex as it stands, **b** opened, **c** the face that holds
     the ligand, large, with the ligand as licorice and its contacts from atom to atom, **d** the same
     frame as a flat map with every residue that makes a contact.
@@ -758,7 +766,9 @@ def panels(diagram: Diagram, colour: str = "area", cut: "bool | None" = None, in
     residues that make one, then the first); a residue of the other half has a dashed outline in d.
     A residue pointed at in c or d is marked in both, by a style sheet in the figure, and so is one that
     the page around the figure asks for (``data-active="712"`` on its root); without ``interactive``, nothing
-    answers the pointer.
+    answers the pointer. ``absent``: residues of the protein that another one lacks, as
+    :func:`~bindview.openbook.figure.absent_given` gives them: their boxes in d are marked or set back, and the key
+    counts them.
     """
     openbook._one_of(colour, COLOURS, "colour")
     full = book.load_ligand(diagram, ("the protein", diagram.name or "the ligand"))
@@ -769,6 +779,8 @@ def panels(diagram: Diagram, colour: str = "area", cut: "bool | None" = None, in
     cx = piece(full)
     shut = cx.closed()
     making = sorted({c.a for c in cx.contacts if c.kind in pocket.KINDS})
+    mask = openbook.mask_of(cx, absent, sides=(0,), one_each=False)
+    said, told = openbook.mask_counts(cx, mask, {0: making}) if mask is not None else ([], None)
     below = {i: float(middle_of(cx.residues[i], shut)[0]) <= 0.0 for i in making}
     made = [c for c in cx.contacts if c.kind in pocket.KINDS]
     score = {side: (sum(1 for c in made if below[c.a] == side), sum(1 for i in making if below[i] == side))
@@ -798,13 +810,13 @@ def panels(diagram: Diagram, colour: str = "area", cut: "bool | None" = None, in
     title = f"one half of the pocket, with {who} in it" if cut else f"the face of the protein, with {who} on it"
     third = close_up(cx, view, bounds, scale, colour, cut, here, away, title)
     fourth = flat_map(diagram, cx, view, bounds, scale, colour, cut, here, away,
-                      "the same frame as a flat map: every residue in contact")
+                      "the same frame as a flat map: every residue in contact", mask)
     (w1, h1), (w3, h3), (w4, h4) = (openbook.size_of(s) for s in (first, third, fourth))
     width = max(w1, w3 + GAP + w4)
     y2 = h1 + 12.0
     y3 = y2 + max(h3, h4) + 34.0
     n_drawn, n_all = (sum(1 for r in one.residues if r.side == 0) for one in (cx, full))
-    key, bottom = key_of(cx, colour, cut, bool(away), n_all, y3, width)
+    key, bottom = key_of(cx, colour, cut, bool(away), n_all, y3, width, mask, said)
     right = w3 + GAP + w4 - 2.0
     bar = (f'<line x1="{right - 10 * scale:.1f}" y1="{y3 - 20:.1f}" x2="{right:.1f}" y2="{y3 - 20:.1f}" '
            f'stroke="{openbook.PAGE_INK}" stroke-width="1.2"/>'
@@ -823,6 +835,8 @@ def panels(diagram: Diagram, colour: str = "area", cut: "bool | None" = None, in
                                               if any(c.kind == k for c in made)},
              "free": round(exposed, 3), "seen_across": round(across, 2), "seen_cut": round(halves, 2), "cut": cut,
              "drawn": n_drawn, "of": n_all}
+    if told is not None:
+        facts["absent"] = told
     where = (f", {len(here)} of them on the half that panel c shows" if cut else
              ", all of them on the face that panel c shows")
     why = (f"Cut, because a look from the ligand's side would show {100 * across:.0f} % of what the ligand covers on "

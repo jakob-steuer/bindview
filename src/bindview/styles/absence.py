@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from .base import RenderOptions, ResidueGroup
 
 __all__ = ["ABSENT_STYLES", "MARKER", "OPACITY", "FROM", "absent_option", "mark_groups", "Absence", "absence",
-           "from_whom", "said_of", "legend_text", "marker_group", "stroke", "under", "skeleton", "plate", "disc", "UNDER"]
+           "from_whom", "counted", "said_of", "legend_text", "marker_group", "stroke", "under", "skeleton", "plate", "disc", "UNDER"]
 
 ABSENT_STYLES = ("marked", "faint")
 #: The colour of the marker pen (a token, :data:`bindview.theme.EXTRAS`), how strong it is, and how wide a stroke is
@@ -99,15 +99,7 @@ class Absence:
 
     @property
     def sentence(self) -> str:
-        n, k = len(self.absent) + len(self.present), len(self.absent)
-        whose = f"absent from {from_whom(self.label)}."
-        if n == 1:
-            return f"The only contact residue is {'' if k else 'not '}{whose}"
-        if not k:
-            return f"None of the {n} contact residues is {whose}"
-        if k == n:
-            return f"All {n} contact residues are {whose}"
-        return f"{k} of {n} contact residues {'is' if k == 1 else 'are'} {whose}"
+        return counted(len(self.absent), len(self.absent) + len(self.present), self.label)
 
     def as_dict(self) -> "dict[str, Any]":
         return {"from": self.label, "contact_residues": len(self.absent) + len(self.present),
@@ -121,6 +113,18 @@ def absence(groups: "Sequence[ResidueGroup]", options: "RenderOptions") -> "Abse
 
 def from_whom(label: "str | None") -> str:
     return label or "the other protein"
+
+
+def counted(k: int, n: int, label: "str | None", of: str = "") -> str:
+    """The sentence under the key: ``k`` of ``n`` contact residues (``of`` whom, where that is said) are lost."""
+    whose = f"absent from {from_whom(label)}."
+    if n == 1:
+        return f"The only contact residue{of} is {'' if k else 'not '}{whose}"
+    if not k:
+        return f"None of the {n} contact residues{of} is {whose}"
+    if k == n:
+        return f"All {n} contact residues{of} are {whose}"
+    return f"{k} of {n} contact residues{of} {'is' if k == 1 else 'are'} {whose}"
 
 
 def said_of(options: "RenderOptions") -> str:

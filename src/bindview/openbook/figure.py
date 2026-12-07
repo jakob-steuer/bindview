@@ -20,8 +20,9 @@ import numpy as np
 
 from ..confidence import BAND_LABELS, band_of
 from ..residues import residue_class
+from ..styles import absence
 from ..svg import _css_rules
-from ..theme import LIGHT, Palette, fixed_tokens, get_palette, scheme
+from ..theme import EXTRAS, LIGHT, Palette, fixed_tokens, get_palette, scheme
 from . import model as book
 from . import route, surface
 
@@ -324,6 +325,19 @@ def _residue_name(name: Any) -> str:
     return str(int(name)) if isinstance(name, (int, np.integer)) else name.strip()
 
 
+def _called(cx: book.Complex, sides: "tuple[int, ...]" = (0, 1)) -> "dict[str, list[int]]":
+    """Every name a residue of ``sides`` is called by, as ``residues=`` takes one, lower case: the residues it calls."""
+    called: "dict[str, list[int]]" = {}
+    for r in cx.residues:
+        if r.side not in sides:
+            continue
+        plain, number = f"{r.name}{r.number}{r.icode}", f"{r.number}{r.icode}"
+        for name in {n.lower() for n in (r.label, plain, number, f"{r.chain}:{r.label}", f"{r.chain}:{plain}",
+                                         f"{r.chain}:{number}")}:
+            called.setdefault(name, []).append(r.index)
+    return called
+
+
 def categories(cx: book.Complex, given: Any, colours: "Mapping[str, str] | None" = None, says: "str | None" = None
                ) -> "tuple[Categories, list[str]]":
     """Residues of the two partners sorted into kinds from outside, ``{residue: kind}``, as a colouring.
@@ -337,12 +351,7 @@ def categories(cx: book.Complex, given: Any, colours: "Mapping[str, str] | None"
 
     Returns the colouring and the names of ``given`` that no residue of the two has.
     """
-    called: "dict[str, list[int]]" = {}
-    for r in cx.residues:
-        plain, number = f"{r.name}{r.number}{r.icode}", f"{r.number}{r.icode}"
-        for name in {n.lower() for n in (r.label, plain, number, f"{r.chain}:{r.label}", f"{r.chain}:{plain}",
-                                         f"{r.chain}:{number}")}:
-            called.setdefault(name, []).append(r.index)
+    called = _called(cx)
     of: "dict[int, str]" = {}
     order: "list[str]" = []
     unknown: "list[str]" = []
@@ -592,12 +601,124 @@ def reaching(cx: book.Complex, c: book.Contact, view: np.ndarray, px, look) -> s
               f'{c.distance:.1f} Å</title></g>')
 
 
+# ---------------------------------------------------------------------------------------- what another protein lacks
+@dataclass(frozen=True)
+class Mask:
+    """The residues of a book that another protein lacks (``absent=``, :mod:`bindview.styles.absence`), by index;
+    the name of that protein (``label``); how panel d draws them (``style``: ``"marked"``, a stroke of a marker pen
+    under the mark, or ``"faint"``, the mark set back); and the participants it names a residue of (``sides``).
+    Nothing is computed for the other protein and nothing moves."""
+
+    lost: "frozenset[int]"
+    label: "str | None"
+    style: str
+    sides: "tuple[int, ...]"
+
+
+def absent_given(absent: Any, label: Any, style: Any) -> "tuple[tuple[str, ...], str | None, str] | None":
+    """``absent``, ``absent_label`` and ``absent_style`` as :meth:`bindview.Diagram.render` takes them, checked:
+    ``None`` where no mask is asked for."""
+    if style not in absence.ABSENT_STYLES:
+        raise ValueError(f"absent_style is one of {', '.join(map(repr, absence.ABSENT_STYLES))}, not {style!r}")
+    names = absence.absent_option(absent)
+    return None if names is None else (names, None if label is None else str(label), str(style))
+
+
+def mask_of(cx: book.Complex, given: "tuple[tuple[str, ...], str | None, str] | None", sides: "tuple[int, ...]" = (0, 1),
+            one_each: bool = True) -> "Mask | None":
+    """``given`` (:func:`absent_given`) as it falls on the residues of ``sides``. A residue is named as ``residues=``
+    names one, and a name that calls none is passed over. With ``one_each``, a name that calls more than one residue
+    (a number both participants have) is refused, as :func:`categories` refuses it; without, it calls each of them,
+    as it does in :meth:`bindview.Diagram.render`."""
+    if given is None:
+        return None
+    names, label, style = given
+    called = _called(cx, sides)
+    lost: "set[int]" = set()
+    for said in names:
+        hits = called.get(said.lower(), [])
+        if one_each and len(hits) > 1:
+            them = ", ".join(f"{cx.residues[i].chain}:{cx.residues[i].label}" for i in hits[:4])
+            first = cx.residues[hits[0]]
+            raise ValueError(f"absent names {said!r}, which is {len(hits)} residues of these two ({them}"
+                             f"{', ...' if len(hits) > 4 else ''}): name the one that is meant with its chain, as "
+                             f"'{first.chain}:{first.number}'")
+        lost.update(hits)
+    return Mask(frozenset(lost), label, style, tuple(sorted({cx.residues[i].side for i in lost})))
+
+
+def marker(light: Palette) -> str:
+    """The colour of the marker pen on the pictures of a book."""
+    return light.extra.get(absence.MARKER, EXTRAS[absence.MARKER])
+
+
+def mask_mark(r: book.Residue, p, hw: float, hh: float, mask: "Mask | None", colour: str) -> "tuple[str, str]":
+    """What the mark of a residue that another protein lacks has more: what lies under it, and the attributes of
+    its group (``data-absent-from``, and with ``"faint"`` its opacity)."""
+    if mask is None or r.index not in mask.lost:
+        return "", ""
+    from ..styles.base import ABSENT_OPACITY
+
+    said = f' data-{absence.FROM}="{html.escape(mask.label or "true", quote=True)}"'
+    if mask.style == "faint":
+        return "", f' opacity="{ABSENT_OPACITY}"{said}'
+    if r.side == 0:
+        return (f'<rect x="{p[0] - hw - 4:.1f}" y="{p[1] - hh - 3.5:.1f}" width="{2 * hw + 8:.1f}" '
+                f'height="{2 * hh + 7:.1f}" rx="4.5" fill="{colour}" fill-opacity="{absence.OPACITY}"/>'), said
+    return (f'<ellipse cx="{p[0]:.1f}" cy="{p[1]:.1f}" rx="{hw + 4:.1f}" ry="{hh + 3.5:.1f}" fill="{colour}" '
+            f'fill-opacity="{absence.OPACITY}"/>'), said
+
+
+def mask_key(x: float, y: float, mask: Mask, colour: str) -> "tuple[str, float]":
+    """The mark of a residue that another protein lacks, in the key: an ellipse where the mask falls on the second
+    participant alone, else a box."""
+    from ..styles.base import ABSENT_OPACITY
+
+    faint = mask.style == "faint"
+    words = f"{'faint: ' if faint else ''}absent from {absence.from_whom(mask.label)}"
+    set_back = f' opacity="{ABSENT_OPACITY}"' if faint else ""
+    plate = "" if faint else f' fill="{colour}" fill-opacity="{absence.OPACITY}"/>'
+    if mask.sides == (1,):
+        under = plate and f'<ellipse cx="{x + 13:.1f}" cy="{y - 3:.1f}" rx="17" ry="10.5"{plate}'
+        shape = (f'<ellipse cx="{x + 13:.1f}" cy="{y - 3:.1f}" rx="13" ry="7" fill="#fff" stroke="{EDGE[1]}" '
+                 f'stroke-width="1.3"{set_back}/>')
+    else:
+        under = plate and f'<rect x="{x - 4:.1f}" y="{y - 12.5:.1f}" width="32" height="19" rx="4.5"{plate}'
+        shape = (f'<rect x="{x:.1f}" y="{y - 9:.1f}" width="24" height="12" rx="1.5" fill="#fff" stroke="{EDGE[0]}" '
+                 f'stroke-width="0.9"{set_back}/>')
+    return under + shape + text(x + 32, y, html.escape(words), 9.5, PAGE_QUIET), x + 32 + 5.0 * len(words)
+
+
+def mask_counts(cx: book.Complex, mask: Mask, making: "dict[int, list[int]] | None" = None) -> "tuple[list[str], dict]":
+    """What is said of the mask under the key, and as data: for each participant it names a residue of, how many of
+    its contact residues (``making``, by participant; by default those at a line of the interface) the other
+    protein lacks; where it names none, of the contact residues of the two together."""
+    if making is None:
+        at = sorted({i for c in cx.contacts if c.kind in _KINDS["all"] for i in (c.a, c.b)})
+        making = {s: [i for i in at if cx.residues[i].side == s] for s in (0, 1)}
+    counted: "list[tuple[int | None, list[int]]]" = [(s, making[s]) for s in mask.sides if s in making]
+    if not counted:
+        counted = [(None, [i for s in sorted(making) for i in making[s]])]
+    sentences: "list[str]" = []
+    absent_: "list[str]" = []
+    present: "list[str]" = []
+    for s, ids in counted:
+        k = sum(1 for i in ids if i in mask.lost)
+        of = f" of {cx.names[s]}" if s is not None and len(making) > 1 else ""
+        sentences.append(absence.counted(k, len(ids), mask.label, of))
+        for i in ids:
+            r = cx.residues[i]
+            (absent_ if i in mask.lost else present).append(f"{r.chain}:{r.name}{r.number}{r.icode}")
+    return sentences, {"from": mask.label, "contact_residues": len(absent_) + len(present), "absent": absent_,
+                       "present": present, "said": sentences}
+
+
 def mark(r: book.Residue, p, hw: float, hh: float, fill: np.ndarray, size: float, title: str, opacity: str = "1",
-         chain: bool = False, lead: str = "", extra: str = "", dash: str = "") -> str:
+         chain: bool = False, lead: str = "", extra: str = "", dash: str = "", attrs: str = "") -> str:
     """A residue's mark: a box for the first partner and an ellipse for the second, so that the two are
     told apart by their shape wherever they share a sheet. The name is dark or white, by its ground.
     ``extra`` is drawn under the name as part of the mark (see :func:`under`); ``dash`` dashes the outline of a
-    box."""
+    box; ``attrs`` are more attributes of its group."""
     dark = float(fill @ np.array([0.299, 0.587, 0.114])) < 0.55 and opacity == "1"
     ink = "#ffffff" if dark else INK
     if r.side == 0:
@@ -608,7 +729,7 @@ def mark(r: book.Residue, p, hw: float, hh: float, fill: np.ndarray, size: float
         shape = (f'<ellipse cx="{p[0]:.1f}" cy="{p[1]:.1f}" rx="{hw:.1f}" ry="{hh:.1f}" fill="{as_hex(fill)}" '
                  f'fill-opacity="{opacity}" stroke="{EDGE[1]}" stroke-width="1.3"/>')
     letter = f'<tspan font-size="{size - 2.5}" fill="{ink}" fill-opacity="0.7" dx="2">{r.chain}</tspan>' if chain else ""
-    return (f'<g class="res" data-id="{r.key}">{extra}{lead}{shape}<text x="{p[0]:.1f}" y="{p[1] + size * 0.36:.1f}" '
+    return (f'<g class="res" data-id="{r.key}"{attrs}>{extra}{lead}{shape}<text x="{p[0]:.1f}" y="{p[1] + size * 0.36:.1f}" '
             f'font-size="{size}" fill="{ink}" text-anchor="middle">{r.label}{letter}</text><title>{title}</title></g>')
 
 
@@ -1260,7 +1381,7 @@ def face(cx: book.Complex, f, at, bounds, scale: float, colour: "str | Categorie
 
 def sheet(cx: book.Complex, f, at, bounds, scale: float, colour: "str | Categories", names: str, kinds, regions: bool,
           letter: str = "", key: bool = True, background=None, title: str = "the same face as a flat map of residues",
-          wrap: float = 0.0, light: Palette = LIGHT) -> str:
+          wrap: float = 0.0, light: Palette = LIGHT, mask: "Mask | None" = None) -> str:
     """One sheet with both partners on it: a box for a residue of the first, an ellipse for a residue of
     the second, laid where it sits. Partners are neighbours here, so a contact is a short line. A pale
     band runs from a residue to the next one of its chain, so a loop or a strand is seen as one.
@@ -1326,16 +1447,25 @@ def sheet(cx: book.Complex, f, at, bounds, scale: float, colour: "str | Categori
         r = cx.residues[i]
         own = metric.of(r)
         kind = (f", {html.escape(colour.of[i])}" if isinstance(colour, Categories) and i in colour.of else "")
+        lead, attrs = mask_mark(r, pos[n], half_w[n], half_h[n], mask, marker(light))
         marks.append(mark(r, pos[n], half_w[n], half_h[n], np.ones(3) if own is None else own, size,
                           f'{r.label} (chain {r.chain}){kind}: {r.buried:.0f} Å² covered, region {ROMAN[r.region]}',
-                          chain=many[r.side]))
-    width, height = (max(w, 660.0) if key else w), head + h + foot
+                          chain=many[r.side], lead=lead, attrs=attrs))
+    said = mask_counts(cx, mask)[0] if key and mask is not None else []
+    more = 22.0 + 16.0 * len(said) if said else 0.0
+    width, height = (max(w, 660.0) if key else w), head + h + foot + more
     legend = ""
     if key:
-        legend, x = metric.key(0, height - 52)
-        legend += line_key(x + 16, height - 43, present(cx, kinds))[0]
-        shapes, x = shape_key(0, height - 6, cx)
-        legend += shapes + ribbon_key(x + 20, height - 6)[0]
+        legend, x = metric.key(0, height - more - 52)
+        legend += line_key(x + 16, height - more - 43, present(cx, kinds))[0]
+        shapes, x = shape_key(0, height - more - 6, cx)
+        legend += shapes + ribbon_key(x + 20, height - more - 6)[0]
+        if mask is not None:
+            row = height - more - 6 + 22.0
+            legend += mask_key(4.0, row, mask, marker(light))[0]
+            for line in said:
+                row += 16.0
+                legend += text(0, row, html.escape(line), 9.5, PAGE_QUIET)
     return (f'<svg class="book" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width:.0f} {height:.0f}" '
             f'width="{width:.0f}" font-family="{FONT}">{heading(0, 14, letter, title)}<image href="{src}" x="0" '
             f'y="{head}" width="{w}" height="{h}" opacity="0.5"/>' + "".join(rings) + "".join(traces)
@@ -1379,7 +1509,7 @@ def facts_of(cx: book.Complex, names: str, kinds) -> dict:
 
 
 def panels(cx: book.Complex, colour: "str | Categories" = "area", names: str = "contacts", lines: str = "all",
-           regions: bool = True, sticks: str = "element", light: Palette = LIGHT) -> Sketch:
+           regions: bool = True, sticks: str = "element", light: Palette = LIGHT, mask: "Mask | None" = None) -> Sketch:
     """Four panels. **a** the complex as it stands, **b** opened like a book, **c** the face of the first
     partner with the atoms of the second on it as licorice, **d** the same face as a flat map of residues.
     Panels c and d are the same frame at the same scale, so a residue is at the same place in both, and
@@ -1391,6 +1521,7 @@ def panels(cx: book.Complex, colour: "str | Categories" = "area", names: str = "
     ``regions``: the parts of the interface, with the same numeral in all panels. ``sticks``: what the
     licorice of the second partner in panel c is coloured by: ``"element"``, or anything ``colour``
     takes (``"plddt"`` and ``"pae"`` for a model, ``"class"``, ``"area"``...), a residue in one colour.
+    ``mask``: the residues another protein lacks, marked or set back in d (:class:`Mask`), and counted under the key.
     """
     kinds = _KINDS[_one_of(lines, LINES, "lines")]
     _one_of(names, NAMES, "names")
@@ -1399,7 +1530,8 @@ def panels(cx: book.Complex, colour: "str | Categories" = "area", names: str = "
     first = overview(cx, colour, regions, letters=("a", "b"), key=False, light=light)
     f, at, bounds, scale = frame_of(cx)
     third = face(cx, f, at, bounds, scale, colour, names, kinds, regions, letter="c", sticks=sticks, light=light)
-    fourth = sheet(cx, f, at, bounds, scale, colour, names, kinds, regions, letter="d", key=False, light=light)
+    fourth = sheet(cx, f, at, bounds, scale, colour, names, kinds, regions, letter="d", key=False, light=light,
+                   mask=mask)
     (w1, h1), (w3, h3), (w4, h4) = size_of(first), size_of(third), size_of(fourth)
     gap = 26.0
     width = max(w1, w3 + gap + w4, 760.0)
@@ -1428,6 +1560,12 @@ def panels(cx: book.Complex, colour: "str | Categories" = "area", names: str = "
     else:
         marks += ribbon_key(52 + 4.9 * len(said), row)[0]
     marks += shape_key(0, row + 22, cx)[0]
+    if mask is not None:
+        row += 22.0
+        marks += mask_key(4.0, row + 22, mask, marker(light))[0]
+        for line in mask_counts(cx, mask)[0]:
+            row += 16.0
+            marks += text(0, row + 22, html.escape(line), 9.5, PAGE_QUIET)
     bar = (f'<line x1="{w3 + gap + w4 - 10 * scale:.1f}" y1="{y3 - 14}" x2="{w3 + gap + w4:.1f}" y2="{y3 - 14}" '
            f'stroke="{PAGE_INK}" stroke-width="1.2"/>' + text(w3 + gap + w4, y3 - 18, "10 Å", 9.5, PAGE_QUIET, "end"))
     height = row + 32.0
@@ -1555,8 +1693,8 @@ def finished(make: "Callable[[], Sketch]", words: str, theme: "str | Palette", c
 
 def draw(cx: book.Complex, colour: "str | Categories" = "area", names: str = "contacts", lines: str = "all", regions: bool = True,
          sticks: str = "element", surfaces: "str | bool" = "webp", theme: "str | Palette" = "light",
-         colors: str = "standard", interactive: bool = True, title: "str | None" = None, pictures: str = "light"
-         ) -> "tuple[str, dict, str]":
+         colors: str = "standard", interactive: bool = True, title: "str | None" = None, pictures: str = "light",
+         mask: "Mask | None" = None) -> "tuple[str, dict, str]":
     """The open book as a figure of the package: the SVG, what it says as data, and its theme.
 
     ``surfaces``: ``"webp"`` (the default) or ``"png"``, how the pictures of the surfaces are stored, or ``False`` for
@@ -1567,7 +1705,8 @@ def draw(cx: book.Complex, colour: "str | Categories" = "area", names: str = "co
     colour scheme (:data:`bindview.theme.SCHEMES`). ``interactive``: pointing at a residue in one panel brings it up
     in the others, with its partners, its atoms and its contacts, by a style sheet in the figure; a page can ask for
     one with ``data-active`` on the figure (its number, or its chain and number). ``pictures``: ``"dark"`` draws the
-    pictures, and what lies on them, for a dark page too (:func:`settings`).
+    pictures, and what lies on them, for a dark page too (:func:`settings`). ``mask``: residues another protein
+    lacks (:class:`Mask`), marked in the flat map and counted under the key and in ``facts["absent"]``.
     """
     ground = pictures
     page, on_pictures, dark, theme_name, page_is_dark = settings(theme, colors, surfaces, ground)
@@ -1580,9 +1719,9 @@ def draw(cx: book.Complex, colour: "str | Categories" = "area", names: str = "co
             said = (f"the face of {html.escape(cx.names[0])} as a flat map of residues, with those of "
                     f"{html.escape(cx.names[1])} it touches")
             svg = Sketch(re.sub(r"<image [^>]*/>", "", sheet(cx, f, at, bounds, scale, colour, names, kinds, regions,
-                                                              title=said, light=on_pictures)), "flat map").svg
+                                                              title=said, light=on_pictures, mask=mask)), "flat map").svg
         else:
-            svg = panels(cx, colour, names, lines, regions, sticks, light=on_pictures).svg
+            svg = panels(cx, colour, names, lines, regions, sticks, light=on_pictures, mask=mask).svg
     finally:
         ENCODING.reset(token)
         GROUND.reset(grounded)
@@ -1597,6 +1736,8 @@ def draw(cx: book.Complex, colour: "str | Categories" = "area", names: str = "co
     svg = paint(svg, page, on_pictures, dark, page_is_dark, pictures_dark=ground == "dark")
     facts = facts_of(cx, names, kinds)
     facts["surfaces"] = surfaces
+    if mask is not None:
+        facts["absent"] = mask_counts(cx, mask)[1]
     if isinstance(colour, Categories):           # how many residues at the interface each kind has, by partner
         facts["categories"] = {kind: [sum(1 for i, k in colour.of.items() if k == kind and cx.residues[i].side == s
                                           and len(cx.residues[i].near)) for s in (0, 1)] for kind, _ in colour.colours}

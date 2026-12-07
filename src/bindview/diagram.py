@@ -1046,7 +1046,8 @@ class Diagram:
 
     def book(self, colour: str = "area", *, cut: "bool | None" = None, theme: "str | Palette" = "light",
              colors: str = "standard", surfaces: "str | bool" = "webp", interactive: bool = True,
-             title: "str | None" = None, pictures: str = "light") -> RenderResult:
+             title: "str | None" = None, pictures: str = "light", absent: Any = None,
+             absent_label: "str | None" = None, absent_style: str = "marked") -> RenderResult:
         """The ligand in its pocket opened like a book (:mod:`bindview.openbook.ligand`), in four panels: **a** the
         complex as it stands, from the side, **b** opened, **c** the face that holds the ligand, large, with the
         ligand as licorice and its contacts from atom to atom, **d** the same frame as a flat map, with a box for
@@ -1060,15 +1061,23 @@ class Diagram:
         light in every theme, unless ``pictures="dark"``: then they, and what lies on them, are drawn for a dark page
         too (with a theme of its own, not ``"auto"``, which a picture cannot follow). ``interactive``: pointing at a
         residue in c or d marks it in both (a style sheet in the figure, no script), and so does a page with
-        ``data-active`` on the figure.
+        ``data-active`` on the figure. ``absent``, ``absent_label`` and ``absent_style``: residues that another protein
+        (a splice isoform, say) does not have, as for :meth:`render`: the box of each in d that makes a contact is
+        marked with a stroke of a marker pen (``"marked"``) or set back (``"faint"``), and the key counts them; nothing
+        moves.
 
         Needs a diagram made from a structure. Returns a :class:`RenderResult` whose ``data["book"]`` says what the
-        figure holds.
+        figure holds (and, with a mask, ``data["book"]["absent"]``).
         """
-        from .openbook import ligand
+        from .errors import BindviewError
+        from .openbook import figure, ligand
 
+        try:
+            given = figure.absent_given(absent, absent_label, absent_style)
+        except ValueError as exc:
+            raise BindviewError(str(exc)) from None
         name = self.name or "the ligand"
-        return self._sketch("book", lambda: ligand.panels(self, colour, cut, interactive),
+        return self._sketch("book", lambda: ligand.panels(self, colour, cut, interactive, absent=given),
                             title if title is not None else f"{name} in its pocket, opened like a book",
                             theme, colors, surfaces, inner=False, pictures=pictures)
 

@@ -1332,7 +1332,8 @@ class Interface:
              surfaces: "str | bool" = "webp", names: str = "contacts", lines: str = "all", regions: bool = True,
              sticks: str = "element", interactive: bool = True, title: "str | None" = None,
              categories: "Mapping[str, str] | None" = None, colour_label: "str | None" = None,
-             pictures: str = "light", show_chain: str = "auto") -> Any:
+             pictures: str = "light", show_chain: str = "auto", absent: Any = None,
+             absent_label: "str | None" = None, absent_style: str = "marked") -> Any:
         """The interface opened like a book (:mod:`bindview.openbook`), in four panels: **a** the complex as it
         stands, **b** opened, both faces to the reader, **c** the face of the first participant with the atoms of
         the second on it, **d** the same face as a flat map of residues, at the scale of c.
@@ -1354,12 +1355,16 @@ class Interface:
         coloured by, ``"element"`` or anything ``colour`` takes. ``interactive``: pointing at a residue in one
         panel brings it up in the others (a style sheet in the figure, no script). ``show_chain``: as for
         :meth:`render`, ``"auto"`` names a residue with its chain where its participant has several chains,
-        ``"always"`` on every residue, ``"never"`` on none.
+        ``"always"`` on every residue, ``"never"`` on none. ``absent``, ``absent_label`` and ``absent_style``: residues
+        that another protein (a splice isoform, say) does not have, as for :meth:`render`: the mark of each in d is
+        marked with a stroke of a marker pen (``"marked"``) or set back (``"faint"``), and the key counts those that
+        make a contact, for each participant the mask names a residue of; nothing moves. A residue is named as
+        ``colour=`` names one: a name that is a residue of both participants is refused, ``"A:702"`` is not.
 
         The contacts are those of the interface (PLIP's, or the table it was given); the pictures are of every
         heavy atom of the two participants. Returns a :class:`~bindview.RenderResult` whose ``data["book"]`` says
         what the figure holds (and, of a colouring of your own, how many residues at the interface each kind has,
-        per participant: ``data["book"]["categories"]``).
+        per participant: ``data["book"]["categories"]``; with a mask, ``data["book"]["absent"]``).
         """
         from .diagram import RenderResult
         from .openbook import figure, model
@@ -1376,6 +1381,7 @@ class Interface:
         self._book.show_chain = show_chain
         warnings: "list[str]" = []
         try:
+            mask = figure.mask_of(self._book, figure.absent_given(absent, absent_label, absent_style))
             if isinstance(colour, str):
                 if categories is not None or colour_label is not None:
                     raise ValueError("categories= and colour_label= are for kinds given residue by residue, "
@@ -1390,7 +1396,8 @@ class Interface:
                 raise ValueError(f"colour is a name or {{residue: kind}}, not {colour!r}")
             svg, facts, theme_name = figure.draw(self._book, paint, names=names, lines=lines, regions=regions,
                                                  sticks=sticks, surfaces=surfaces, theme=theme, colors=colors,
-                                                 interactive=interactive, title=title, pictures=pictures)
+                                                 interactive=interactive, title=title, pictures=pictures,
+                                                 mask=mask)
         except ValueError as exc:
             raise BindviewError(str(exc)) from None
         return RenderResult(status="ok", svg=svg, figure="book", style="book", theme=theme_name, data={"book": facts},

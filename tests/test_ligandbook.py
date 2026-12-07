@@ -141,6 +141,25 @@ def test_a_model_s_own_confidence():
     assert model.sticks(plddt_colors=True).data["sticks"]["plddt"] is True
 
 
+def test_what_another_protein_lacks_is_marked_in_d_and_counted(kit):
+    """``absent=`` as for ``render()``: the boxes in d of the residues another protein lacks carry the marker pen, or
+    are set back, and the key counts them; nothing else changes."""
+    plain = kit.book()
+    marked = kit.book(absent=[603, 623, 640], absent_label="isoform 2")
+    told = marked.data["book"]["absent"]
+    assert told["absent"] == ["A:VAL603", "A:LYS623", "A:GLU640"]
+    assert told["contact_residues"] == plain.data["book"]["named"] == 13
+    assert told["said"] == ["3 of 13 contact residues are absent from isoform 2."]
+    assert marked.svg.count('data-absent-from="isoform 2"') == 3 and "data-absent-from" not in plain.svg
+    assert held(marked.svg) == held(plain.svg)
+    faint = kit.book(absent=[603, 623, 640], absent_label="isoform 2", absent_style="faint")
+    assert faint.svg.count('opacity="0.45" data-absent-from="isoform 2"') == 3
+    with pytest.raises(BindviewError, match="absent_style"):
+        kit.book(absent=[603], absent_style="loud")
+    with pytest.raises(BindviewError, match="absent names residues"):
+        kit.book(absent=[True])
+
+
 def test_what_is_refused(kit):
     bare = Diagram(kit.ligand, kit.interactions, name=kit.name)
     for what in FIGURES:
