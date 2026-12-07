@@ -18,8 +18,8 @@ authors:
     affiliation: "FHNW School of Life Sciences; Swiss Institute of Bioinformatics"
 doi: "10.5281/zenodo.24568132"
 repository-code: "https://github.com/jakob-steuer/bindview"
-version: "0.3.0"
-date-released: "2026-11-30"
+version: "0.4.0"
+date-released: "2026-12-07"
 license: MIT
 keywords:
   - cheminformatics

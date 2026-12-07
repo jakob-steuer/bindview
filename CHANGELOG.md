@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 - 2026-12-07
 
 - `pictures="dark"` on `Interface.book()`, `Diagram.book()`, `Diagram.pocket()` and `Diagram.sticks()`, with `theme="dark"`: the pictures of the surfaces, what lies on them and the view of the sticks drawn for a dark page. The body is a mid grey; the haze of what is far, the face of a cut and the halos under words and lines take the page's dark; what lies on a picture takes the dark palette of the scheme. By default the pictures stay light in every theme, as before, and no figure changes. Refused with `theme="auto"`: a picture cannot follow the reader.
 - Docs: the README installs from PyPI and draws its quick start from an entry of the PDB; a page of first steps (`docs/getting-started.md`); the manual grouped by task, each with its picture, every picture in a light and a dark version.
