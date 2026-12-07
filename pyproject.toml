@@ -10,7 +10,7 @@ dynamic = ["readme"]
 requires-python = ">=3.12"
 license = "MIT"
 license-files = ["LICENSE", "NOTICE"]
-authors = [{ name = "Jakob Steuer" }]
+authors = [{ name = "Jakob Steuer" }, { name = "Abdullah Kahraman" }]
 keywords = ["cheminformatics", "structural-biology", "protein-ligand", "interaction-diagram", "svg"]
 classifiers = [
     "Development Status :: 3 - Alpha",

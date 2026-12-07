@@ -10,6 +10,7 @@
 - `bindview report`: under each figure of a diagram or an interface, one view more, the same object opened like a book (`book()`), across the row; an interface given predicted aligned errors is coloured by them, else a model that states its pLDDT by that. The files of AlphaFold Server are read beside a model of its own: `<job>_full_data_<n>.json` for the predicted aligned errors and `<job>_summary_confidences_<n>.json` for ipTM and pTM, by the model's number and no other's; the summary is handed on in the printed call (`model_confidence=`), since the library pairs only AlphaFold 3's own names by itself. No figure changes; a report page of such an input does.
 - `show_chain=` on `Interface.book()`, in the three words of `render()`: `"auto"` (as before) names a residue with its chain where its participant has several chains, `"always"` on every residue, `"never"` on none. By Victor Montal (#2).
 - `absent=`, `absent_label=` and `absent_style=` on `Diagram.book()` and `Interface.book()`, as on `render()`: the marks in panel d of the residues another protein lacks (a splice isoform, a construct) carry the marker pen, or are set back with `"faint"`, and the key counts them; `data["book"]["absent"]` says which. Nothing moves, and a book without them is what it was. In an interface, a name that is a residue of both participants is refused, as it is for `colour=` (#3).
+- Abdullah Kahraman (FHNW School of Life Sciences; Swiss Institute of Bioinformatics) joins the authors, in `CITATION.cff` and `pyproject.toml`.
 
 ## 0.3.0 - 2026-11-30
 
