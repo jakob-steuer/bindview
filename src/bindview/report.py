@@ -1366,13 +1366,15 @@ def _page(result: Survey) -> str:
     found, by, models = result.found, result.beside, result.models
     out = ["<!doctype html><html lang='en'><head><meta charset='utf-8'>"
            f"<title>bindview report: {esc(result.path.name)}</title><style>{_CSS}</style></head><body><main>",
-           f"<h1>What {esc(result.path.name)} holds, and its figures</h1>",
-           "<p>Nobody said what kind of input this is: the report looked. Each figure is drawn by the call "
-           "printed above it; copy a call and change it. A call names its files from the folder of the input: "
-           "run it there. Under a figure, its views: the same object drawn again by the line printed above each. "
-           f"bindview {esc(__version__)}; PLIP is {'installed' if result.plip else 'not installed'} "
-           "where this ran.</p>",
-           "<h2>What the input holds</h2>"]
+           f"<h1>Exploratory report: {esc(result.path.name)}</h1>",
+           f"<p class='quiet'>Made with bindview {esc(__version__)}, {'with' if result.plip else 'without'} "
+           "PLIP.</p>",
+           "<p>bindview looked through this input without being told what it contains, and drew a figure of "
+           "each ligand, peptide, nucleic acid or protein interface it found. Above each figure is the Python "
+           "code that draws it: copy it and edit it to change the figure. Run it in the folder of the input, "
+           "since the file names in it are relative to that folder. Under a figure are other views of the "
+           "same complex, each under its own code.</p>",
+           "<h2>What was found</h2>"]
     if result.kind == "series":
         out.append(f"<p>{len(result.members)} complexes of one protein, each with one small molecule: a series of "
                    "ligands. The chains below are those of the first.</p>")
@@ -1416,7 +1418,7 @@ def _page(result: Survey) -> str:
                     + (f"; and {len(by.not_tables) - 6} more" if len(by.not_tables) > 6 else ""))
     out.append("<ul>" + "".join(f"<li>{esc(s)}</li>" for s in seen) + "</ul>")
     drawn = result.tracks
-    out.append(f"<h2>The figures ({len(drawn)})</h2>")
+    out.append(f"<h2>Figures ({len(drawn)})</h2>")
     if not drawn:
         out.append("<p>None. What was found is listed below, with what is missing.</p>")
     for t in drawn:
@@ -1434,7 +1436,7 @@ def _page(result: Survey) -> str:
                    + (f"<h4>Views ({len(shown)})</h4><div class='views'>{views}</div>" if shown else "")
                    + (f"<ul class='quiet'>{unshown}</ul>" if unshown else "") + "</article>")
     if result.left:
-        out.append("<h2>Found, and not drawn</h2>")
+        out.append("<h2>Found but not drawn</h2>")
         out.append("<table><tr><th>found</th><th>why it has no figure</th></tr>" + "".join(
             f"<tr><td>{esc(what)}</td><td>{esc(why)}</td></tr>" for what, why in result.left) + "</table>")
     out.append("</main></body></html>\n")

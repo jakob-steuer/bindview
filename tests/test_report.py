@@ -159,7 +159,7 @@ def test_one_chain_and_nothing_beside_it_has_no_figure_until_somebody_names_its_
     ((what, why),) = found.left
     assert not found.tracks and what == "chain A alone" and "--domain" in why
     page = found.html()
-    assert "<h2>Found, and not drawn</h2>" in page and "chain A alone" in page and "<h2>The figures (0)</h2>" in page
+    assert "<h2>Found but not drawn</h2>" in page and "chain A alone" in page and "<h2>Figures (0)</h2>" in page
     (named,) = survey(tmp_path, domains=[("N", "A", 28, 124), ("ZP", "A", 126, 269)]).tracks
     assert named.kind == "parts" and "named by the caller" in named.why and "pae=" not in named.code
     apart = survey(tmp_path, domains=[("first", "A", 28, 30), ("last", "A", 265, 269)])
@@ -504,7 +504,7 @@ def test_the_call_a_report_prints_draws_the_figure_it_shows():
     page = found.html()
     assert track.svg in page and interface.svg in page and "from bindview import Diagram, load_interactions" in page
     assert pairs.svg in page and "from bindview import BasePairs" in page
-    assert "<h2>The figures (3)</h2>" in page and "<td>an oligonucleotide</td>" in page
+    assert "<h2>Figures (3)</h2>" in page and "<td>an oligonucleotide</td>" in page
 
 
 STAND_IN = ("class Figure:\n"
@@ -590,8 +590,8 @@ def test_the_page_is_the_same_wherever_the_report_is_run_and_names_nothing_above
         assert 'Diagram.from_structure("model.cif.gz", ligand="A:CEL:701"' in track.code
         assert 'interactions=load_interactions("interactions.tsv"))' in track.code
         page = found.html()
-        assert "somewhere" not in page and tmp_path.name not in page and "run it there" in page
-        pages.append(page.replace("What model.cif.gz holds", "What complex holds").replace(
+        assert "somewhere" not in page and tmp_path.name not in page and "Run it in the folder of the input" in page
+        pages.append(page.replace("Exploratory report: model.cif.gz", "Exploratory report: complex").replace(
             "bindview report: model.cif.gz", "bindview report: complex"))
     assert pages[0] == pages[1] == pages[2]
     # The members of a set are named from the folder that holds them.

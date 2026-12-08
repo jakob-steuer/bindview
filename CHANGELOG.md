@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `bindview report`: the page opens with a plain title, `Exploratory report: <input>`, and a shorter introduction of how to use the code above each figure; its sections are `What was found`, `Figures` and `Found but not drawn`. The Colab notebook unpacks an uploaded zip into a folder of its own name, so the title names the upload. No figure changes.
+
 ## 0.4.0 - 2026-12-07
 
 - `pictures="dark"` on `Interface.book()`, `Diagram.book()`, `Diagram.pocket()` and `Diagram.sticks()`, with `theme="dark"`: the pictures of the surfaces, what lies on them and the view of the sticks drawn for a dark page. The body is a mid grey; the haze of what is far, the face of a cut and the halos under words and lines take the page's dark; what lies on a picture takes the dark palette of the scheme. By default the pictures stay light in every theme, as before, and no figure changes. Refused with `theme="auto"`: a picture cannot follow the reader.
