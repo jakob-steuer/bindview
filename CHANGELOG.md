@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `resolution=` on `Interface.book()`, `Diagram.book()`, `Diagram.pocket()` and `Diagram.sticks()`: the pictures of the surfaces with 2 or 3 pixels each way where they had one, for a figure printed large (at 3, a book printed 17 cm wide has about 350 pixels to the inch where it had 120). Nothing else in the figure changes: its layout, text and lines are those of `resolution=1`. It takes longer, an interface's book about 17 s at 2 and a minute at 3 where it took 2 s, and the file grows by half and doubles. By default a figure is as it was.
 - `bindview report`: the page opens with a plain title, `Exploratory report: <input>`, and a shorter introduction of how to use the code above each figure; its sections are `What was found`, `Figures` and `Found but not drawn`. The Colab notebook unpacks an uploaded zip into a folder of its own name, so the title names the upload. No figure changes.
 
 ## 0.4.0 - 2026-12-07

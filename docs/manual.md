@@ -473,6 +473,7 @@ same face as a flat map of residues.
 ```python
 opened = dia.book()                     # the ligand's pocket, opened like a book
 dia.book(theme="dark", pictures="dark")  # for a dark page, the pictures too
+dia.book(resolution=3)                  # for print: the pictures with 3 by 3 pixels where they had 1
 dia.pocket(residues=True)               # the diagram, with the pocket seen from its open side and cut open below
 sticks = dia.sticks()                   # the diagram, with its contacts as 3D sticks below; kinds= picks some
 print(sticks.data["sticks"]["camera"])  # the view, for a structure viewer to show the same
@@ -489,6 +490,11 @@ Pointing at a residue in one panel lights it up in the others; `interactive=Fals
 `colors=` work as for `render()`. The surface pictures and the 3D view stay light unless you also pass
 `pictures="dark"`, as the dark versions on this page do (not with `theme="auto"`). A figure with pictures takes a few
 seconds and 150 to 250 KB; `surfaces=False` draws the flat map alone, without pictures.
+
+The pictures have one pixel for each unit of the figure: about 120 to the inch when a figure fills a page 17 cm
+wide. Text and lines are drawn as lines and stay sharp at any size. For a figure printed large, `resolution=2` or
+`3` gives the pictures two or three times the pixels each way and changes nothing else; a book then takes about
+20 seconds or a minute and 300 or 450 KB.
 
 ## The look
 

@@ -773,9 +773,11 @@ def _backdrop(cx: book.Complex, at: np.ndarray, bounds, scale: float, head: floa
     colours = np.tile(np.array([0.42, 0.45, 0.50] if dark else [0.90, 0.91, 0.93]), (int(protein.sum()), 1))
     x0, x1, y0, y1 = bounds
     extra, k = 3.6, scale / 2.0                 # drawn a little beyond the page and trimmed: the surface is worn
+    fine = openbook.RESOLUTION.get()
+    k = k * fine
     img, _ = surface.render(at[protein], [e for e, k_ in zip(cx.elements, protein) if k_], colours,      # back at an edge
                             (x0 - extra, x1 + extra, y0 - extra, y1 + extra), k, flat=0.55, cut=0.0,
-                            ground=surface.DARK_GROUND if dark else None)
+                            ground=surface.DARK_GROUND if dark else None, fine=fine)
     trim = int(round(extra * k))
     img = img[trim:img.shape[0] - trim, trim:img.shape[1] - trim]
     rows, cols = img.shape[:2]                                  # the body goes on beyond the page: it fades out

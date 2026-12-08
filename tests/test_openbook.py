@@ -306,3 +306,24 @@ def test_kinds_name_residues_as_residues_does_and_a_guess_is_refused():
         pep.book("area", categories={"lost": "#d64545"}, surfaces=False)
     with pytest.raises(BindviewError, match="give each kind its colour"):
         pep.book(colour={f"P:{n}": f"kind {n}" for n in range(1, 8)}, surfaces=False)
+
+
+def sizes_shown(svg: str) -> list:
+    """The width and height every picture is shown at, in units of the figure, in the order of the figure."""
+    return [tuple(float(re.search(rf'\b{a}="([\d.]+)"', tag).group(1)) for a in ("width", "height"))
+            for tag in re.findall(r"<image\b[^>]*>", svg)]
+
+
+def test_a_finer_resolution_sharpens_the_pictures_and_moves_nothing():
+    """``resolution=2``: every picture has two by two pixels where it had one, the borders of the regions on the
+    flat map among them, and everything else in the figure is what it is at 1."""
+    pep = conftest.chains_interface("mhc_peptide", "A", "P")
+    plain, fine = pep.book().svg, pep.book(resolution=2).svg
+    shown = sizes_shown(fine)
+    assert len(shown) == len(pictures(fine)) == len(pictures(plain)) >= 4
+    for (w, h), picture in zip(shown, pictures(fine)):
+        assert picture.size == (round(2 * w), round(2 * h))
+    assert PICTURE.sub("", fine) == PICTURE.sub("", plain)
+    for wrong in (0, 4, 1.5, True, "2"):
+        with pytest.raises(BindviewError, match="resolution"):
+            pep.book(resolution=wrong, surfaces=False)

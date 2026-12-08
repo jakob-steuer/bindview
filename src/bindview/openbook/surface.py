@@ -144,7 +144,7 @@ DARK_GROUND = {"haze": (0.059, 0.090, 0.165), "paper": (0.215, 0.250, 0.310), "h
 def render(xyz: np.ndarray, elements, colours: np.ndarray, bounds, scale: float, oversample: int = 2,
            probe: float = PROBE, flat: float = 0.0, light=(-0.45, 0.55, 0.70),
            groups: "np.ndarray | None" = None, licorice=None, cut: "float | None" = None, hatched: bool = True,
-           ground: "dict | None" = None) -> "tuple[np.ndarray, np.ndarray | None]":
+           ground: "dict | None" = None, fine: int = 1) -> "tuple[np.ndarray, np.ndarray | None]":
     """An RGBA picture (uint8) of the surface of these atoms, seen from +z.
 
     ``colours`` is one RGB triple (0 to 1) per atom. ``flat`` between 0 and 1 takes the shading out, for a
@@ -155,7 +155,9 @@ def render(xyz: np.ndarray, elements, colours: np.ndarray, bounds, scale: float,
     in front of the surface where they are in front of it and hidden by it where they are not. ``cut``
     is a height: what is in front of it is taken away, and where the body is cut through, the cut is
     drawn as a flat, hatched face (the sticks are not cut); without ``hatched`` as a flat, plain one. ``ground``:
-    the picture is for a dark page (:data:`DARK_GROUND`); without it, for a white one.
+    the picture is for a dark page (:data:`DARK_GROUND`); without it, for a white one. ``fine``: ``scale`` is that
+    many times the usual one (``resolution=`` of a figure), and the lines, borders and creases are as wide on the
+    page as in a picture of the usual size.
     """
     s = scale * oversample
     rad = radii(elements)
@@ -208,8 +210,8 @@ def render(xyz: np.ndarray, elements, colours: np.ndarray, bounds, scale: float,
     # Lines where one part of the surface stands in front of another, and around the whole.
     step = np.zeros_like(z0)
     for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0)):
-        step = np.maximum(step, np.abs(z0 - np.roll(z0, (dy, dx), axis=(0, 1))))
-    crease = np.clip((blur((step > 1.3).astype(float), 1, 1) * mask), 0.0, 1.0)
+        step = np.maximum(step, np.abs(z0 - np.roll(z0, (dy * fine, dx * fine), axis=(0, 1))))
+    crease = np.clip((blur((step > 1.3).astype(float), fine, 1) * mask), 0.0, 1.0)
     inner = wear_edge(mask, max(1, int(round(0.16 * s))))
     rim = mask & ~inner
     ink = np.array([0.20, 0.23, 0.28])
@@ -221,7 +223,7 @@ def render(xyz: np.ndarray, elements, colours: np.ndarray, bounds, scale: float,
         lines_, face = ((0.66, 0.69, 0.73), (0.87, 0.88, 0.90)) if ground is None else (ground["hatch"], ground["paper"])
         paper = np.where((hatch & hatched)[..., None], np.array(lines_), np.array(face))
         rgb = np.where(cut_face[..., None], paper, rgb)
-        around = cut_face & ~wear_edge(cut_face, max(1, int(round(0.10 * s)))) & wear_edge(mask, 2)
+        around = cut_face & ~wear_edge(cut_face, max(1, int(round(0.10 * s)))) & wear_edge(mask, 2 * fine)
         rgb = np.where(around[..., None], ink, rgb)
     if stick.any():                                              # a dark edge, so a stick reads on any ground
         edge_of = stick & ~wear_edge(stick, max(1, int(round(0.045 * s))))
@@ -241,6 +243,8 @@ def render(xyz: np.ndarray, elements, colours: np.ndarray, bounds, scale: float,
             other = np.roll(g, -1, axis=axis)
             differs = (g != other) & (g > -2) & (other > -2)
             edge |= differs | np.roll(differs, 1, axis=axis)
+            for j in range(2, fine + 1):                     # as wide on the page in a finer picture
+                edge |= np.roll(differs, j, axis=axis) | np.roll(differs, 1 - j, axis=axis)
         border = np.clip(blur(edge.astype(float), max(1, int(round(0.10 * s))), 2) * 2.4, 0.0, 1.0)[..., None]
         rgb = rgb * (1.0 - 0.92 * border) + 0.92 * border
         in_front = g[:h:oversample, :w:oversample]

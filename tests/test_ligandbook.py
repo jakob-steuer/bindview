@@ -177,3 +177,17 @@ def test_what_is_refused(kit):
         kit.sticks(kinds="hbond")
     with pytest.raises(BindviewError, match="pictures"):
         kit.sticks(pictures="grey")
+
+
+def test_a_finer_resolution_sharpens_the_protein_behind_the_sticks(kit):
+    """``resolution=2`` on the view of the sticks: the protein behind them has twice the pixels each way (it is shown
+    at a size of its own, so to a pixel), and the rest of the figure is unchanged. (The pictures of the books, which
+    are laid out on their pixels, are looked at in ``test_openbook``.)"""
+    from test_openbook import pictures
+
+    plain, fine = kit.sticks(backdrop=True).svg, kit.sticks(backdrop=True, resolution=2).svg
+    ((a,), (b,)) = pictures(plain), pictures(fine)
+    assert abs(b.size[0] / a.size[0] - 2) < 0.01 and abs(b.size[1] / a.size[1] - 2) < 0.01
+    assert PICTURE.sub("", fine) == PICTURE.sub("", plain)
+    with pytest.raises(BindviewError, match="resolution"):
+        kit.book(resolution=5)

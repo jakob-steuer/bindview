@@ -660,6 +660,16 @@ c-Kit (`kit_imatinib`).
 | `Diagram.pocket()` | 217 KB | 469 KB | 239 KB | 2.8 s |
 | `Diagram.sticks()` | 173 KB, no pictures | | 195 KB | 0.1 s |
 
+**`resolution=`**, the pixels of a picture for each unit of the figure, on the same systems (WebP; CPU time of one
+run each):
+
+| figure | `resolution=1` | `2` | `3` |
+|---|---|---|---|
+| `Interface.book()` | 216 KB, 2.2 s | 320 KB, 17 s | 440 KB, 67 s |
+| `Diagram.book()` | 150 KB, 3.4 s | 280 KB, 18 s | 410 KB, 64 s |
+| `Diagram.pocket()` | 200 KB, 2.6 s | 290 KB, 21 s | 420 KB, 87 s |
+| `Diagram.sticks(backdrop=True)` | 170 KB, 0.6 s | 200 KB, 4.2 s | 240 KB, 17 s |
+
 * **How the CPU time was measured:** the lowest of several runs on one core of an Apple-silicon laptop, for a diagram
   or interface drawn for the first time. On a busy machine the same figure took up to five times as long.
 
@@ -726,6 +736,13 @@ c-Kit (`kit_imatinib`).
 * **Pictures** are stored as WebP at quality 80 (Pillow, method 4), or as PNG written by bindview. Their bytes follow
   the release of libwebp, or of zlib, so the stored figures of the tests (`tests/golden/openbook`) name each picture
   by its size and compare the rest. Under six hash seeds, `Diagram.book()` gave the same figure.
+* **Resolution:** a picture has one pixel for each unit of the figure (the protein behind the sticks of
+  `sticks(backdrop=True)` one for every two), drawn two by two and averaged. `resolution=2` or `3` draws it with
+  that many times the pixels each way, on the grid of the usual one: the figure is laid out on the usual picture,
+  so nothing else in it changes, and the lines, creases and borders on a picture are as wide on the page. The
+  probe that smooths the surface is rolled at the finer size, which is most of the time: rolled at the usual size
+  and interpolated it took a sixth of the time, but left streaks and broken creases that show when the figure is
+  printed at that size.
 * **On a page:**
   * No `id` and no script.
   * `data-residue-number` on every residue.

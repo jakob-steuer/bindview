@@ -247,6 +247,18 @@ PICTURES: "ContextVar[Palette]" = ContextVar("openbook_pictures", default=LIGHT)
 #: The page the pictures are drawn for: ``"light"`` (in every theme, the default) or ``"dark"`` (``pictures="dark"``).
 GROUND: "ContextVar[str]" = ContextVar("openbook_ground", default="light")
 PICTURE_GROUNDS = ("light", "dark")
+#: How many pixels a picture has for each unit of the figure (``resolution=``): 1, as it always had, or more,
+#: for a figure printed large. The figure is laid out on the picture of one pixel to the unit, so nothing moves.
+RESOLUTION: "ContextVar[int]" = ContextVar("openbook_resolution", default=1)
+RESOLUTIONS = (1, 2, 3)
+
+
+def resolution_of(value: Any) -> int:
+    """``resolution=`` as one of :data:`RESOLUTIONS`, or a ValueError that says what it may be."""
+    if isinstance(value, bool) or not isinstance(value, (int, np.integer)) or int(value) not in RESOLUTIONS:
+        raise ValueError(f"resolution={value!r} is not one of 1, 2 or 3: the pixels of a picture for each unit "
+                         "of the figure")
+    return int(value)
 
 
 def bodies() -> "tuple[tuple[float, float, float], ...]":
@@ -751,21 +763,37 @@ def _picture(xyz: np.ndarray, elements, colours: np.ndarray, bounds, scale: floa
     """The surface of these atoms inside ``bounds`` as a PNG in a data address, with its size in pixels."""
     extra = 2.2
     x0, x1, y0, y1 = bounds
-    img, front = surface.render(xyz, elements, colours, (x0 - extra, x1 + extra, y0 - extra, y1 + extra), scale,
+    wide = (x0 - extra, x1 + extra, y0 - extra, y1 + extra)
+    ground = surface.DARK_GROUND if GROUND.get() == "dark" else None
+    img, front = surface.render(xyz, elements, colours, wide, scale,
                                 flat=flat, groups=groups, licorice=licorice, cut=cut, hatched=hatched,
-                                ground=surface.DARK_GROUND if GROUND.get() == "dark" else None)
+                                ground=ground)
     trim = int(round(extra * scale))
     img = img[trim:img.shape[0] - trim, trim:img.shape[1] - trim].copy()
     if front is not None:
         front = front[trim:front.shape[0] - trim, trim:front.shape[1] - trim]
+    rows, cols = img.shape[:2]
+    k = RESOLUTION.get()
+    if k > 1:          # the same picture with k by k pixels where that one has one, on its grid: nothing moves
+        fine, _ = surface.render(xyz, elements, colours, wide, scale * k, flat=flat, groups=groups,
+                                 licorice=licorice, cut=cut, hatched=hatched, ground=ground, fine=k)
+        img = _part(fine, k * trim, k * rows, k * cols)
     if fade > 0.0:                                        # a body that goes on beyond the page fades out
         h, w = img.shape[:2]
-        n = max(1, int(round(fade * scale)))
+        n = max(1, int(round(fade * scale * k)))
         edge = np.minimum(np.minimum(np.arange(w)[None, :], np.arange(w)[None, ::-1]),
                           np.minimum(np.arange(h)[:, None], np.arange(h)[::-1, None])) / n
         s = np.clip(edge, 0.0, 1.0)
         img[..., 3] = (img[..., 3] * (s * s * (3.0 - 2.0 * s))).astype(np.uint8)
-    return address(img), img.shape[1], img.shape[0], front
+    return address(img), cols, rows, front
+
+
+def _part(img: np.ndarray, at: int, rows: int, cols: int) -> np.ndarray:
+    """``rows`` by ``cols`` of ``img`` from ``at`` down and in; what lies beyond it is empty."""
+    out = np.zeros((rows, cols, img.shape[2]), dtype=img.dtype)
+    part = img[at:at + rows, at:at + cols]
+    out[:part.shape[0], :part.shape[1]] = part
+    return out
 
 
 def picture(view: np.ndarray, cx: book.Complex, colours: np.ndarray, bounds, scale: float, which=None,
@@ -926,6 +954,30 @@ def numerals(cx: book.Complex, side, middles, boxes, bounds, front, radius: floa
 def lands(boxes_of, w: float, h: float, top: float, reach: float = 21.0, fine: int = 2):
     """The sheet divided among the regions: every place within ``reach`` of a box belongs to the region of
     the nearest box. Comes back as a transparent picture of the borders, and as the region per pixel."""
+    who = _nearest(boxes_of, w, h, top, reach, fine)
+    k = RESOLUTION.get()
+    drawn = who if k == 1 else _nearest(boxes_of, w, h, top, reach, fine * k)
+    rows, cols = drawn.shape
+    edge = np.zeros(drawn.shape, dtype=bool)
+    for axis in (0, 1):
+        differs = drawn != np.roll(drawn, -1, axis=axis)
+        edge |= differs | np.roll(differs, 1, axis=axis)
+        for j in range(2, k + 1):                         # as wide on the page in a finer picture
+            edge |= np.roll(differs, j, axis=axis) | np.roll(differs, 1 - j, axis=axis)
+    edge[:k, :] = edge[-k:, :] = edge[:, :k] = edge[:, -k:] = False
+    alpha = np.clip(surface.blur(edge.astype(float), k, 1) * 1.6, 0.0, 1.0)
+    rgba = np.zeros(drawn.shape + (4,))
+    rgba[..., :3] = rgb(QUIET)
+    rgba[..., 3] = 0.75 * alpha
+    small = rgba[:(rows // fine) * fine, :(cols // fine) * fine].reshape(rows // fine, fine, cols // fine, fine, 4)
+    img = (np.clip(small.mean(axis=(1, 3)), 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)
+    tall, wide = who.shape[0] // fine, who.shape[1] // fine
+    src = address(img[:k * tall, :k * wide])
+    return src, wide, tall, who[::fine, ::fine]
+
+
+def _nearest(boxes_of, w: float, h: float, top: float, reach: float, fine: int) -> np.ndarray:
+    """The region of the nearest box within ``reach``, on a grid of ``fine`` places to the unit (-1: none)."""
     cols, rows = int(w * fine), int(h * fine)
     gx, gy = np.meshgrid((np.arange(cols) + 0.5) / fine, top + (np.arange(rows) + 0.5) / fine)
     best, who = np.full(gx.shape, np.inf), np.full(gx.shape, -1)
@@ -936,19 +988,7 @@ def lands(boxes_of, w: float, h: float, top: float, reach: float = 21.0, fine: i
             best[closer] = d[closer]
             who[closer] = g
     who[best > reach] = -1
-    edge = np.zeros(who.shape, dtype=bool)
-    for axis in (0, 1):
-        differs = who != np.roll(who, -1, axis=axis)
-        edge |= differs | np.roll(differs, 1, axis=axis)
-    edge[0, :] = edge[-1, :] = edge[:, 0] = edge[:, -1] = False
-    alpha = np.clip(surface.blur(edge.astype(float), 1, 1) * 1.6, 0.0, 1.0)
-    rgba = np.zeros(who.shape + (4,))
-    rgba[..., :3] = rgb(QUIET)
-    rgba[..., 3] = 0.75 * alpha
-    small = rgba[:(rows // fine) * fine, :(cols // fine) * fine].reshape(rows // fine, fine, cols // fine, fine, 4)
-    img = (np.clip(small.mean(axis=(1, 3)), 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)
-    src = address(img)
-    return src, img.shape[1], img.shape[0], who[::fine, ::fine]
+    return who
 
 
 # ---------------------------------------------------------------------------------------- the whole, closed and opened
@@ -1667,14 +1707,15 @@ def nested(light: Palette, dark: Palette) -> str:
 
 
 def finished(make: "Callable[[], Sketch]", words: str, theme: "str | Palette", colors: str, surfaces: "str | bool",
-             inner: bool = False, pictures: str = "light") -> "tuple[str, Sketch, str]":
+             inner: bool = False, pictures: str = "light", resolution: int = 1) -> "tuple[str, Sketch, str]":
     """A figure of a ligand (:mod:`.ligand`, :mod:`.pocket`, :mod:`.view3d`) as a figure of the package: ``make``
     draws it with the palette of the pictures and the encoding of ``surfaces``; it is then framed, named ``words``,
     and painted for ``theme`` and ``colors``. ``inner``: it holds a figure of the library, drawn for the same theme.
-    ``pictures``: the page the pictures are drawn for (:func:`settings`). Returns the SVG, the sketch, and the name
-    of the theme."""
+    ``pictures``: the page the pictures are drawn for (:func:`settings`). ``resolution``: the pixels of a picture
+    for each unit of the figure (:data:`RESOLUTION`). Returns the SVG, the sketch, and the name of the theme."""
     ground = pictures
     page, pictures_, dark, theme_name, page_is_dark = settings(theme, colors, surfaces, ground)
+    fine = RESOLUTION.set(resolution_of(resolution))
     encoding = ENCODING.set("png" if surfaces is False else str(surfaces))
     palette = PICTURES.set(pictures_)
     grounded = GROUND.set(ground)
@@ -1684,6 +1725,7 @@ def finished(make: "Callable[[], Sketch]", words: str, theme: "str | Palette", c
         ENCODING.reset(encoding)
         PICTURES.reset(palette)
         GROUND.reset(grounded)
+        RESOLUTION.reset(fine)
     svg = paint(framed(sketch.svg, words), page, pictures_, dark, page_is_dark, pictures_dark=ground == "dark")
     if inner and dark is not None:
         at = svg.index(">") + 1
@@ -1694,7 +1736,7 @@ def finished(make: "Callable[[], Sketch]", words: str, theme: "str | Palette", c
 def draw(cx: book.Complex, colour: "str | Categories" = "area", names: str = "contacts", lines: str = "all", regions: bool = True,
          sticks: str = "element", surfaces: "str | bool" = "webp", theme: "str | Palette" = "light",
          colors: str = "standard", interactive: bool = True, title: "str | None" = None, pictures: str = "light",
-         mask: "Mask | None" = None) -> "tuple[str, dict, str]":
+         mask: "Mask | None" = None, resolution: int = 1) -> "tuple[str, dict, str]":
     """The open book as a figure of the package: the SVG, what it says as data, and its theme.
 
     ``surfaces``: ``"webp"`` (the default) or ``"png"``, how the pictures of the surfaces are stored, or ``False`` for
@@ -1707,10 +1749,12 @@ def draw(cx: book.Complex, colour: "str | Categories" = "area", names: str = "co
     one with ``data-active`` on the figure (its number, or its chain and number). ``pictures``: ``"dark"`` draws the
     pictures, and what lies on them, for a dark page too (:func:`settings`). ``mask``: residues another protein
     lacks (:class:`Mask`), marked in the flat map and counted under the key and in ``facts["absent"]``.
+    ``resolution``: the pixels of a picture for each unit of the figure (:data:`RESOLUTION`).
     """
     ground = pictures
     page, on_pictures, dark, theme_name, page_is_dark = settings(theme, colors, surfaces, ground)
     kinds = _KINDS[_one_of(lines, LINES, "lines")]
+    fine = RESOLUTION.set(resolution_of(resolution))
     token = ENCODING.set("png" if surfaces is False else str(surfaces))
     grounded = GROUND.set(ground)
     try:
@@ -1725,6 +1769,7 @@ def draw(cx: book.Complex, colour: "str | Categories" = "area", names: str = "co
     finally:
         ENCODING.reset(token)
         GROUND.reset(grounded)
+        RESOLUTION.reset(fine)
     svg = framed(svg, title if title is not None else f"{cx.names[0]} and {cx.names[1]}, opened like a book")
     svg = numbered(svg, cx.residues)
     if interactive:

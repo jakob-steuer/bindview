@@ -1047,7 +1047,7 @@ class Diagram:
     def book(self, colour: str = "area", *, cut: "bool | None" = None, theme: "str | Palette" = "light",
              colors: str = "standard", surfaces: "str | bool" = "webp", interactive: bool = True,
              title: "str | None" = None, pictures: str = "light", absent: Any = None,
-             absent_label: "str | None" = None, absent_style: str = "marked") -> RenderResult:
+             absent_label: "str | None" = None, absent_style: str = "marked", resolution: int = 1) -> RenderResult:
         """The ligand in its pocket opened like a book (:mod:`bindview.openbook.ligand`), in four panels: **a** the
         complex as it stands, from the side, **b** opened, **c** the face that holds the ligand, large, with the
         ligand as licorice and its contacts from atom to atom, **d** the same frame as a flat map, with a box for
@@ -1057,8 +1057,10 @@ class Diagram:
         ``"class"``, or ``"plddt"`` for a model that states it. ``cut``: whether the protein is cut along the
         ligand's plane, the two halves of the pocket then being the two pages; by default it is cut where the
         halves show more of what the ligand covers than a look from the ligand's side does. ``surfaces``: ``"webp"``
-        or ``"png"``, how the pictures are stored. ``theme`` and ``colors`` as for :meth:`render`; the pictures are
-        light in every theme, unless ``pictures="dark"``: then they, and what lies on them, are drawn for a dark page
+        or ``"png"``, how the pictures are stored. ``resolution``: the pixels of a picture for each unit of the
+        figure, ``1`` (as always), ``2`` or ``3``, for a figure printed large: only the pictures are sharper, and
+        nothing moves; it takes about 5 to 8 times as long at 2, and 20 to 35 times at 3. ``theme`` and ``colors``
+        as for :meth:`render`; the pictures are light in every theme, unless ``pictures="dark"``: then they, and what lies on them, are drawn for a dark page
         too (with a theme of its own, not ``"auto"``, which a picture cannot follow). ``interactive``: pointing at a
         residue in c or d marks it in both (a style sheet in the figure, no script), and so does a page with
         ``data-active`` on the figure. ``absent``, ``absent_label`` and ``absent_style``: residues that another protein
@@ -1079,12 +1081,12 @@ class Diagram:
         name = self.name or "the ligand"
         return self._sketch("book", lambda: ligand.panels(self, colour, cut, interactive, absent=given),
                             title if title is not None else f"{name} in its pocket, opened like a book",
-                            theme, colors, surfaces, inner=False, pictures=pictures)
+                            theme, colors, surfaces, inner=False, pictures=pictures, resolution=resolution)
 
     def pocket(self, style: str = "detailed", colour: str = "area", *, residues: bool = False,
                effort: str = "full", theme: "str | Palette" = "light", colors: str = "standard",
                surfaces: "str | bool" = "webp", interactive: bool = True, title: "str | None" = None,
-               pictures: str = "light") -> RenderResult:
+               pictures: str = "light", resolution: int = 1) -> RenderResult:
         """The diagram, and under it the pocket in three panels (:mod:`bindview.openbook.pocket`): **a** the pocket
         from its most open side, the ligand as licorice, showing through pale where the protein covers it; **b**,
         **c** the pocket cut along the ligand's own plane and opened like a book, each half seen from the cut.
@@ -1092,8 +1094,8 @@ class Diagram:
         ``style``, ``effort``, ``theme`` and ``colors`` are those of the diagram (:meth:`render`); the pictures are
         light in every theme, unless ``pictures="dark"`` (as for :meth:`book`). ``colour``: what the pocket is coloured by, ``"area"``, ``"class"``, ``"contacts"``,
         or ``"plddt"`` for a model that states it. ``residues``: the residues that make a contact drawn into the
-        two halves, faintly, as thin sticks. ``surfaces`` as for :meth:`book`. ``interactive``: a residue pointed
-        at in the diagram is marked in the panels and the other way round.
+        two halves, faintly, as thin sticks. ``surfaces`` and ``resolution`` as for :meth:`book`. ``interactive``: a
+        residue pointed at in the diagram is marked in the panels and the other way round.
 
         Needs a diagram made from a structure. Returns a :class:`RenderResult` whose ``data["pocket"]`` says what
         the figure holds; the warnings are the diagram's.
@@ -1104,13 +1106,13 @@ class Diagram:
         return self._sketch("pocket", lambda: pocket.figure(self, style, colour, residues, effort, theme, colors,
                                                             interactive),
                             title if title is not None else f"{name}: its diagram, and its pocket in three dimensions",
-                            theme, colors, surfaces, inner=True, pictures=pictures)
+                            theme, colors, surfaces, inner=True, pictures=pictures, resolution=resolution)
 
     def sticks(self, style: str = "detailed", *, effort: str = "full", plddt_colors: bool = False,
                labels: bool = True, distances: bool = True, lean: Any = "auto", kinds: "Sequence[str] | None" = None,
                backdrop: bool = False, theme: "str | Palette" = "light", colors: str = "standard",
                surfaces: "str | bool" = "webp", interactive: bool = True, title: "str | None" = None,
-               pictures: str = "light") -> RenderResult:
+               pictures: str = "light", resolution: int = 1) -> RenderResult:
         """The diagram, and under it the ligand and the residues it is in contact with as sticks in three
         dimensions (:mod:`bindview.openbook.view3d`), seen from where the diagram is drawn from: a residue is at
         about the same place in both. The contacts run from atom to atom, with their lengths.
@@ -1122,7 +1124,8 @@ class Diagram:
         ``"auto"`` leans the ligand's plane by a few degrees where that uncovers what lies in front of the ligand
         or behind it, ``0`` keeps it flat (the diagram's pose exactly), or two angles in degrees (back, to the
         left). ``kinds``: only these kinds of contact and the residues that make them. ``backdrop``: the protein
-        behind the middle of the ligand, cut and pale, under the sticks, stored as ``surfaces`` says.
+        behind the middle of the ligand, cut and pale, under the sticks, stored as ``surfaces`` says, with the pixels
+        of ``resolution`` (as for :meth:`book`).
         ``interactive``: a residue pointed at in the diagram is marked in the view and the other way round.
 
         Needs a diagram made from a structure. Returns a :class:`RenderResult` whose ``data["sticks"]`` says what
@@ -1136,10 +1139,10 @@ class Diagram:
                    "kinds": kinds, "backdrop": backdrop}
         return self._sketch("sticks", lambda: view3d.figure(self, style, effort, theme, colors, interactive, **options),
                             title if title is not None else f"{name}: its diagram, and its contacts in three dimensions",
-                            theme, colors, surfaces, inner=True, pictures=pictures)
+                            theme, colors, surfaces, inner=True, pictures=pictures, resolution=resolution)
 
     def _sketch(self, what: str, make: Any, words: str, theme: "str | Palette", colors: str, surfaces: "str | bool",
-                inner: bool, pictures: str = "light") -> RenderResult:
+                inner: bool, pictures: str = "light", resolution: int = 1) -> RenderResult:
         """One of the figures of :mod:`bindview.openbook` for this ligand, as a result of the package."""
         from .errors import BindviewError
         from .openbook import figure
@@ -1150,7 +1153,8 @@ class Diagram:
             raise BindviewError(f"Diagram.{what}() has pictures: surfaces is 'webp' or 'png' (Interface.book() alone is "
                                 f"drawn without them)")
         try:
-            svg, sketch, theme_name = figure.finished(make, words, theme, colors, surfaces, inner=inner, pictures=pictures)
+            svg, sketch, theme_name = figure.finished(make, words, theme, colors, surfaces, inner=inner, pictures=pictures,
+                                                      resolution=resolution)
         except ValueError as exc:
             raise BindviewError(str(exc)) from None
         return RenderResult(status="ok", svg=svg, figure=what, warnings=list(sketch.warnings), style=what,
