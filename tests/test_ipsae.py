@@ -1,13 +1,15 @@
 """ipSAE: a score of an interface as a whole, worked out from the PAE matrix where it is asked for.
 
-The definition is Dunbrack's (2025) and that of its reference script, which is not run here. What is
-tested: the values of d0 that its authors publish, scores worked out by hand on small matrices, and the
-definition written out as loops and run on the matrices in the repository: three models of the AlphaFold
-database, each cut between two domains, and the predicted TNF trimer.
+The definition is Dunbrack's (2025) and that of its reference script. What is tested: the values of d0 that
+its authors publish, scores worked out by hand on small matrices, the definition written out as loops, and the
+numbers the reference script gives (run once, outside the repository, and written down here), all on the
+matrices in the repository: three models of the AlphaFold database, each cut between two domains, and the
+predicted TNF trimer.
 """
 
 from __future__ import annotations
 
+import itertools
 import json
 
 import numpy as np
@@ -237,6 +239,42 @@ def test_the_same_between_two_chains_of_a_real_matrix():
     assert score.residues == (157, 157) and not score.same_chain and score.left_out == 0
     # No residue of this model is taken atom by atom: with the model or without it, the same.
     assert ipsae(pae, first, second, structure=st) == score and score.by_alpha_carbon == 0
+
+
+#: ipSAE as its authors' script gives it on the same matrices: ipsae.py of github.com/DunbrackLab/IPSAE at commit
+#: 6174cf9 (its version 4; MIT), the column ipSAE of its rows of type asym, run with the cut-off as both its PAE
+#: and its distance cut-off. The two domains of a model of the AlphaFold database went in as chains X and Y, with
+#: the rows and columns of their residues alone; the trimer as Boltz wrote it. The script is not part of the
+#: repository. Six decimals, as it prints them. By case, cut-off, and the side aligned on and the side scored.
+REFERENCE = {
+    "afdb_fah": {10.0: {"XY": 0.924404, "YX": 0.891959}, 15.0: {"XY": 0.924404, "YX": 0.891959}},
+    "afdb_apobec3d": {10.0: {"XY": 0.015385, "YX": 0.020804}, 15.0: {"XY": 0.016530, "YX": 0.032162}},
+    "afdb_tectb": {10.0: {"XY": 0.048552, "YX": 0.106602}, 15.0: {"XY": 0.117977, "YX": 0.143079}},
+    "trimer, draw 0": {cutoff: {"AB": 0.912859, "BA": 0.910366, "AC": 0.910608, "CA": 0.918154, "BC": 0.913208,
+                                "CB": 0.908238} for cutoff in (10.0, 15.0)},
+    "trimer, draw 1": {10.0: {"AB": 0.910233, "BA": 0.914370, "AC": 0.917110, "CA": 0.914794, "BC": 0.912395,
+                              "CB": 0.914791},
+                       15.0: {"AB": 0.901248, "BA": 0.905362, "AC": 0.908197, "CA": 0.905785, "BC": 0.903446,
+                              "CB": 0.905744}},
+}
+
+
+@pytest.mark.parametrize("case", sorted(REFERENCE))
+def test_the_authors_script_gives_the_same_numbers(case):
+    if case.startswith("afdb"):
+        pae, first, second = domains(case)
+        sides = {"X": first, "Y": second}
+    else:
+        draw = int(case[-1])
+        st = trimer_structure(draw)
+        pae = Pae.read(trimer_file("pae", draw), st)
+        sides = {c: [k for k in st.residues() if k.chain == c] for c in "ABC"}
+    for cutoff, expected in REFERENCE[case].items():
+        found = {}
+        for one, two in itertools.combinations(sorted(sides), 2):
+            score = ipsae(pae, sides[one], sides[two], cutoff)
+            found[one + two], found[two + one] = score.forward.value, score.backward.value
+        assert found == pytest.approx(expected, abs=1e-6), cutoff
 
 
 def test_two_parts_of_one_chain_are_found_by_number_and_said_to_be_of_one_chain():

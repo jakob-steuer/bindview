@@ -521,9 +521,11 @@ directions. For an aligned residue i of one side, the residues j of the other wi
 (10 Å, or the number given) are averaged as 1 / (1 + (PAE[i][j] / d0)²), with d0 = max(1, 1.24 · (n − 15)^(1/3) −
 1.8) Å for those n residues (1 Å for fewer than 27; 6.26 Å for 290). The score of a direction is the largest such
 average, 0 where no pair is below the cut-off. It is the definition of its authors (Dunbrack 2025), in the variant
-their script reports as ipSAE. A residue enters by its alpha carbon (a modified residue by the row of its CA), so a
-ligand, an ion or a nucleotide does not; several chains of a participant are one side; draws give the score of each
-and their median. No threshold and no verdict is attached.
+their script reports as ipSAE. Their script (`ipsae.py`, version 4) gives the same numbers, to the six decimals it
+prints, on the predictions of the repository at 10 and 15 Å, in all 18 directions (`tests/test_ipsae.py`). A residue
+enters by its alpha carbon (a modified residue by the row of its CA), so a ligand, an ion or a nucleotide does not;
+several chains of a participant are one side; draws give the score of each and their median. No threshold and no
+verdict is attached.
 
 | open interface (plain table) | contacts | PAE of the contacts | pairs tagged, bold | ipSAE |
 |---|---|---|---|---|
