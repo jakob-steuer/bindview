@@ -18,7 +18,7 @@
   <a href="docs/getting-started.md">Getting started</a> · <a href="docs/manual.md">Manual</a> · <a href="docs/api.md">API</a> · <a href="docs/reference.md">Reference</a>
 </p>
 
-- **Lines end on the atoms that make the contact**: a halogen bond on the halogen, stacking on the ring, a salt bridge on the charged group.
+- **Every figure in one command**: `bindview report model.cif` draws all a file allows, each with its code. Or try it in Colab, with nothing to install.
 - **Pockets and interfaces in 3D**: opened like a book, beside a flat map of their residues.
 - **Confidence, where the file states it**: pLDDT, PAE and ipSAE of models from AlphaFold 3, Boltz or the AlphaFold database.
 - **Readable in print**: nothing overlaps and no text is under 5 pt at your page width; otherwise you get a table of the contacts.
