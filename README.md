@@ -10,7 +10,7 @@
 
 <p align="center">
   <b>Publication-quality figures of molecular interactions:<br>small molecules, peptides, RNA, DNA and proteins, from one structure to an ensemble.</b><br>
-  A structure in, one SVG out. Python and command line.
+  From experimental or predicted structures to SVG, in Python or on the command line.
 </p>
 
 <p align="center">
@@ -18,10 +18,11 @@
   <a href="docs/getting-started.md">Getting started</a> · <a href="docs/manual.md">Manual</a> · <a href="docs/api.md">API</a> · <a href="docs/reference.md">Reference</a>
 </p>
 
-- **Every contact ends on what makes it**: a halogen bond on its fluorine, stacking on the ring, a salt bridge at the charged group.
-- **Honest about the model**: pLDDT, PAE and shares of an ensemble are drawn into the figure, or stay out when the file does not declare them.
-- **Legible or refused**: nothing overlaps, and the smallest text is checked against the page you print on.
-- **Yours to change**: every place, colour and setting; by its words, or by dragging in a browser.
+- **Lines end on the atoms that make the contact**: a halogen bond on the halogen, stacking on the ring, a salt bridge on the charged group.
+- **Pockets and interfaces in 3D**: opened like a book, beside a flat map of their residues.
+- **Confidence, where the file states it**: pLDDT, PAE and ipSAE of models from AlphaFold 3, Boltz or the AlphaFold database.
+- **Readable in print**: nothing overlaps and no text is under 5 pt at your page width; otherwise you get a table of the contacts.
+- **Yours to change**: colours, themes and layout, in code or by dragging residues in a browser.
 
 ## Install
 
