@@ -427,6 +427,22 @@ def test_another_cut_off_is_said_in_the_figure():
     assert res.graph.meta["interface"]["ipsae"]["cutoff"] == 15.0
 
 
+def test_the_book_scores_with_the_cut_off_of_its_interface_and_says_which():
+    """The open book coloured by ipSAE takes the cut-off of its interface's ``ipsae=`` (10 Å without one), names it
+    in its key and gives it with the score in ``data["book"]``: the numbers of the figure of the interface, and of
+    the authors' script."""
+    for asked, cutoff in ((False, 10.0), (True, 10.0), (15.0, 15.0)):
+        face = pae_case("afdb_tectb", fresh=True, ipsae=asked)
+        book = face.book(colour="ipsae")
+        facts = book.data["book"]
+        want = REFERENCE["afdb_tectb"][cutoff]
+        assert facts["ipsae_cutoff"] == cutoff
+        assert facts["ipsae"] == pytest.approx([want["XY"], want["YX"]], abs=5e-4)
+        assert f"its term of ipSAE (PAE below {cutoff:g} Å)" in book.svg
+        if face.ipsae:
+            assert [face.ipsae[0].forward, face.ipsae[0].backward] == pytest.approx(facts["ipsae"], abs=5e-4)
+
+
 def test_of_several_draws_it_is_the_median_and_the_figure_gives_each():
     face = trimer(ipsae=True)                           # the two draws that are in the repository
     (score,) = face.ipsae

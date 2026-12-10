@@ -464,8 +464,8 @@ def metric_of(cx: book.Complex, colour: "str | Categories", light: Palette = LIG
                                             "touches (dark: sure)", "0", f"{PAE_TOP:.0f} Å or more"))
     if colour == "ipsae":
         return Metric(colour, lambda r: blend(SURE, cx.ipsae[r.index]) if r.index in cx.ipsae else None,
-                      lambda x, y: ramp_key(x, y, SURE, "sure", "its term of ipSAE: the partner scored, the model "
-                                            "aligned on this residue", "0", "1"))
+                      lambda x, y: ramp_key(x, y, SURE, "sure", f"its term of ipSAE (PAE below {cx.ipsae_cutoff:g} Å): "
+                                            "the partner scored, the model aligned on this residue", "0", "1"))
     if colour == "ensemble":
         n = cx.models
         return Metric(colour, lambda r: blend(SURE, (cx.shared[r.index] * n - 1.0) / max(1.0, n - 1.0))
@@ -1570,6 +1570,7 @@ def facts_of(cx: book.Complex, names: str, kinds) -> dict:
         "between_regions": sum(1 for c in cx.contacts if cx.residues[c.a].region != cx.residues[c.b].region),
         "colours": list(colours_of(cx)),
         "ipsae": [round(v, 3) for v in cx.ipsae_both] if cx.ipsae_both else None,
+        "ipsae_cutoff": cx.ipsae_cutoff if cx.ipsae_both else None,
         "models": cx.models,
     }
 

@@ -1341,7 +1341,8 @@ class Interface:
 
         ``colour``: what a residue is coloured by: ``"area"`` (what the partner covers of it), ``"class"``,
         ``"region"``, ``"contacts"``, and where the model says so much of itself ``"plddt"``, ``"pae"`` and
-        ``"ipsae"``. Or kinds of your own, residue by residue: ``colour={"A:743": "lost", "A:745": "kept", ...}``, with
+        ``"ipsae"`` (with the cut-off of this interface's ``ipsae=``, 10 Å without one, which the key names and
+        ``data["book"]["ipsae_cutoff"]`` holds). Or kinds of your own, residue by residue: ``colour={"A:743": "lost", "A:745": "kept", ...}``, with
         ``categories={"kept": "#8fb9d9", "lost": "#d64545"}``, each kind and its colour in the order of the key (which
         names them all, whether a residue is of one or not; without it, six colours of the package's), and
         ``colour_label``, what the key says over them. A residue is named as ``residues=`` names one, and a name that
@@ -1380,7 +1381,8 @@ class Interface:
         if getattr(self, "_book", None) is None:
             self._book = model.load(self.structure, list(first.chains), list(second.chains), (first.name, second.name),
                                     self.title, pae=self.pae if isinstance(self.pae, Pae) else None,
-                                    contacts=list(self.contacts))
+                                    contacts=list(self.contacts),
+                                    ipsae_cutoff=self.ipsae[0].cutoff if self.ipsae else IPSAE_CUTOFF)
         if show_chain not in ("auto", "always", "never"):
             raise BindviewError(f"show_chain={show_chain!r} is not one of 'auto', 'always' or 'never'")
         self._book.show_chain = show_chain

@@ -82,6 +82,7 @@ class Complex:
     pae: "dict[int, float]" = field(default_factory=dict)         # ångström: mean over the residues it touches
     ipsae: "dict[int, float]" = field(default_factory=dict)       # 0 to 1: the partner scored, the model aligned on it
     ipsae_both: "tuple[float, float] | None" = None               # the score itself, first on second and back
+    ipsae_cutoff: "float | None" = None                           # ångström: the PAE below which a pair counts
     shared: "dict[int, float]" = field(default_factory=dict)      # share of the models of an ensemble it is at the interface in
     models: int = 0                                               # how many models that ensemble has
     shared_says: str = ""                                         # what that share is of, where it is not models
@@ -160,10 +161,12 @@ def accessible(which: np.ndarray, xyz: np.ndarray, rad: np.ndarray, among: np.nd
 
 
 def load(path: "str | Path | Structure", chains_a, chains_b, names, title: str = "",
-         pae: "str | Path | Pae | None" = None, contacts: "list | None" = None) -> Complex:
+         pae: "str | Path | Pae | None" = None, contacts: "list | None" = None,
+         ipsae_cutoff: float = IPSAE_CUTOFF) -> Complex:
     """A complex of two partners, each a list of chains. ``pae`` is the model's matrix of predicted
     aligned errors (AlphaFold 3's ``confidences.json``, the AlphaFold database's ``predicted_aligned_error``
-    file, Boltz's ``pae_*.npz``), for a model that has one. ``contacts`` are those of the interface, as
+    file, Boltz's ``pae_*.npz``), for a model that has one; ``ipsae_cutoff`` is the PAE in ångström below which
+    a pair of residues counts towards ipSAE. ``contacts`` are those of the interface, as
     :class:`~bindview.interface.InterfaceContact` records in either orientation (an :class:`~bindview.Interface`'s);
     without them, the plain table of heavy-atom distances (:func:`~bindview.distance_table.interface_contacts`)."""
     st = path if isinstance(path, Structure) else read_structure(path)
@@ -213,7 +216,7 @@ def load(path: "str | Path | Structure", chains_a, chains_b, names, title: str =
     _complete(cx, typed)
     cx.plddt = confidence
     if pae is not None:
-        errors(cx, pae if isinstance(pae, Pae) else Pae.read(pae, st))
+        errors(cx, pae if isinstance(pae, Pae) else Pae.read(pae, st), ipsae_cutoff)
     group(cx)
     return cx
 
@@ -355,6 +358,7 @@ def errors(cx: Complex, pae: Pae, cutoff: float = IPSAE_CUTOFF) -> None:
             cx.ipsae[i] = float(v)
         best.append(float(values.max()))
     cx.ipsae_both = (best[0], best[1])
+    cx.ipsae_cutoff = float(cutoff)
 
 
 @dataclass
