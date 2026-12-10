@@ -160,6 +160,20 @@ def test_what_another_protein_lacks_is_marked_in_d_and_counted(kit):
         kit.book(absent=[True])
 
 
+def test_the_frame_in_b_says_what_you_ask_or_nothing(kit):
+    """``frame_label=``: the words in the corner of the frame in b that marks what c and d show, ``"c, d"`` by default,
+    words of your own, or none, the frame staying; nothing else in the figure changes."""
+    said = re.compile(r'<text [^>]*>c, d</text>')
+    plain = kit.book().svg
+    assert len(said.findall(plain)) == 1
+    bare, empty, own = (kit.book(frame_label=x).svg for x in (None, "", "G & H"))
+    assert bare == empty == said.sub("", plain)
+    assert own.count(">G &amp; H</text>") == 1 and said.sub("", own).replace(
+        re.search(r'<text [^>]*>G &amp; H</text>', own).group(0), "") == bare
+    with pytest.raises(BindviewError, match="frame_label"):
+        kit.book(frame_label=3)
+
+
 def test_what_is_refused(kit):
     bare = Diagram(kit.ligand, kit.interactions, name=kit.name)
     for what in FIGURES:

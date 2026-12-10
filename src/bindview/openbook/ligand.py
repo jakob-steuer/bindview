@@ -297,9 +297,10 @@ def lost_by_atom(cx: book.Complex) -> "tuple[np.ndarray, float]":
     return lost, max(5.0, float(5.0 * np.ceil(float(lost.max()) / 5.0)))
 
 
-def whole(cx: book.Complex, colour: str, cut: bool, low: bool, who: str, frame) -> str:
+def whole(cx: book.Complex, colour: str, cut: bool, low: bool, who: str, frame, label: str = "c, d") -> str:
     """The first two panels: the complex as it stands, and opened. ``low`` says which half panel c shows,
-    and ``frame`` what of it (the bounds of panel c). ``who`` is the ligand, in a word or two."""
+    and ``frame`` what of it (the bounds of panel c), boxed in panel b with ``label`` in its corner (none if
+    empty). ``who`` is the ligand, in a word or two."""
     metric = openbook.metric_of(cx, colour, openbook.PICTURES.get())
     colours = openbook.atom_colours(cx, metric)
     protein, ligand = cx.side == 0, cx.side == 1
@@ -369,9 +370,9 @@ def whole(cx: book.Complex, colour: str, cut: bool, low: bool, who: str, frame) 
             fy0, fy1 = max(top2, top2 + (y1 - frame[3]) * k2), min(top2 + h, top2 + (y1 - frame[2]) * k2)
             parts.append(f'<rect x="{fx0:.1f}" y="{fy0:.1f}" width="{fx1 - fx0:.1f}" height="{fy1 - fy0:.1f}" '
                          f'fill="none" stroke="{PIC_INK}" stroke-width="0.8"/>'
-                         + openbook.text(fx1 - 4, fy0 + 12, "c, d", 9.5, PIC_INK, "end", "600",
-                                         f' stroke="{PIC_GROUND}" stroke-width="3" stroke-opacity="0.9" '
-                                         'paint-order="stroke"'))
+                         + (openbook.text(fx1 - 4, fy0 + 12, html.escape(label), 9.5, PIC_INK, "end", "600",
+                                          f' stroke="{PIC_GROUND}" stroke-width="3" stroke-opacity="0.9" '
+                                          'paint-order="stroke"') if label else ""))
         if n == 0:
             spine = x + w + between * k2 / 2.0
             parts.append(f'<line x1="{spine:.1f}" y1="{top2 + 6:.1f}" x2="{spine:.1f}" y2="{top2 + h2 - 6:.1f}" '
@@ -753,7 +754,8 @@ def key_of(cx: book.Complex, colour: str, cut: bool, away: bool, of: int, y: flo
 
 
 def panels(diagram: Diagram, colour: str = "area", cut: "bool | None" = None, interactive: bool = True,
-           absent: "tuple[tuple[str, ...], str | None, str] | None" = None) -> openbook.Sketch:
+           absent: "tuple[tuple[str, ...], str | None, str] | None" = None,
+           frame_label: "str | None" = "c, d") -> openbook.Sketch:
     """Four panels for a ligand: **a** the complex as it stands, **b** opened, **c** the face that holds
     the ligand, large, with the ligand as licorice and its contacts from atom to atom, **d** the same
     frame as a flat map with every residue that makes a contact.
@@ -768,9 +770,12 @@ def panels(diagram: Diagram, colour: str = "area", cut: "bool | None" = None, in
     the page around the figure asks for (``data-active="712"`` on its root); without ``interactive``, nothing
     answers the pointer. ``absent``: residues of the protein that another one lacks, as
     :func:`~bindview.openbook.figure.absent_given` gives them: their boxes in d are marked or set back, and the key
-    counts them.
+    counts them. ``frame_label``: the words in the corner of the frame in b that marks what c and d show, or ``None``
+    (or ``""``) for the frame alone, as where the panels are lettered by the page around the figure.
     """
     openbook._one_of(colour, COLOURS, "colour")
+    if frame_label is not None and not isinstance(frame_label, str):
+        raise ValueError(f"frame_label={frame_label!r} is not a str or None")
     full = book.load_ligand(diagram, ("the protein", diagram.name or "the ligand"))
     _, exposed = pocket.open_side(full)
     across, halves = sight.page(full, 0).seen, sight.seen_cut(full, 0)
@@ -806,7 +811,7 @@ def panels(diagram: Diagram, colour: str = "area", cut: "bool | None" = None, in
     bounds = (float(x0), float(x1), float(y0), float(y1))
 
     who = html.escape(cx.names[1]) if len(cx.names[1]) <= 14 else "the ligand"
-    first = whole(cx, colour, cut, low, who, bounds)
+    first = whole(cx, colour, cut, low, who, bounds, frame_label or "")
     title = f"one half of the pocket, with {who} in it" if cut else f"the face of the protein, with {who} on it"
     third = close_up(cx, view, bounds, scale, colour, cut, here, away, title)
     fourth = flat_map(diagram, cx, view, bounds, scale, colour, cut, here, away,

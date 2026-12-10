@@ -474,6 +474,7 @@ same face as a flat map of residues.
 opened = dia.book()                     # the ligand's pocket, opened like a book
 dia.book(theme="dark", pictures="dark")  # for a dark page, the pictures too
 dia.book(resolution=3)                  # for print: the pictures with 3 by 3 pixels where they had 1
+dia.book(frame_label=None)              # the frame in b without its "c, d", where a journal letters the panels
 dia.pocket(residues=True)               # the diagram, with the pocket seen from its open side and cut open below
 sticks = dia.sticks()                   # the diagram, with its contacts as 3D sticks below; kinds= picks some
 print(sticks.data["sticks"]["camera"])  # the view, for a structure viewer to show the same
