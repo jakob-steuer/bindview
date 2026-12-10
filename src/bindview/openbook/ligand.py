@@ -297,10 +297,12 @@ def lost_by_atom(cx: book.Complex) -> "tuple[np.ndarray, float]":
     return lost, max(5.0, float(5.0 * np.ceil(float(lost.max()) / 5.0)))
 
 
-def whole(cx: book.Complex, colour: str, cut: bool, low: bool, who: str, frame, label: str = "c, d") -> str:
+def whole(cx: book.Complex, colour: str, cut: bool, low: bool, who: str, frame, label: str = "c, d",
+          show: str = "ab", boxed: bool = True, letters: "tuple[str, str]" = ("a", "b")) -> str:
     """The first two panels: the complex as it stands, and opened. ``low`` says which half panel c shows,
     and ``frame`` what of it (the bounds of panel c), boxed in panel b with ``label`` in its corner (none if
-    empty). ``who`` is the ligand, in a word or two."""
+    empty), unless not ``boxed``. ``who`` is the ligand, in a word or two. ``show``: which of the two are drawn,
+    at the scale they have side by side; ``letters``: theirs."""
     metric = openbook.metric_of(cx, colour, openbook.PICTURES.get())
     colours = openbook.atom_colours(cx, metric)
     protein, ligand = cx.side == 0, cx.side == 1
@@ -330,27 +332,31 @@ def whole(cx: book.Complex, colour: str, cut: bool, low: bool, who: str, frame, 
     k1, k2 = k1 * shrink, k2 * shrink
     balls = (shut[ligand], 0.92 * surface.radii([e for e, k in zip(cx.elements, ligand) if k]),
              np.tile(np.array(openbook.CARBON), (int(ligand.sum()), 1)))
-    src1, w1, h1, _ = openbook.picture(shut, cx, colours, b1, k1, which=protein, licorice=balls)
-    h2 = (y1 - y0) * k2
+    src1, w1, h1, _ = (openbook.picture(shut, cx, colours, b1, k1, which=protein, licorice=balls) if "a" in show
+                       else ("", 0, 0, None))
+    h2 = (y1 - y0) * k2 if "b" in show else 0.0
     top1, top2 = head + max(0.0, (h2 - h1) / 2.0), head + max(0.0, (h1 - h2) / 2.0)
     tall = max(h1, h2)
-    x = w1 + gap
+    x = w1 + gap if "a" in show else 0.0
     title = (f"cut along the plane of {who} and opened, {who} taken out: a quarter turn each" if cut
              else "opened: a quarter turn each, both faces to the reader")
-    parts = [openbook.heading(0, 14, "a", "as it stands, seen from the side"), openbook.heading(x, 14, "b", title),
-             f'<image href="{src1}" x="0" y="{top1:.1f}" width="{w1}" height="{h1}"/>']
+    parts = ([openbook.heading(0, 14, letters[0], "as it stands, seen from the side")] if "a" in show else []) \
+        + ([openbook.heading(x, 14, letters[1], title)] if "b" in show else []) \
+        + ([f'<image href="{src1}" x="0" y="{top1:.1f}" width="{w1}" height="{h1}"/>'] if "a" in show else [])
     sx = (0.0 - b1[0]) * k1
     ink = openbook.PAGE_INK
-    parts.append(f'<line x1="{sx:.1f}" y1="{top1 - 4:.1f}" x2="{sx:.1f}" y2="{top1 + h1 + 4:.1f}" stroke="{ink}" '
-                 f'stroke-width="0.9" stroke-dasharray="5 3"/>'
-                 f'<path d="M {sx - 20:.1f} {top1 - 9:.1f} q 20 -13 40 0" fill="none" stroke="{ink}" '
-                 f'stroke-width="0.9"/><path d="M {sx - 20:.1f} {top1 - 9:.1f} l 7.5 -1 l -4.6 -6.2 z" fill="{ink}"/>'
-                 f'<path d="M {sx + 20:.1f} {top1 - 9:.1f} l -7.5 -1 l 4.6 -6.2 z" fill="{ink}"/>')
+    if "a" in show:
+        parts.append(f'<line x1="{sx:.1f}" y1="{top1 - 4:.1f}" x2="{sx:.1f}" y2="{top1 + h1 + 4:.1f}" stroke="{ink}" '
+                     f'stroke-width="0.9" stroke-dasharray="5 3"/>'
+                     f'<path d="M {sx - 20:.1f} {top1 - 9:.1f} q 20 -13 40 0" fill="none" stroke="{ink}" '
+                     f'stroke-width="0.9"/><path d="M {sx - 20:.1f} {top1 - 9:.1f} l 7.5 -1 l -4.6 -6.2 z" '
+                     f'fill="{ink}"/><path d="M {sx + 20:.1f} {top1 - 9:.1f} l -7.5 -1 l 4.6 -6.2 z" fill="{ink}"/>')
     a_name, b_name = html.escape(cx.names[0]), html.escape(cx.names[1])
     under = max(w1 / 2.0, 3.2 * max(len(a_name), len(b_name)))            # (a long name is not to leave the page)
-    parts.append(openbook.text(under, top1 + h1 + 16, a_name, 11, openbook.PAGE_INK, "middle", "600")
-                 + openbook.text(under, top1 + h1 + 29, b_name, 11, openbook.PAGE_SECOND, "middle", "600"))
-    for n, (v, b, which) in enumerate(pages):
+    if "a" in show:
+        parts.append(openbook.text(under, top1 + h1 + 16, a_name, 11, openbook.PAGE_INK, "middle", "600")
+                     + openbook.text(under, top1 + h1 + 29, b_name, 11, openbook.PAGE_SECOND, "middle", "600"))
+    for n, (v, b, which) in enumerate(pages if "b" in show else []):
         bounds = (b[0], b[1], y0, y1)
         src, w, h, _ = openbook.picture(v, cx, colours, bounds, k2, which=which, cut=0.0 if cut else None)
         parts.append(f'<image href="{src}" x="{x:.1f}" y="{top2:.1f}" width="{w}" height="{h}"/>')
@@ -365,7 +371,7 @@ def whole(cx: book.Complex, colour: str, cut: bool, low: bool, who: str, frame, 
         says = (f'{"one half" if n == 0 else "the other half"} of {a_name}' if cut else (a_name, b_name)[n])
         ink = openbook.PAGE_INK if cut or n == 0 else openbook.PAGE_SECOND
         parts.append(openbook.text(x + w / 2.0, top2 + h2 + 16, says, 11, ink, "middle", "600"))
-        if (n == 0) == low:                                               # what of it panels c and d show
+        if boxed and (n == 0) == low:                                     # what of it panels c and d show
             fx0, fx1 = max(x, x + (frame[0] - b[0]) * k2), min(x + w, x + (frame[1] - b[0]) * k2)
             fy0, fy1 = max(top2, top2 + (y1 - frame[3]) * k2), min(top2 + h, top2 + (y1 - frame[2]) * k2)
             parts.append(f'<rect x="{fx0:.1f}" y="{fy0:.1f}" width="{fx1 - fx0:.1f}" height="{fy1 - fy0:.1f}" '
@@ -378,7 +384,9 @@ def whole(cx: book.Complex, colour: str, cut: bool, low: bool, who: str, frame, 
             parts.append(f'<line x1="{spine:.1f}" y1="{top2 + 6:.1f}" x2="{spine:.1f}" y2="{top2 + h2 - 6:.1f}" '
                          f'stroke="{openbook.PAGE_FAINT}" stroke-width="0.8" stroke-dasharray="5 3"/>')
         x += w + between * k2
-    width, height = max(ROOM, x - between * k2), head + tall + foot
+    width = (max(ROOM, x - between * k2) if show == "ab" else x - between * k2 if show == "b"
+             else max(float(w1), 2.0 * under))
+    height = head + tall + foot
     return (f'<svg class="book" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width:.0f} {height:.0f}" '
             f'width="{width:.0f}" font-family="{openbook.FONT}">' + "".join(parts) + "</svg>")
 
@@ -439,7 +447,7 @@ def thin_sticks(cx: book.Complex, i: int, view: np.ndarray, px, over) -> str:
 
 
 def close_up(cx: book.Complex, view: np.ndarray, bounds, scale: float, colour: str, cut: bool, here, away,
-             title: str) -> str:
+             title: str, letter: str = "c") -> str:
     """Panel c. ``here`` are the residues that make a contact and are seen, ``away`` those that make one
     on the half that is cut away: these, with their contacts, come up while they are pointed at."""
     x0, x1, y0, y1 = bounds
@@ -526,7 +534,7 @@ def close_up(cx: book.Complex, view: np.ndarray, bounds, scale: float, colour: s
             names.append(f'<g class="res" data-id="{r.key}">{name}<title>{r.label} (chain {r.chain}): {kinds}; '
                          f'{r.buried:.0f} Å² covered</title></g>')
     return (f'<svg class="book" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {head + h:.0f}" width="{w}" '
-            f'font-family="{openbook.FONT}">{openbook.heading(0, 14, "c", title)}<image class="ground" href="{src}" '
+            f'font-family="{openbook.FONT}">{openbook.heading(0, 14, letter, title)}<image class="ground" href="{src}" '
             f'x="0" y="{head}" width="{w}" height="{h}"/>' + "".join(bodies) + "".join(lines) + "".join(names)
             + "</svg>")
 
@@ -591,7 +599,7 @@ def skeleton_of(diagram: Diagram, at: np.ndarray) -> "tuple[str, str, np.ndarray
 
 
 def flat_map(diagram: Diagram, cx: book.Complex, view: np.ndarray, bounds, scale: float, colour: str, cut: bool, here,
-             away, title: str, mask: "openbook.Mask | None" = None) -> str:
+             away, title: str, mask: "openbook.Mask | None" = None, panel: str = "d") -> str:
     """Panel d. A box for every residue that makes a contact, at its place or, where the ligand or another
     box is, next to it; the ligand as its skeleton; a line for every contact from the ligand's atom (or
     the middle of its ring, or of its charged group) to the box, around every box but its own. A box of a residue
@@ -670,14 +678,15 @@ def flat_map(diagram: Diagram, cx: book.Complex, view: np.ndarray, bounds, scale
                                    dash="" if i in here else "3.2 2.2", lead=lead, attrs=attrs))
     ground = f'<image href="{src}" x="0" y="{head}" width="{w}" height="{h}" opacity="0.5"/>'
     return (f'<svg class="book" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {head + h:.0f}" width="{w}" '
-            f'font-family="{openbook.FONT}">{openbook.heading(0, 14, "d", title)}{ground}'
+            f'font-family="{openbook.FONT}">{openbook.heading(0, 14, panel, title)}{ground}'
             f'<g class="res" data-id="{one.key}">{under}<title>{html.escape(one.label)}</title></g>'
             f'<g class="links">{"".join(drawn)}</g><g class="res" data-id="{one.key}">{body}'
             f'<title>{html.escape(one.label)}</title></g>{"".join(dots)}{"".join(marks)}</svg>')
 
 
 def key_of(cx: book.Complex, colour: str, cut: bool, away: bool, of: int, y: float, width: float,
-           mask: "openbook.Mask | None" = None, counts: "list[str] | None" = None) -> "tuple[str, float]":
+           mask: "openbook.Mask | None" = None, counts: "list[str] | None" = None, show: str = "abcd"
+           ) -> "tuple[str, float]":
     """The key under the panels, from ``y`` on; comes back with where it ends. ``of`` is how many residues
     the model has. ``mask`` and ``counts``: the residues another protein lacks, and how many of them make a contact."""
     metric = openbook.metric_of(cx, colour, openbook.PICTURES.get())
@@ -686,7 +695,7 @@ def key_of(cx: book.Complex, colour: str, cut: bool, away: bool, of: int, y: flo
     left = max(x + 8.0, 176.0)
     x = left
     row = y + 9.0
-    present = [k for k in pocket.KINDS if any(c.kind == k for c in cx.contacts)]
+    present = [k for k in pocket.KINDS if any(c.kind == k for c in cx.contacts)] if set(show) & set("cd") else []
     for kind in present:
         label, dash = pocket.KINDS[kind]
         if kind not in pocket.LINED:
@@ -706,21 +715,24 @@ def key_of(cx: book.Complex, colour: str, cut: bool, away: bool, of: int, y: flo
     others = ", ".join(v for k, v in names.items() if k in held)
     b_name = html.escape(cx.names[1])
     said = f"atoms of {b_name} (carbon{'; ' + others if others else ''}); pale: behind the protein"
-    out += (f'<line x1="3" y1="{row - 3:.1f}" x2="21" y2="{row - 3:.1f}" '
-            f'stroke="{openbook.as_hex(np.array(openbook.CARBON))}" '
-            f'stroke-width="4.5" stroke-linecap="round"/>' + openbook.text(28, row, said, 9.5, openbook.PAGE_QUIET))
-    x = 28.0 + 4.9 * len(said) + 22.0
+    if "c" in show:
+        out += (f'<line x1="3" y1="{row - 3:.1f}" x2="21" y2="{row - 3:.1f}" '
+                f'stroke="{openbook.as_hex(np.array(openbook.CARBON))}" '
+                f'stroke-width="4.5" stroke-linecap="round"/>' + openbook.text(28, row, said, 9.5, openbook.PAGE_QUIET))
+    x = 28.0 + 4.9 * len(said) + 22.0 if "c" in show else 0.8
     more: "list[tuple[str, str] | None]" = []
-    if cut:
+    if cut and set(show) & set("bc"):
         more.append((f'<rect x="{{x}}" y="{{y}}" width="24" height="12" rx="1.5" fill="#dfe1e6" stroke="{INK}" '
                      f'stroke-width="0.6"/><path d="M {{x1}} {{y2}} l 9 -9 M {{x2}} {{y2}} l 9 -9" stroke="#a8b0ba" '
                      f'stroke-width="1.4"/>', "the protein, cut through"))
-    if not cut and colour == "area":
-        more.append(("", f"b: {b_name} by atom, 0 to {lost_by_atom(cx)[1]:.0f} Å²"))
-    more.append(None)                                                     # a new row
-    more.append((f'<rect x="{{x}}" y="{{y}}" width="24" height="12" rx="1.5" fill="#fff" stroke="{openbook.EDGE[0]}" '
+    if not cut and colour == "area" and "b" in show:
+        more.append(("", f"{'b: ' if len(show) > 1 else ''}{b_name} by atom, 0 to {lost_by_atom(cx)[1]:.0f} Å²"))
+    if "d" in show:
+        if more or "c" in show:
+            more.append(None)                                             # a new row
+        more.append((f'<rect x="{{x}}" y="{{y}}" width="24" height="12" rx="1.5" fill="#fff" stroke="{openbook.EDGE[0]}" '
                  f'stroke-width="0.9"/>', "a residue that makes a contact"))
-    if away:
+    if away and "d" in show:
         more.append((f'<rect x="{{x}}" y="{{y}}" width="24" height="12" rx="1.5" fill="#fff" '
                      f'stroke="{openbook.EDGE[0]}" '
                      f'stroke-width="1.1" stroke-dasharray="3.2 2.2"/>', "one on the half that c does not show"))
@@ -736,15 +748,16 @@ def key_of(cx: book.Complex, colour: str, cut: bool, away: bool, of: int, y: flo
                                y2=f"{row + 1.5:.1f}")
                 + openbook.text(x + (30 if drawing else 0), row, label, 9.5, openbook.PAGE_QUIET))
         x += need
-    if mask is not None:
+    if mask is not None and "d" in show:
         row += 20.0
         out += openbook.mask_key(4.0, row, mask, openbook.marker(openbook.PICTURES.get()))[0]
         for line in counts or []:
             row += 15.0
             out += openbook.text(0, row, html.escape(line), 9.5, openbook.PAGE_QUIET)
-    row += 17.0
-    out += openbook.text(0, row, "Pointing at a residue in c or d marks it in the other, with its atoms and every "
-                                 "contact it makes.", 9.5, openbook.PAGE_QUIET)
+    if "c" in show and "d" in show:
+        row += 17.0
+        out += openbook.text(0, row, "Pointing at a residue in c or d marks it in the other, with its atoms and every "
+                                     "contact it makes.", 9.5, openbook.PAGE_QUIET)
     drawn = sum(1 for r in cx.residues if r.side == 0)
     if drawn < of:
         row += 15.0
@@ -755,7 +768,7 @@ def key_of(cx: book.Complex, colour: str, cut: bool, away: bool, of: int, y: flo
 
 def panels(diagram: Diagram, colour: str = "area", cut: "bool | None" = None, interactive: bool = True,
            absent: "tuple[tuple[str, ...], str | None, str] | None" = None,
-           frame_label: "str | None" = "c, d") -> openbook.Sketch:
+           frame_label: "str | None" = "c, d", show: str = "abcd") -> openbook.Sketch:
     """Four panels for a ligand: **a** the complex as it stands, **b** opened, **c** the face that holds
     the ligand, large, with the ligand as licorice and its contacts from atom to atom, **d** the same
     frame as a flat map with every residue that makes a contact.
@@ -776,6 +789,7 @@ def panels(diagram: Diagram, colour: str = "area", cut: "bool | None" = None, in
     openbook._one_of(colour, COLOURS, "colour")
     if frame_label is not None and not isinstance(frame_label, str):
         raise ValueError(f"frame_label={frame_label!r} is not a str or None")
+    show = openbook.panels_of(show)
     full = book.load_ligand(diagram, ("the protein", diagram.name or "the ligand"))
     _, exposed = pocket.open_side(full)
     across, halves = sight.page(full, 0).seen, sight.seen_cut(full, 0)
@@ -811,24 +825,32 @@ def panels(diagram: Diagram, colour: str = "area", cut: "bool | None" = None, in
     bounds = (float(x0), float(x1), float(y0), float(y1))
 
     who = html.escape(cx.names[1]) if len(cx.names[1]) <= 14 else "the ligand"
-    first = whole(cx, colour, cut, low, who, bounds, frame_label or "")
+    alone = len(show) == 1                                    # one panel is not lettered
+    top = "".join(p for p in "ab" if p in show)
+    label = ", ".join(p for p in "cd" if p in show) if frame_label == "c, d" else frame_label or ""   # what is drawn
+    first = (whole(cx, colour, cut, low, who, bounds, label, show=top, boxed=bool(set(show) & set("cd")),
+                   letters=("", "") if alone else ("a", "b")) if top else "")
     title = f"one half of the pocket, with {who} in it" if cut else f"the face of the protein, with {who} on it"
-    third = close_up(cx, view, bounds, scale, colour, cut, here, away, title)
-    fourth = flat_map(diagram, cx, view, bounds, scale, colour, cut, here, away,
-                      "the same frame as a flat map: every residue in contact", mask)
-    (w1, h1), (w3, h3), (w4, h4) = (openbook.size_of(s) for s in (first, third, fourth))
-    width = max(w1, w3 + GAP + w4)
-    y2 = h1 + 12.0
+    third = (close_up(cx, view, bounds, scale, colour, cut, here, away, title, letter="" if alone else "c")
+             if "c" in show else "")
+    fourth = (flat_map(diagram, cx, view, bounds, scale, colour, cut, here, away,
+                       "the same frame as a flat map: every residue in contact", mask, panel="" if alone else "d")
+              if "d" in show else "")
+    (w1, h1), (w3, h3), (w4, h4) = (openbook.size_of(s) if s else (0.0, 0.0) for s in (first, third, fourth))
+    gap = GAP if third and fourth else 0.0
+    width = max(w1, w3 + gap + w4) if show == "abcd" else max(w1, w3 + gap + w4, ROOM / 2.0 + 120.0)
+    y2 = h1 + 12.0 if first else 0.0
     y3 = y2 + max(h3, h4) + 34.0
     n_drawn, n_all = (sum(1 for r in one.residues if r.side == 0) for one in (cx, full))
-    key, bottom = key_of(cx, colour, cut, bool(away), n_all, y3, width, mask, said)
-    right = w3 + GAP + w4 - 2.0
+    key, bottom = key_of(cx, colour, cut, bool(away), n_all, y3, width, mask, said, show=show)
+    right = w3 + gap + w4 - 2.0
     bar = (f'<line x1="{right - 10 * scale:.1f}" y1="{y3 - 20:.1f}" x2="{right:.1f}" y2="{y3 - 20:.1f}" '
            f'stroke="{openbook.PAGE_INK}" stroke-width="1.2"/>'
-           + openbook.text(right, y3 - 24, "10 Å", 9.5, openbook.PAGE_QUIET, "end"))
+           + openbook.text(right, y3 - 24, "10 Å", 9.5, openbook.PAGE_QUIET, "end")) if third or fourth else ""
     svg = (f'<svg class="book" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width:.0f} {bottom:.0f}" '
-           f'width="{width:.0f}" font-family="{openbook.FONT}">' + openbook.nest(first, 0, 0)
-           + openbook.nest(third, 0, y2) + openbook.nest(fourth, w3 + GAP, y2) + bar + key + "</svg>")
+           f'width="{width:.0f}" font-family="{openbook.FONT}">' + (openbook.nest(first, 0, 0) if first else "")
+           + (openbook.nest(third, 0, y2) if third else "") + (openbook.nest(fourth, w3 + gap, y2) if fourth else "")
+           + bar + key + "</svg>")
     one, those = cx.residues[-1], [cx.residues[i] for i in making]
     which = hashlib.sha1(json.dumps([cx.names[1], sorted(r.key for r in those)]).encode()).hexdigest()[:8]
     svg = openbook.numbered(svg, those)
@@ -840,6 +862,8 @@ def panels(diagram: Diagram, colour: str = "area", cut: "bool | None" = None, in
                                               if any(c.kind == k for c in made)},
              "free": round(exposed, 3), "seen_across": round(across, 2), "seen_cut": round(halves, 2), "cut": cut,
              "drawn": n_drawn, "of": n_all}
+    if show != "abcd":
+        facts["panels"] = show
     if told is not None:
         facts["absent"] = told
     where = (f", {len(here)} of them on the half that panel c shows" if cut else

@@ -993,7 +993,7 @@ def _nearest(boxes_of, w: float, h: float, top: float, reach: float, fine: int) 
 
 # ---------------------------------------------------------------------------------------- the whole, closed and opened
 def overview(cx: book.Complex, colour: "str | Categories" = "area", regions: bool = False, letters=("", ""), key: bool = True,
-             light: Palette = LIGHT) -> str:
+             light: Palette = LIGHT, show: str = "ab") -> str:
     metric = metric_of(cx, colour, light)
     colours = atom_colours(cx, metric)
     shut, opened = cx.closed(), cx.opened()
@@ -1009,7 +1009,9 @@ def overview(cx: book.Complex, colour: "str | Categories" = "area", regions: boo
     # through, pale, where the first partner stands in front of it, and the panel is drawn a little
     # larger. A larger one keeps its surface and gets a tint of its own.
     second = cx.side == 1
-    if sum(1 for r in cx.residues if r.side == 1) <= WHOLE:
+    if "a" not in show:
+        src1, w1, h1 = "", 0, 0
+    elif sum(1 for r in cx.residues if r.side == 1) <= WHOLE:
         k1 = 3.3
         balls = (shut[second], 0.92 * surface.radii([e for e, k in zip(cx.elements, second) if k]),
                  np.tile(np.array(CARBON), (int(second.sum()), 1)))
@@ -1020,28 +1022,35 @@ def overview(cx: book.Complex, colour: "str | Categories" = "area", regions: boo
             if r.side == 1 and not len(r.near):
                 stands[r.atoms] = np.array(SECOND_DARK if GROUND.get() == "dark" else SECOND)
         src1, w1, h1, _ = picture(shut, cx, stands, b1, k1)
-    src2, w2, h2, front = picture(opened, cx, colours, b2, k2, regions=regions)
-    gap, head, foot = 56, 34, (58 if key else 26)
-    width, height = max(w1 + gap + w2 + 70, w1 + gap + 330), head + max(h1, h2) + foot
+    src2, w2, h2, front = (picture(opened, cx, colours, b2, k2, regions=regions) if "b" in show
+                           else ("", 0, 0, None))
+    gap, head, foot = (56 if show == "ab" else 0), 34, (58 if key else 26)
+    width, height = (max(w1 + gap + w2 + 70, w1 + gap + 330) if "b" in show else w1 + 40), head + max(h1, h2) + foot
     y1, y2 = head + (max(h1, h2) - h1) / 2.0, head + (max(h1, h2) - h2) / 2.0
     x2 = w1 + gap
     parts = [f'<svg class="book" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
-             f'width="{width}" font-family="{FONT}">',
-             heading(0, 14, letters[0], "as it stands, seen from the side"),
-             heading(x2, 14, letters[1], "opened: a quarter turn each, both faces to the reader"),
-             f'<image href="{src1}" x="0" y="{y1:.1f}" width="{w1}" height="{h1}"/>',
-             f'<image href="{src2}" x="{x2}" y="{y2:.1f}" width="{w2}" height="{h2}"/>']
+             f'width="{width}" font-family="{FONT}">']
+    if "a" in show:
+        parts.append(heading(0, 14, letters[0], "as it stands, seen from the side"))
+    if "b" in show:
+        parts.append(heading(x2, 14, letters[1], "opened: a quarter turn each, both faces to the reader"))
+    if "a" in show:
+        parts.append(f'<image href="{src1}" x="0" y="{y1:.1f}" width="{w1}" height="{h1}"/>')
+    if "b" in show:
+        parts.append(f'<image href="{src2}" x="{x2}" y="{y2:.1f}" width="{w2}" height="{h2}"/>')
     # The spine in the closed view, and where it went.
     sx = (0.0 - b1[0]) * k1
-    parts.append(f'<line x1="{sx:.1f}" y1="{y1 - 4:.1f}" x2="{sx:.1f}" y2="{y1 + h1 + 4:.1f}" stroke="{PAGE_INK}" '
-                 f'stroke-width="0.9" stroke-dasharray="5 3"/>')
-    parts.append(f'<path d="M {sx - 20:.1f} {y1 - 9:.1f} q 20 -13 40 0" fill="none" stroke="{PAGE_INK}" '
-                 f'stroke-width="0.9"/>'
-                 f'<path d="M {sx - 20:.1f} {y1 - 9:.1f} l 7.5 -1 l -4.6 -6.2 z" fill="{PAGE_INK}"/>'
-                 f'<path d="M {sx + 20:.1f} {y1 - 9:.1f} l -7.5 -1 l 4.6 -6.2 z" fill="{PAGE_INK}"/>')
+    if "a" in show:
+        parts.append(f'<line x1="{sx:.1f}" y1="{y1 - 4:.1f}" x2="{sx:.1f}" y2="{y1 + h1 + 4:.1f}" stroke="{PAGE_INK}" '
+                     f'stroke-width="0.9" stroke-dasharray="5 3"/>')
+        parts.append(f'<path d="M {sx - 20:.1f} {y1 - 9:.1f} q 20 -13 40 0" fill="none" stroke="{PAGE_INK}" '
+                     f'stroke-width="0.9"/>'
+                     f'<path d="M {sx - 20:.1f} {y1 - 9:.1f} l 7.5 -1 l -4.6 -6.2 z" fill="{PAGE_INK}"/>'
+                     f'<path d="M {sx + 20:.1f} {y1 - 9:.1f} l -7.5 -1 l 4.6 -6.2 z" fill="{PAGE_INK}"/>')
     mid = x2 + (0.0 - b2[0]) * k2
-    parts.append(f'<line x1="{mid:.1f}" y1="{y2 + 6:.1f}" x2="{mid:.1f}" y2="{y2 + h2 - 6:.1f}" stroke="{PAGE_FAINT}" '
-                 f'stroke-width="0.8" stroke-dasharray="5 3"/>')
+    if "b" in show:
+        parts.append(f'<line x1="{mid:.1f}" y1="{y2 + 6:.1f}" x2="{mid:.1f}" y2="{y2 + h2 - 6:.1f}" '
+                     f'stroke="{PAGE_FAINT}" stroke-width="0.8" stroke-dasharray="5 3"/>')
     under = [(shut[cx.side == s, 0].mean() - b1[0]) * k1 for s in (0, 1)]
     close = abs(under[1] - under[0]) < NAME_HALF * (len(cx.names[0]) + len(cx.names[1]))
     for s in (0, 1):
@@ -1050,13 +1059,15 @@ def overview(cx: book.Complex, colour: "str | Categories" = "area", regions: boo
         # pictures of b.
         half = NAME_HALF * len(cx.names[s])
         x = max(min(max(under[s], 40.0), w1 - 20.0, w1 + gap - 6.0 - half), half)
-        parts.append(text(x, y1 + h1 + 16 + (13 if close and s else 0),
-                          html.escape(cx.names[s]), 11, PAGE_SECOND if s else PAGE_INK, "middle", "600"))
+        if "a" in show:
+            parts.append(text(x, y1 + h1 + 16 + (13 if close and s else 0),
+                              html.escape(cx.names[s]), 11, PAGE_SECOND if s else PAGE_INK, "middle", "600"))
         cx2 = x2 + (opened[m, 0].mean() - b2[0]) * k2
-        parts.append(text(min(cx2, width - half), y2 + h2 + 16, html.escape(cx.names[s]), 11, PAGE_INK, "middle",
-                          "600"))
+        if "b" in show:
+            parts.append(text(min(cx2, width - half), y2 + h2 + 16, html.escape(cx.names[s]), 11, PAGE_INK,
+                              "middle", "600"))
     # A name on the surface for whoever points at a residue.
-    for i in cx.at_interface(0) + cx.at_interface(1):
+    for i in (cx.at_interface(0) + cx.at_interface(1)) if "b" in show else ():
         r = cx.residues[i]
         p = opened[r.near].mean(axis=0)
         parts.append(f'<circle cx="{x2 + (p[0] - b2[0]) * k2:.1f}" cy="{y2 + (b2[3] - p[1]) * k2:.1f}" r="7" '
@@ -1549,7 +1560,8 @@ def facts_of(cx: book.Complex, names: str, kinds) -> dict:
 
 
 def panels(cx: book.Complex, colour: "str | Categories" = "area", names: str = "contacts", lines: str = "all",
-           regions: bool = True, sticks: str = "element", light: Palette = LIGHT, mask: "Mask | None" = None) -> Sketch:
+           regions: bool = True, sticks: str = "element", light: Palette = LIGHT, mask: "Mask | None" = None,
+           show: str = "abcd") -> Sketch:
     """Four panels. **a** the complex as it stands, **b** opened like a book, **c** the face of the first
     partner with the atoms of the second on it as licorice, **d** the same face as a flat map of residues.
     Panels c and d are the same frame at the same scale, so a residue is at the same place in both, and
@@ -1562,23 +1574,30 @@ def panels(cx: book.Complex, colour: "str | Categories" = "area", names: str = "
     licorice of the second partner in panel c is coloured by: ``"element"``, or anything ``colour``
     takes (``"plddt"`` and ``"pae"`` for a model, ``"class"``, ``"area"``...), a residue in one colour.
     ``mask``: the residues another protein lacks, marked or set back in d (:class:`Mask`), and counted under the key.
+    ``show``: which of the four are drawn (:func:`panels_of`), each as it is among the four, and a key of what they hold.
     """
     kinds = _KINDS[_one_of(lines, LINES, "lines")]
+    show = panels_of(show)
+    alone = len(show) == 1                                    # one panel is not lettered
     _one_of(names, NAMES, "names")
     _one_of(sticks, STICKS + colours_of(cx), "sticks")
     metric = metric_of(cx, colour, light)
-    first = overview(cx, colour, regions, letters=("a", "b"), key=False, light=light)
+    top = "".join(p for p in "ab" if p in show)
+    first = (overview(cx, colour, regions, letters=("", "") if alone else ("a", "b"), key=False, light=light, show=top)
+             if top else "")
     f, at, bounds, scale = frame_of(cx)
-    third = face(cx, f, at, bounds, scale, colour, names, kinds, regions, letter="c", sticks=sticks, light=light)
-    fourth = sheet(cx, f, at, bounds, scale, colour, names, kinds, regions, letter="d", key=False, light=light,
-                   mask=mask)
-    (w1, h1), (w3, h3), (w4, h4) = size_of(first), size_of(third), size_of(fourth)
-    gap = 26.0
+    third = (face(cx, f, at, bounds, scale, colour, names, kinds, regions, letter="" if alone else "c", sticks=sticks,
+                  light=light) if "c" in show else "")
+    fourth = (sheet(cx, f, at, bounds, scale, colour, names, kinds, regions, letter="" if alone else "d", key=False,
+                    light=light, mask=mask) if "d" in show else "")
+    (w1, h1), (w3, h3), (w4, h4) = (size_of(s) if s else (0.0, 0.0) for s in (first, third, fourth))
+    gap = 26.0 if third and fourth else 0.0
     width = max(w1, w3 + gap + w4, 760.0)
-    y2 = h1 + 10.0
+    y2 = h1 + 10.0 if first else 0.0
     y3 = y2 + max(h3, h4) + 34.0
     key, x = metric.key(0, y3)
-    more, x = line_key(x + 16, y3 + 9, present(cx, kinds))
+    more, x = line_key(x + 16, y3 + 9, present(cx, kinds)) if third or fourth else ("", x)
+    ends = [x]                                                # how far the key reaches, for a figure of fewer panels
     # What the licorice of panel c is: by element, or a residue in the colour of a key (its own, where
     # that is not the key of the surface).
     b_name, row, own_key = html.escape(cx.names[1]), y3 + 40.0, ""
@@ -1591,28 +1610,53 @@ def panels(cx: book.Complex, colour: "str | Categories" = "area", names: str = "
     else:
         said = f"atoms of {b_name}: a residue in the colour the key under this line gives it (grey: no value)"
         swatch = as_hex(np.array(NO_VALUE))
-        own_key = metric_of(cx, sticks, light).key(28.0, row + 24.0)[0]
+        own_key, end = metric_of(cx, sticks, light).key(28.0, row + 24.0)
+        ends.append(end)
     marks = (f'<line x1="0" y1="{row - 3}" x2="22" y2="{row - 3}" stroke="{swatch}" stroke-width="4.5" '
-             f'stroke-linecap="round"/>' + text(28, row, said, 9.5, PAGE_QUIET) + own_key)
-    if own_key:
+             f'stroke-linecap="round"/>' + text(28, row, said, 9.5, PAGE_QUIET) + own_key) if third else ""
+    if third:
+        ends.append(28 + 4.9 * len(said))
+    if own_key and third:
         row += 66.0
-        marks += ribbon_key(0, row)[0]
+    if fourth:
+        for drawn, end in (ribbon_key(0 if own_key or not third else 52 + 4.9 * len(said), row),
+                           shape_key(0, row + 22, cx)):
+            marks += drawn
+            ends.append(end)
     else:
-        marks += ribbon_key(52 + 4.9 * len(said), row)[0]
-    marks += shape_key(0, row + 22, cx)[0]
-    if mask is not None:
+        row -= 22.0
+    if not third and not fourth:
+        row = y3
+    if mask is not None and fourth:
         row += 22.0
-        marks += mask_key(4.0, row + 22, mask, marker(light))[0]
+        drawn, end = mask_key(4.0, row + 22, mask, marker(light))
+        marks += drawn
+        ends.append(end)
         for line in mask_counts(cx, mask)[0]:
             row += 16.0
             marks += text(0, row + 22, html.escape(line), 9.5, PAGE_QUIET)
+            ends.append(4.9 * len(line))
+    if show != "abcd":                                        # as wide as its panels and its key, no wider
+        width = max(w1, w3 + gap + w4, max(ends) + 12.0)
     bar = (f'<line x1="{w3 + gap + w4 - 10 * scale:.1f}" y1="{y3 - 14}" x2="{w3 + gap + w4:.1f}" y2="{y3 - 14}" '
-           f'stroke="{PAGE_INK}" stroke-width="1.2"/>' + text(w3 + gap + w4, y3 - 18, "10 Å", 9.5, PAGE_QUIET, "end"))
+           f'stroke="{PAGE_INK}" stroke-width="1.2"/>' + text(w3 + gap + w4, y3 - 18, "10 Å", 9.5, PAGE_QUIET, "end")
+           ) if third or fourth else ""
     height = row + 32.0
     svg = (f'<svg class="book" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width:.0f} {height:.0f}" '
-           f'width="{width:.0f}" font-family="{FONT}">' + nest(first, 0, 0) + nest(third, 0, y2)
-           + nest(fourth, w3 + gap, y2) + bar + key + more + marks + "</svg>")
-    return Sketch(svg, "four panels", facts_of(cx, names, kinds))
+           f'width="{width:.0f}" font-family="{FONT}">' + (nest(first, 0, 0) if first else "")
+           + (nest(third, 0, y2) if third else "") + (nest(fourth, w3 + gap, y2) if fourth else "")
+           + bar + key + more + marks + "</svg>")
+    facts = facts_of(cx, names, kinds)
+    if show != "abcd":
+        facts["panels"] = show
+    return Sketch(svg, "four panels", facts)
+
+
+def panels_of(asked: Any) -> str:
+    """The panels of a book asked for (``panels=``): some of the letters ``"abcd"``, each once, in that order."""
+    if not isinstance(asked, str) or not asked or set(asked) - set("abcd") or len(set(asked)) != len(asked):
+        raise ValueError(f"panels={asked!r} is not some of the letters 'abcd', each once (\"cd\", say)")
+    return "".join(p for p in "abcd" if p in asked)
 
 
 
@@ -1736,7 +1780,7 @@ def finished(make: "Callable[[], Sketch]", words: str, theme: "str | Palette", c
 def draw(cx: book.Complex, colour: "str | Categories" = "area", names: str = "contacts", lines: str = "all", regions: bool = True,
          sticks: str = "element", surfaces: "str | bool" = "webp", theme: "str | Palette" = "light",
          colors: str = "standard", interactive: bool = True, title: "str | None" = None, pictures: str = "light",
-         mask: "Mask | None" = None, resolution: int = 1) -> "tuple[str, dict, str]":
+         mask: "Mask | None" = None, resolution: int = 1, show: str = "abcd") -> "tuple[str, dict, str]":
     """The open book as a figure of the package: the SVG, what it says as data, and its theme.
 
     ``surfaces``: ``"webp"`` (the default) or ``"png"``, how the pictures of the surfaces are stored, or ``False`` for
@@ -1757,6 +1801,8 @@ def draw(cx: book.Complex, colour: "str | Categories" = "area", names: str = "co
     fine = RESOLUTION.set(resolution_of(resolution))
     token = ENCODING.set("png" if surfaces is False else str(surfaces))
     grounded = GROUND.set(ground)
+    if surfaces is False and panels_of(show) not in ("abcd", "d"):
+        raise ValueError("surfaces=False draws panel d alone: panels= is then 'd' or all four")
     try:
         if surfaces is False:
             f, at, bounds, scale = frame_of(cx)
@@ -1765,7 +1811,7 @@ def draw(cx: book.Complex, colour: "str | Categories" = "area", names: str = "co
             svg = Sketch(re.sub(r"<image [^>]*/>", "", sheet(cx, f, at, bounds, scale, colour, names, kinds, regions,
                                                               title=said, light=on_pictures, mask=mask)), "flat map").svg
         else:
-            svg = panels(cx, colour, names, lines, regions, sticks, light=on_pictures, mask=mask).svg
+            svg = panels(cx, colour, names, lines, regions, sticks, light=on_pictures, mask=mask, show=show).svg
     finally:
         ENCODING.reset(token)
         GROUND.reset(grounded)
@@ -1781,6 +1827,8 @@ def draw(cx: book.Complex, colour: "str | Categories" = "area", names: str = "co
     svg = paint(svg, page, on_pictures, dark, page_is_dark, pictures_dark=ground == "dark")
     facts = facts_of(cx, names, kinds)
     facts["surfaces"] = surfaces
+    if panels_of(show) != "abcd":
+        facts["panels"] = panels_of(show)
     if mask is not None:
         facts["absent"] = mask_counts(cx, mask)[1]
     if isinstance(colour, Categories):           # how many residues at the interface each kind has, by partner

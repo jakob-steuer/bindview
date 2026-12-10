@@ -1333,7 +1333,8 @@ class Interface:
              sticks: str = "element", interactive: bool = True, title: "str | None" = None,
              categories: "Mapping[str, str] | None" = None, colour_label: "str | None" = None,
              pictures: str = "light", show_chain: str = "auto", absent: Any = None,
-             absent_label: "str | None" = None, absent_style: str = "marked", resolution: int = 1) -> Any:
+             absent_label: "str | None" = None, absent_style: str = "marked", resolution: int = 1,
+             panels: str = "abcd") -> Any:
         """The interface opened like a book (:mod:`bindview.openbook`), in four panels: **a** the complex as it
         stands, **b** opened, both faces to the reader, **c** the face of the first participant with the atoms of
         the second on it, **d** the same face as a flat map of residues, at the scale of c.
@@ -1362,6 +1363,8 @@ class Interface:
         marked with a stroke of a marker pen (``"marked"``) or set back (``"faint"``), and the key counts those that
         make a contact, for each participant the mask names a residue of; nothing moves. A residue is named as
         ``colour=`` names one: a name that is a residue of both participants is refused, ``"A:702"`` is not.
+        ``panels``: which of the four are drawn, ``"cd"`` say, each as it is among the four (a panel alone without its
+        letter), with the key of what they hold; with ``surfaces=False``, ``"d"`` alone.
 
         The contacts are those of the interface (PLIP's, or the table it was given); the pictures are of every
         heavy atom of the two participants. Returns a :class:`~bindview.RenderResult` whose ``data["book"]`` says
@@ -1399,7 +1402,7 @@ class Interface:
             svg, facts, theme_name = figure.draw(self._book, paint, names=names, lines=lines, regions=regions,
                                                  sticks=sticks, surfaces=surfaces, theme=theme, colors=colors,
                                                  interactive=interactive, title=title, pictures=pictures,
-                                                 mask=mask, resolution=resolution)
+                                                 mask=mask, resolution=resolution, show=panels)
         except ValueError as exc:
             raise BindviewError(str(exc)) from None
         return RenderResult(status="ok", svg=svg, figure="book", style="book", theme=theme_name, data={"book": facts},

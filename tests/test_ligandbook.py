@@ -174,6 +174,26 @@ def test_the_frame_in_b_says_what_you_ask_or_nothing(kit):
         kit.book(frame_label=3)
 
 
+LETTER = re.compile(r'<tspan font-weight="700"[^>]*>([a-d])</tspan>')
+
+
+def test_some_of_the_four_panels(kit):
+    """``panels=``: some of the four, in their order, each with its letter (a panel alone without one), the frame in b
+    only with c or d and naming those of the two that are drawn, and a key of what the panels hold."""
+    full = kit.book()
+    assert LETTER.findall(full.svg) == ["a", "b", "c", "d"] and "panels" not in full.data["book"]
+    cd, bd, d, b = (kit.book(panels=p) for p in ("dc", "bd", "d", "b"))
+    assert LETTER.findall(cd.svg) == ["c", "d"] and cd.data["book"]["panels"] == "cd"
+    assert LETTER.findall(bd.svg) == ["b", "d"] and 'paint-order="stroke">d</text>' in bd.svg
+    assert LETTER.findall(d.svg) == [] == LETTER.findall(b.svg)
+    assert 'paint-order="stroke">c, d</text>' not in b.svg and "hydrogen bond" in d.svg and "hydrogen bond" not in b.svg
+    assert len(PICTURE.findall(d.svg)) < len(PICTURE.findall(cd.svg)) < len(PICTURE.findall(full.svg))
+    assert held(cd.svg)["residues"] == held(full.svg)["residues"]
+    for bad in ("", "e", "cc", 3):
+        with pytest.raises(BindviewError, match="panels"):
+            kit.book(panels=bad)
+
+
 def test_what_is_refused(kit):
     bare = Diagram(kit.ligand, kit.interactions, name=kit.name)
     for what in FIGURES:

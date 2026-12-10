@@ -475,6 +475,7 @@ opened = dia.book()                     # the ligand's pocket, opened like a boo
 dia.book(theme="dark", pictures="dark")  # for a dark page, the pictures too
 dia.book(resolution=3)                  # for print: the pictures with 3 by 3 pixels where they had 1
 dia.book(frame_label=None)              # the frame in b without its "c, d", where a journal letters the panels
+dia.book(panels="cd")                   # some of the four panels: any of "abcd", drawn in that order
 dia.pocket(residues=True)               # the diagram, with the pocket seen from its open side and cut open below
 sticks = dia.sticks()                   # the diagram, with its contacts as 3D sticks below; kinds= picks some
 print(sticks.data["sticks"]["camera"])  # the view, for a structure viewer to show the same
@@ -490,7 +491,8 @@ Interface(fab, ["H+L", "C"], interface_contacts(fab, ["H", "L"], ["C"])).book(co
 Pointing at a residue in one panel lights it up in the others; `interactive=False` turns that off. `theme=` and
 `colors=` work as for `render()`. The surface pictures and the 3D view stay light unless you also pass
 `pictures="dark"`, as the dark versions on this page do (not with `theme="auto"`). A figure with pictures takes a few
-seconds and 150 to 250 KB; `surfaces=False` draws the flat map alone, without pictures.
+seconds and 150 to 250 KB; `surfaces=False` draws the flat map alone, without pictures. `panels=` keeps some of
+the four panels of a book, each as it is in the whole, with a key of what they hold.
 
 The pictures have one pixel for each unit of the figure: about 120 to the inch when a figure fills a page 17 cm
 wide. Text and lines are drawn as lines and stay sharp at any size. For a figure printed large, `resolution=2` or

@@ -327,3 +327,19 @@ def test_a_finer_resolution_sharpens_the_pictures_and_moves_nothing():
     for wrong in (0, 4, 1.5, True, "2"):
         with pytest.raises(BindviewError, match="resolution"):
             pep.book(resolution=wrong, surfaces=False)
+
+
+def test_some_of_the_four_panels_of_an_interface(fab):
+    """``panels=`` on an interface's book: those panels with their letters (one alone without), a figure as wide as
+    they and their key are, the key of the atoms of c only with c; without pictures, d alone."""
+    letter = re.compile(r'<tspan font-weight="700"[^>]*>([a-d])</tspan>')
+    full, cd, d = fab.book(), fab.book(panels="cd"), fab.book(panels="d")
+    assert letter.findall(full.svg) == ["a", "b", "c", "d"] and letter.findall(cd.svg) == ["c", "d"]
+    assert letter.findall(d.svg) == [] and d.data["book"]["panels"] == "d" and "panels" not in full.data["book"]
+    width = re.compile(r'viewBox="0 0 ([0-9.]+) ')
+    assert float(width.search(d.svg).group(1)) < float(width.search(full.svg).group(1))
+    assert "next residue in the chain" in d.svg and "(carbon; nitrogen blue" in cd.svg
+    assert "(carbon; nitrogen blue" not in d.svg
+    assert fab.book(panels="d", surfaces=False).status == "ok"
+    with pytest.raises(BindviewError, match="surfaces=False"):
+        fab.book(panels="cd", surfaces=False)

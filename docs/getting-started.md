@@ -78,6 +78,7 @@ bindview checks that the smallest text still prints at 5 pt (`min_font_pt`) at t
 180 mm by default). If it would not, the result is `unreadable` and a table of the contacts is drawn instead.
 `colors="contrast"` keeps the kinds of residue apart for every kind of colour vision, `theme="dark"` draws for a dark
 slide, and `bare=True` leaves out the text around the drawing. `bindview.options()` lists every option with its default.
+A figure of several panels, such as the open book (`dia.book()`), can be cut down to some of them: `panels="cd"`.
 
 ## 5. Arranged by hand
 

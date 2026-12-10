@@ -1048,7 +1048,7 @@ class Diagram:
              colors: str = "standard", surfaces: "str | bool" = "webp", interactive: bool = True,
              title: "str | None" = None, pictures: str = "light", absent: Any = None,
              absent_label: "str | None" = None, absent_style: str = "marked", resolution: int = 1,
-             frame_label: "str | None" = "c, d") -> RenderResult:
+             frame_label: "str | None" = "c, d", panels: str = "abcd") -> RenderResult:
         """The ligand in its pocket opened like a book (:mod:`bindview.openbook.ligand`), in four panels: **a** the
         complex as it stands, from the side, **b** opened, **c** the face that holds the ligand, large, with the
         ligand as licorice and its contacts from atom to atom, **d** the same frame as a flat map, with a box for
@@ -1069,7 +1069,8 @@ class Diagram:
         marked with a stroke of a marker pen (``"marked"``) or set back (``"faint"``), and the key counts them; nothing
         moves. ``frame_label``: the words in the corner of the frame in b that marks what c and d show, ``"c, d"``,
         words of your own (``"C, D"``), or ``None`` for the frame alone, where the page or journal letters the panels
-        itself; nothing moves.
+        itself; nothing moves. ``panels``: which of the four are drawn, ``"cd"`` say, each as it is among the four
+        (a panel alone without its letter), with the key of what they hold; the frame in b only with c or d.
 
         Needs a diagram made from a structure. Returns a :class:`RenderResult` whose ``data["book"]`` says what the
         figure holds (and, with a mask, ``data["book"]["absent"]``).
@@ -1083,7 +1084,7 @@ class Diagram:
             raise BindviewError(str(exc)) from None
         name = self.name or "the ligand"
         return self._sketch("book", lambda: ligand.panels(self, colour, cut, interactive, absent=given,
-                                                          frame_label=frame_label),
+                                                          frame_label=frame_label, show=panels),
                             title if title is not None else f"{name} in its pocket, opened like a book",
                             theme, colors, surfaces, inner=False, pictures=pictures, resolution=resolution)
 
