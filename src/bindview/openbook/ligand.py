@@ -338,8 +338,13 @@ def whole(cx: book.Complex, colour: str, cut: bool, low: bool, who: str, frame, 
     top1, top2 = head + max(0.0, (h2 - h1) / 2.0), head + max(0.0, (h1 - h2) / 2.0)
     tall = max(h1, h2)
     x = w1 + gap if "a" in show else 0.0
-    title = (f"cut along the plane of {who} and opened, {who} taken out: a quarter turn each" if cut
-             else "opened: a quarter turn each, both faces to the reader")
+    span = wide * k2                                                      # the pictures of b, side by side
+    title = openbook.fitting(max(ROOM - x, span) if show == "ab" else span, letters[1],
+                             *((f"cut along the plane of {who} and opened, {who} taken out: a quarter turn each",
+                                f"cut along the plane of {who} and opened, {who} taken out",
+                                f"cut along the plane of {who} and opened", "cut and opened") if cut else
+                               ("opened: a quarter turn each, both faces to the reader", "opened: a quarter turn each",
+                                "opened")))
     parts = ([openbook.heading(0, 14, letters[0], "as it stands, seen from the side")] if "a" in show else []) \
         + ([openbook.heading(x, 14, letters[1], title)] if "b" in show else []) \
         + ([f'<image href="{src1}" x="0" y="{top1:.1f}" width="{w1}" height="{h1}"/>'] if "a" in show else [])

@@ -343,3 +343,17 @@ def test_some_of_the_four_panels_of_an_interface(fab):
     assert fab.book(panels="d", surfaces=False).status == "ok"
     with pytest.raises(BindviewError, match="surfaces=False"):
         fab.book(panels="cd", surfaces=False)
+
+
+def test_long_names_do_not_run_off_panel_c():
+    """The heading of c names both participants: where long names would run past the panel, which clips it, it says
+    less, the name of the first kept as long as it fits."""
+    from bindview.textmetrics import text_width
+
+    model = conftest.structure_of("fab_lysozyme")
+    svg = Interface(model, ["antibody HyHEL-10 Fab fragment=H+L", "hen egg-white lysozyme=C"],
+                    interface_contacts(model, ["H", "L"], ["C"])).book().svg
+    width = float(re.findall(r'<svg x="[^"]+" y="[^"]+" width="([0-9.]+)"', svg)[1])
+    words = re.search(r'<tspan[^>]*>c</tspan><tspan dx="7">([^<]*)<', svg).group(1)
+    assert words == "the face of antibody HyHEL-10 Fab fragment, with its partner's atoms"
+    assert text_width("c", 11.5, bold=True) + 7 + text_width(words, 11.5) <= width

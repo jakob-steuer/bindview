@@ -194,6 +194,19 @@ def test_some_of_the_four_panels(kit):
             kit.book(panels=bad)
 
 
+def test_a_heading_too_long_for_its_panel_says_less():
+    """The heading of b names the ligand twice: for dexamethasone in the glucocorticoid receptor it would run past the
+    edge of the panels a and b, which clips it, so it leaves out what fits no longer. (Imatinib's, which fits, is as it
+    was: the stored figure.)"""
+    from bindview.textmetrics import text_width
+
+    svg = conftest.fresh_diagram("gr_dexamethasone").book().svg
+    m = re.search(r'<text x="([0-9.]+)" y="14.0" font-size="11.5"[^>]*><tspan[^>]*>b</tspan><tspan dx="7">([^<]*)<', svg)
+    x, words = float(m.group(1)), m.group(2)
+    assert words == "cut along the plane of dexamethasone and opened, dexamethasone taken out"
+    assert x + text_width("b", 11.5, bold=True) + 7 + text_width(words, 11.5) <= 774
+
+
 def test_what_is_refused(kit):
     bare = Diagram(kit.ligand, kit.interactions, name=kit.name)
     for what in FIGURES:

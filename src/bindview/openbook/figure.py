@@ -22,6 +22,7 @@ from ..confidence import BAND_LABELS, band_of
 from ..residues import residue_class
 from ..styles import absence
 from ..svg import _css_rules
+from ..textmetrics import text_width
 from ..theme import EXTRAS, LIGHT, Palette, fixed_tokens, get_palette, scheme
 from . import model as book
 from . import route, surface
@@ -828,6 +829,17 @@ def heading(x: float, y: float, letter: str, words: str) -> str:
     return text(x, y, mark, 11.5, PAGE_QUIET)
 
 
+def fitting(room: float, letter: str, *wordings: str) -> str:
+    """The first of ``wordings`` (escaped for SVG) that fits as a heading with ``letter`` in ``room`` units, by the
+    advance widths of Helvetica with some to spare, else the last: a long name is not to run off its panel, which
+    clips it."""
+    lead = text_width(letter, 11.5, bold=True) + 7.0 if letter else 0.0
+    for words in wordings:
+        if lead + 1.03 * text_width(html.unescape(words), 11.5) + 2.0 <= room:
+            return words
+    return wordings[-1]
+
+
 def ramp_key(x: float, y: float, stops, ident: str, says: str, left: str, right: str, w: float = 120.0
              ) -> "tuple[str, float]":
     """A scale from one colour to another, with what it measures over it and its ends under it. It is drawn in thin
@@ -1422,8 +1434,11 @@ def face(cx: book.Complex, f, at, bounds, scale: float, colour: "str | Categorie
         boxes = [(pos[n][0], pos[n][1], half_w[n], half_h) for n in range(len(pos))]
         badges = numerals(cx, 0, middles, boxes, (0, head, w, head + h), front, radius=8.0, points=sticks_at)
     what = "all of" if whole else "the residues at the interface of"
-    title = heading(0, 14, letter, f"the face of {html.escape(cx.names[0])}, with the atoms of "
-                                   f"{html.escape(cx.names[1])} on it")
+    a, b = html.escape(cx.names[0]), html.escape(cx.names[1])
+    title = heading(0, 14, letter, fitting(w, letter, f"the face of {a}, with the atoms of {b} on it",
+                                           f"the face of {a}, with the atoms of its partner on it",
+                                           f"the face of {a}, with its partner's atoms", f"the face of {a}",
+                                           "the face of the first participant", "the face of the first"))
     return (f'<svg class="book" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {head + h:.0f}" width="{w}" '
             f'font-family="{FONT}">{title}<image class="ground" href="{src}" x="0" y="{head}" width="{w}" '
             f'height="{h}"><title>{what} {html.escape(cx.names[1])} as licorice</title></image>' + "".join(badges)
