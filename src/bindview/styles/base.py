@@ -914,13 +914,15 @@ def hbond_direction(r: ResolvedInteraction, dep: Depiction) -> tuple[str | None,
     donates, ``"b"`` (ligand end) when the protein does. No arrowhead is drawn
     when the direction is unknown, or when the reported donor cannot donate in
     the protonation state that is actually depicted -- the line is kept, the
-    impossible claim is not made.
+    impossible claim is not made. A basic amine is drawn neutral but taken as
+    protonated, as a residue is taken in its standard protonation state: it
+    may donate.
     """
     donor = r.record.ligand_is_donor
     if donor is None or r.ligand is None:
         return None, None
     if donor:
-        if r.ligand.kind == "atom" and dep.atoms[r.ligand.atom].hcount == 0:
+        if r.ligand.kind == "atom" and dep.atoms[r.ligand.atom].hcount == 0 and r.ligand.atom not in dep.basic:
             name = dep.atoms[r.ligand.atom].name
             return None, (f"{r.record.residue_label}–{name}: reported with the ligand as donor, but {name} "
                           f"carries no hydrogen in the depicted protonation state; drawn without direction")

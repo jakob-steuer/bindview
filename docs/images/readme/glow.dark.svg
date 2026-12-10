@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="bindview" width="673.48" height="455" viewBox="0 0 673.48 455" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" class="bindview" width="749.01" height="455" viewBox="0 0 749.01 455" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif" role="img">
  <title>imatinib</title>
  <desc>Predicted model: mean pocket pLDDT 98, mean ligand pLDDT 97.</desc>
- <rect class="background" width="673.48" height="455" fill="#0f172a"/>
- <g class="diagram" transform="translate(283.22 223.45)">
+ <rect class="background" width="749.01" height="455" fill="#0f172a"/>
+ <g class="diagram" transform="translate(358.75 223.45)">
   <g class="backdrop">
    <g class="plddt" opacity="0.5">
     <line x1="39.22" y1="-159.24" x2="42.22" y2="-147.31" fill="none" stroke="#0053d6" stroke-width="12.3" stroke-linejoin="round"/>
@@ -57,6 +57,24 @@
     <line x1="322.03" y1="4.67" x2="309.73" y2="4.67" fill="none" stroke="#0053d6" stroke-width="12.3" stroke-linejoin="round"/>
     <circle cx="297.43" cy="4.67" r="6.15" fill="#0053d6"/>
     <circle cx="322.03" cy="4.67" r="6.15" fill="#0053d6"/>
+   </g>
+   <g class="plddt" opacity="0.5">
+    <line x1="-283.77" y1="95.19" x2="-283.77" y2="82.89" fill="none" stroke="#0053d6" stroke-width="12.3" stroke-linejoin="round"/>
+    <line x1="-283.77" y1="70.59" x2="-283.77" y2="82.89" fill="none" stroke="#0053d6" stroke-width="12.3" stroke-linejoin="round"/>
+    <line x1="-283.77" y1="70.59" x2="-273.12" y2="64.44" fill="none" stroke="#0053d6" stroke-width="12.3" stroke-linejoin="round"/>
+    <line x1="-262.47" y1="58.29" x2="-273.12" y2="64.44" fill="none" stroke="#0053d6" stroke-width="12.3" stroke-linejoin="round"/>
+    <circle cx="-283.77" cy="95.19" r="6.15" fill="#0053d6"/>
+    <circle cx="-283.77" cy="70.59" r="6.15" fill="#0053d6"/>
+    <circle cx="-262.47" cy="58.29" r="6.15" fill="#0053d6"/>
+   </g>
+   <g class="plddt" opacity="0.5">
+    <line x1="-295.09" y1="-77.54" x2="-283.73" y2="-72.83" fill="none" stroke="#0053d6" stroke-width="12.3" stroke-linejoin="round"/>
+    <line x1="-272.37" y1="-68.13" x2="-283.73" y2="-72.83" fill="none" stroke="#0053d6" stroke-width="12.3" stroke-linejoin="round"/>
+    <line x1="-272.37" y1="-68.13" x2="-270.76" y2="-55.93" fill="none" stroke="#0053d6" stroke-width="12.3" stroke-linejoin="round"/>
+    <line x1="-269.16" y1="-43.74" x2="-270.76" y2="-55.93" fill="none" stroke="#0053d6" stroke-width="12.3" stroke-linejoin="round"/>
+    <circle cx="-295.09" cy="-77.54" r="6.15" fill="#0053d6"/>
+    <circle cx="-272.37" cy="-68.13" r="6.15" fill="#0053d6"/>
+    <circle cx="-269.16" cy="-43.74" r="6.15" fill="#0053d6"/>
    </g>
    <g class="plddt" opacity="0.5">
     <line x1="-104.11" y1="-65.37" x2="-116.24" y2="-63.33" fill="none" stroke="#0053d6" stroke-width="12.3" stroke-linejoin="round"/>
@@ -250,6 +268,20 @@
     <text x="267.76" y="8.08" font-size="9.5" text-anchor="middle" fill="#4ade80">2.82</text>
     <line x1="292" y1="4.67" x2="278.51" y2="4.67" fill="none" stroke="#4ade80" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.8"/>
     <line x1="257.02" y1="4.67" x2="248.96" y2="4.67" fill="none" stroke="#4ade80" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.8"/>
+   </g>
+   <g class="interaction hbond" data-confidence="very_high" data-distance="2.77" data-ligand-atoms="N51" data-plddt="93.5" data-protein-atoms="O" data-residue="A:ILE789" data-type="hbond">
+    <title>Hydrogen bond: Ile789 O – N51, 2.77 Å, contact pLDDT 93</title>
+    <polygon points="-259.7,53.49 -254.33,49.2 -258.66,46.7" fill="#4ade80"/>
+    <text x="-247.6" y="35.95" font-size="9.5" text-anchor="middle" fill="#4ade80">2.77</text>
+    <line x1="-256.98" y1="48.78" x2="-250.55" y2="37.65" fill="none" stroke="#4ade80" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.8"/>
+    <line x1="-244.65" y1="27.43" x2="-235.51" y2="11.59" fill="none" stroke="#4ade80" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.8"/>
+   </g>
+   <g class="interaction hbond" data-confidence="very_high" data-distance="3.11" data-ligand-atoms="N51" data-plddt="94.0" data-protein-atoms="O" data-residue="A:HIS790" data-type="hbond">
+    <title>Hydrogen bond: His790 O – N51, 3.11 Å, contact pLDDT 94</title>
+    <polygon points="-265.76,-39.31 -263.85,-32.71 -259.88,-35.75" fill="#4ade80"/>
+    <text x="-251.04" y="-16.72" font-size="9.5" text-anchor="middle" fill="#4ade80">3.11</text>
+    <line x1="-262.45" y1="-34.99" x2="-254.97" y2="-25.24" fill="none" stroke="#4ade80" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.8"/>
+    <line x1="-247.12" y1="-15.02" x2="-236.33" y2="-0.95" fill="none" stroke="#4ade80" stroke-width="1.35" stroke-linejoin="round" stroke-dasharray="4.2 2.8"/>
    </g>
    <g class="interaction hbond" data-confidence="very_high" data-distance="2.89" data-ligand-atoms="O29" data-plddt="97.2" data-protein-atoms="N" data-residue="A:ASP810" data-type="hbond">
     <title>Hydrogen bond: Asp810 N – O29, 2.89 Å, contact pLDDT 97</title>
@@ -504,6 +536,28 @@
     <rect x="323.83" y="-2.23" width="48.42" height="13.82" rx="3" fill="#0053d6"/>
     <text x="348.05" y="8.98" font-size="12" text-anchor="middle" font-weight="bold" fill="#ffffff">Cys673</text>
    </g>
+   <g class="residue" data-class="hydrophobic" data-confidence="very_high" data-form="fragment" data-plddt="93.5" data-residue="A:ILE789">
+    <title>Ile789: residue pLDDT 93</title>
+    <g class="fragment">
+     <line x1="-283.77" y1="95.19" x2="-283.77" y2="70.59" fill="none" stroke="#8fa0b8" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="-282.91" y1="72.08" x2="-267.53" y2="63.21" fill="none" stroke="#8fa0b8" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="-284.63" y1="69.11" x2="-267.66" y2="59.31" fill="none" stroke="#8fa0b8" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <text x="-262.47" y="61.71" font-size="9.5" text-anchor="middle" fill="#f7768e">O</text>
+    </g>
+    <rect x="-303.65" y="98.09" width="39.76" height="13.82" rx="3" fill="#0053d6"/>
+    <text x="-283.77" y="109.31" font-size="12" text-anchor="middle" font-weight="bold" fill="#ffffff">Ile789</text>
+   </g>
+   <g class="residue" data-class="polar" data-confidence="very_high" data-form="fragment" data-plddt="97.5" data-residue="A:HIS790">
+    <title>His790: residue pLDDT 97</title>
+    <g class="fragment">
+     <line x1="-295.09" y1="-77.54" x2="-272.37" y2="-68.13" fill="none" stroke="#8fa0b8" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="-274.07" y1="-67.9" x2="-271.54" y2="-48.65" fill="none" stroke="#8fa0b8" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <line x1="-270.66" y1="-68.35" x2="-268.07" y2="-48.65" fill="none" stroke="#8fa0b8" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+     <text x="-269.16" y="-40.33" font-size="9.5" text-anchor="middle" fill="#f7768e">O</text>
+    </g>
+    <rect x="-340.75" y="-94.02" width="45.09" height="13.82" rx="3" fill="#0053d6"/>
+    <text x="-318.21" y="-82.81" font-size="12" text-anchor="middle" font-weight="bold" fill="#ffffff">His790</text>
+   </g>
    <g class="residue" data-class="hydrophobic" data-confidence="very_high" data-form="eyelash" data-plddt="98.9" data-residue="A:LEU799">
     <title>Leu799: residue pLDDT 99</title>
     <rect x="180.12" y="-61.41" width="47.75" height="13.82" rx="3" fill="#0053d6"/>
@@ -577,9 +631,9 @@
   <text x="544.09" y="12.96" font-size="10.5" fill="#94a3b8">≥ 90</text>
   <circle cx="587.94" cy="9.19" r="5.5" fill="#65cbf3" stroke="#94a3b8" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="598.44" y="12.96" font-size="10.5" fill="#94a3b8">70–90</text>
-  <circle cx="5.5" cy="27.56" r="5.5" fill="#ffdb13" stroke="#94a3b8" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="16" y="31.33" font-size="10.5" fill="#94a3b8">50–70</text>
-  <circle cx="68.69" cy="27.56" r="5.5" fill="#ff7d45" stroke="#94a3b8" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="79.19" y="31.33" font-size="10.5" fill="#94a3b8">&lt; 50</text>
+  <circle cx="651.13" cy="9.19" r="5.5" fill="#ffdb13" stroke="#94a3b8" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="661.63" y="12.96" font-size="10.5" fill="#94a3b8">50–70</text>
+  <circle cx="5.5" cy="27.56" r="5.5" fill="#ff7d45" stroke="#94a3b8" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="16" y="31.33" font-size="10.5" fill="#94a3b8">&lt; 50</text>
  </g>
 </svg>

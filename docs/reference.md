@@ -187,8 +187,13 @@ print(sorted({r.method for r in plip.interactions}))              # how PLIP's r
   within 3.0 Å of one metal (an ion beside the ligand, a haem's iron, a metal of the ligand), they hold it; they
   are about 3 Å apart because it is between them. A pair that is a salt bridge is no hydrogen bond either.
 * **What the ligand is** comes from its SMILES: its aromatic rings, its charged groups, which atoms carry a
-  hydrogen. Without bond orders (no SMILES, no hydrogens in the file) every N and O may donate and accept, no ring
-  is known to be aromatic, and only carboxylates, guanidiniums, phosphates and sulfonates are charged groups.
+  hydrogen. A basic amine (an aliphatic nitrogen bonded to carbons only, not an amide's) is drawn neutral, as the
+  SMILES has it, but is a cation: it carries a hydrogen, so it may donate and does not accept. Imatinib's
+  N-methylpiperazine donates to the carbonyls of Ile789 and His790, which PLIP, leaving it neutral, does not find.
+  The figure takes such an amine as protonated too, as it takes a residue in its standard protonation state, and
+  draws a hydrogen bond from it with its arrow, from any table. Without bond orders (no SMILES, no hydrogens in the
+  file) every N and O may donate and accept, no ring is known to be aromatic, and only carboxylates, guanidiniums,
+  phosphates and sulfonates are charged groups.
 * **A carbon bonded to three nitrogens is a guanidinium**, a cation. In an aromatic ring of six it is one only
   where another carbon of that ring carries an amino group: a 2,4-diaminopyrimidine or pteridine, protonated in
   the antifolates' sites (methotrexate in DHFR, its salt bridge to Glu30), is a cation; a 2-aminopyrimidine, barely
@@ -207,7 +212,7 @@ print(sorted({r.method for r in plip.interactions}))              # how PLIP's r
 
 | kind | PLIP has | the plain table has | both |
 |---|---|---|---|
-| hydrogen bond | 18 | 19 | 14 |
+| hydrogen bond | 18 | 21 | 14 |
 | salt bridge | 4 | 3 | 3 |
 | hydrophobic | 32 | 42 | 32 |
 | π-stacking | 2 | 2 | 2 |

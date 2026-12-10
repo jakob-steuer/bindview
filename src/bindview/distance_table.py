@@ -406,7 +406,7 @@ def ligand_contacts(structure: Structure, ligand: "str | ResidueKey | tuple[str,
     from rdkit import Chem
 
     from .chem import HALOGENS, is_metal
-    from .features import _is_amide_like, perceive_charged_groups, perceive_metals, perceive_rings
+    from .features import _is_amide_like, basic_amines, perceive_charged_groups, perceive_metals, perceive_rings
     from .ligand import build_ligand
     from .residues import (aromatic_rings, can_accept, can_donate, canonical_atom, charged_groups, is_nucleotide,
                            template_for)
@@ -453,13 +453,13 @@ def ligand_contacts(structure: Structure, ligand: "str | ResidueKey | tuple[str,
 
     # -- what the ligand is ------------------------------------------------------------------
     def donates(i: int) -> bool:
-        return not known or mol.GetAtomWithIdx(i).GetTotalNumHs() > 0
+        return not known or i in protonated or mol.GetAtomWithIdx(i).GetTotalNumHs() > 0
 
     def accepts(i: int) -> bool:
         atom = mol.GetAtomWithIdx(i)
         if not known or symbol[i] == "O":
             return True
-        if symbol[i] != "N" or atom.GetTotalNumHs() > 0 or atom.GetFormalCharge() > 0:
+        if symbol[i] != "N" or i in protonated or atom.GetTotalNumHs() > 0 or atom.GetFormalCharge() > 0:
             return False
         return atom.GetDegree() == 2 if atom.GetIsAromatic() else not _is_amide_like(atom)
 
@@ -469,6 +469,9 @@ def ligand_contacts(structure: Structure, ligand: "str | ResidueKey | tuple[str,
     # A nitrogen that carries the charge of a guanidinium is a group by itself too: the larger one counts.
     groups = [g for g in groups if not any(set(g.atoms) < set(h.atoms) and g.charge * h.charge > 0 for h in groups)]
     bearing = {id(g): ([i for i in g.atoms if symbol[i] in ("N", "O")] or list(g.atoms)) for g in groups}
+    # A basic amine is drawn neutral but is a cation here: protonated, it carries a hydrogen it is not drawn with,
+    # so it may donate and does not accept (imatinib's N-methylpiperazine, to the carbonyls of Ile789 and His790).
+    protonated = basic_amines(lig)
     rings = [(g.atoms, *_plane(xyz[list(g.atoms)])) for g in perceive_rings(lig) if g.rank == 0] if known else []
     metals = perceive_metals(lig)
     metals_at = _metals_at(structure, xyz)        # the ligand's own and those beside it, where it lies on one

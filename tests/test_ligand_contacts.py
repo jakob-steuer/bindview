@@ -70,6 +70,24 @@ def test_a_diaminopteridine_is_a_cation_and_an_aminopyrimidine_is_not():
     assert set(str(bridge["ligand_atoms"]).split(",")) == {"C2", "N1", "NA2", "N3"}
 
 
+def test_a_basic_amine_drawn_neutral_donates_as_the_cation_it_is():
+    """Imatinib's N-methylpiperazine is drawn neutral, as its SMILES has it, and is a cation here, as in PLIP's
+    tables. Protonated, its N51 carries a hydrogen: it donates to the carbonyls of Ile789 (2.98 Å) and His790
+    (3.24 Å), which PLIP, leaving it neutral, does not find, and accepts nothing. The figure takes it as
+    protonated too: both are drawn with their arrows, without a warning."""
+    hbonds = of_kind(table_of("kit_imatinib"), "hbond")
+    assert {("ILE", 789, "O", "N51", "True"), ("HIS", 790, "O", "N51", "True")} <= \
+        {(r["residue_name"], r["residue_number"], r["protein_atom"], r["ligand_atom"], r["ligand_is_donor"])
+         for r in hbonds}
+    assert all(r["ligand_is_donor"] == "True" for r in hbonds if r["ligand_atom"] in ("N48", "N51"))
+    assert not {789, 790} & {r.residue_number for r in load_interactions(TESTDATA / "kit_imatinib" / "interactions.tsv")
+                            if r.type.value == "hbond"}
+    ligand = meta_of("kit_imatinib")["ligand"]
+    result = Diagram.from_structure(structure_of("kit_imatinib"), "STI", smiles=ligand["smiles"],
+                                    interactions="distances").render()
+    assert result.status == "ok" and result.warnings == []
+
+
 def test_the_rings_and_the_halogen_are_the_ones_plip_names():
     """Imatinib's pyrimidine on Phe811, edge on, with the atoms and the distance PLIP gives that stacking;
     bicalutamide's fluorine on the carbonyl oxygen of Met742, as PLIP has it."""

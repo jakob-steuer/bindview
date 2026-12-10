@@ -175,5 +175,14 @@ def perceive_charged_groups(lig: Ligand) -> list[LigandGroup]:
     return out
 
 
+def basic_amines(lig: Ligand) -> frozenset[int]:
+    """The nitrogens of basic aliphatic amines. They are drawn as the SMILES has them, neutral, but are cations at
+    physiological pH: each carries a hydrogen it is not drawn with, may donate it and does not accept. Only with bond
+    orders known; from the connectivity alone, no nitrogen is known to be one."""
+    if lig.bond_source == "connectivity":
+        return frozenset()
+    return frozenset(i for g in perceive_charged_groups(lig) if g.kind == "amine" for i in g.atoms)
+
+
 def perceive_metals(lig: Ligand) -> list[int]:
     return [a.GetIdx() for a in lig.mol.GetAtoms() if is_metal(a.GetSymbol())]

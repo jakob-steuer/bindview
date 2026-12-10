@@ -24,6 +24,7 @@ from rdkit.Geometry import Point3D
 
 from .chem import is_metal, quiet_rdkit
 from .errors import BindviewError
+from .features import basic_amines
 from .geometry import Box, Point, box_expand, box_union, segment_box_entry, segments_intersect
 from .ligand import Ligand
 from .scene import Span
@@ -142,6 +143,9 @@ class Depiction:
     metrics: Metrics
     coord_source: str = ""
     notes: list[str] = field(default_factory=list)
+    #: Atoms of basic amines, drawn neutral but taken as protonated: they may donate a hydrogen bond
+    #: (:func:`bindview.features.basic_amines`).
+    basic: frozenset[int] = frozenset()
     #: The residues of a chain ligand, in chain order; empty for a ligand drawn as atoms.
     units: tuple[DepUnit, ...] = ()
     #: For a chain: does it go on beyond its first and its last unit (see ``Peptide.open_ends``)?
@@ -772,7 +776,7 @@ def _depict(lig: Ligand, metrics: Metrics, method: str,
         bonds.append(DepBond(metal, donor, 1, kind="coordination"))
 
     dep = Depiction(atoms=atoms, bonds=bonds, rings=[tuple(r) for r in draw.GetRingInfo().AtomRings()],
-                    n_heavy=n, metrics=metrics, coord_source=source, notes=notes)
+                    n_heavy=n, metrics=metrics, coord_source=source, notes=notes, basic=basic_amines(lig))
     placed: set[int] = set()
     if exact:
         for atom, key in zip(atoms, atom_keys(dep)):
