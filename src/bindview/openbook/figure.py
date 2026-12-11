@@ -422,7 +422,8 @@ def metric_of(cx: book.Complex, colour: "str | Categories", light: Palette = LIG
     lies on what is seen. ``"contacts"``: how many residues of the partner it touches. For a model
     that says so much of itself: ``"plddt"`` (AlphaFold's four bands in their usual colours),
     ``"pae"`` (the mean predicted aligned error to the residues it touches), ``"ipsae"`` (its term of
-    ipSAE) and ``"ensemble"`` (in how many of several models it is at the interface). And any name of
+    ipSAE; of several draws of the model both are the median over them, which the key says), and
+    ``"ensemble"`` (in how many of several models it is at the interface). And any name of
     ``cx.given``: numbers from outside. Or kinds from outside, :class:`Categories`. ``light`` is the palette the kinds
     of residue are coloured from: the light one of a colour scheme, since the pictures are light in every theme.
     """
@@ -458,14 +459,16 @@ def metric_of(cx: book.Complex, colour: "str | Categories", light: Palette = LIG
         return Metric(colour, lambda r: rgb(BANDS[band_of(cx.plddt[r.index])]) if r.index in cx.plddt else None,
                       lambda x, y: swatch_key(x, y, "pLDDT of the residue (AlphaFold's bands and colours)",
                                               [(BAND_LABELS[b].replace("pLDDT ", ""), c) for b, c in BANDS.items()]))
+    over_draws = f", median of {cx.pae_draws} draws" if cx.pae_draws else ""
     if colour == "pae":
         return Metric(colour, lambda r: (blend(SURE, 1.0 - cx.pae[r.index] / PAE_TOP) if r.index in cx.pae else None),
                       lambda x, y: ramp_key(x, y, SURE[::-1], "pae", "predicted aligned error to the residues it "
-                                            "touches (dark: sure)", "0", f"{PAE_TOP:.0f} Å or more"))
+                                            f"touches{over_draws} (dark: sure)", "0", f"{PAE_TOP:.0f} Å or more"))
     if colour == "ipsae":
         return Metric(colour, lambda r: blend(SURE, cx.ipsae[r.index]) if r.index in cx.ipsae else None,
-                      lambda x, y: ramp_key(x, y, SURE, "sure", f"its term of ipSAE (PAE below {cx.ipsae_cutoff:g} Å): "
-                                            "the partner scored, the model aligned on this residue", "0", "1"))
+                      lambda x, y: ramp_key(x, y, SURE, "sure", f"its term of ipSAE (PAE below {cx.ipsae_cutoff:g} Å"
+                                            f"{over_draws}): the partner scored, the model aligned on this residue",
+                                            "0", "1"))
     if colour == "ensemble":
         n = cx.models
         return Metric(colour, lambda r: blend(SURE, (cx.shared[r.index] * n - 1.0) / max(1.0, n - 1.0))
@@ -1571,6 +1574,7 @@ def facts_of(cx: book.Complex, names: str, kinds) -> dict:
         "colours": list(colours_of(cx)),
         "ipsae": [round(v, 3) for v in cx.ipsae_both] if cx.ipsae_both else None,
         "ipsae_cutoff": cx.ipsae_cutoff if cx.ipsae_both else None,
+        "pae_draws": cx.pae_draws or None,
         "models": cx.models,
     }
 

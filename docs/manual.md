@@ -284,7 +284,9 @@ Interface(hb, [alpha, beta], interface_contacts(hb, [alpha], [beta])).render_svg
 ```
 
 A PAE file can be AlphaFold 3's `confidences.json`, Boltz's `pae_*.npz` or the AlphaFold database's file. Several
-draws of one model (`--pae` repeated, or a list) give the median for each contact.
+draws of one model (`--pae` repeated, or a list) give the median for each contact, and an open book of them is
+coloured by that median too: `colour="pae"` and `colour="ipsae"` then say of a residue what the median draw says,
+and the key names how many draws they are of.
 
 ### Isoforms and variants
 

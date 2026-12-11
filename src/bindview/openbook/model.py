@@ -16,7 +16,7 @@ from typing import Any
 import numpy as np
 
 from ..distance_table import interface_contacts
-from ..pae import IPSAE_CUTOFF, Pae, ipsae_d0
+from ..pae import IPSAE_CUTOFF, Pae, PaeDraws, ipsae_d0
 from ..structure import Structure, read_structure
 from .surface import PROBE, radii
 
@@ -90,6 +90,7 @@ class Complex:
     ipsae: "dict[int, float]" = field(default_factory=dict)       # 0 to 1: the partner scored, the model aligned on it
     ipsae_both: "tuple[float, float] | None" = None               # the score itself, first on second and back
     ipsae_cutoff: "float | None" = None                           # ångström: the PAE below which a pair counts
+    pae_draws: int = 0                                            # how many draws those three are the median of, if several
     shared: "dict[int, float]" = field(default_factory=dict)      # share of the models of an ensemble it is at the interface in
     models: int = 0                                               # how many models that ensemble has
     shared_says: str = ""                                         # what that share is of, where it is not models
@@ -168,11 +169,13 @@ def accessible(which: np.ndarray, xyz: np.ndarray, rad: np.ndarray, among: np.nd
 
 
 def load(path: "str | Path | Structure", chains_a, chains_b, names, title: str = "",
-         pae: "str | Path | Pae | None" = None, contacts: "list | None" = None,
+         pae: "str | Path | Pae | PaeDraws | None" = None, contacts: "list | None" = None,
          ipsae_cutoff: float = IPSAE_CUTOFF) -> Complex:
     """A complex of two partners, each a list of chains. ``pae`` is the model's matrix of predicted
     aligned errors (AlphaFold 3's ``confidences.json``, the AlphaFold database's ``predicted_aligned_error``
-    file, Boltz's ``pae_*.npz``), for a model that has one; ``ipsae_cutoff`` is the PAE in ångström below which
+    file, Boltz's ``pae_*.npz``), for a model that has one, or the matrices of several draws of it as one
+    :class:`~bindview.pae.PaeDraws`, of which the figure says the median (:func:`errors`);
+    ``ipsae_cutoff`` is the PAE in ångström below which
     a pair of residues counts towards ipSAE. ``contacts`` are those of the interface, as
     :class:`~bindview.interface.InterfaceContact` records in either orientation (an :class:`~bindview.Interface`'s);
     without them, the plain table of heavy-atom distances (:func:`~bindview.distance_table.interface_contacts`)."""
@@ -223,7 +226,7 @@ def load(path: "str | Path | Structure", chains_a, chains_b, names, title: str =
     _complete(cx, typed)
     cx.plddt = confidence
     if pae is not None:
-        errors(cx, pae if isinstance(pae, Pae) else Pae.read(pae, st), ipsae_cutoff)
+        errors(cx, pae if isinstance(pae, (Pae, PaeDraws)) else Pae.read(pae, st), ipsae_cutoff)
     group(cx)
     return cx
 
@@ -326,7 +329,21 @@ def _complete(cx: Complex, typed, several: bool = False, plane: "np.ndarray | No
     cx.axes = axes
 
 
-def errors(cx: Complex, pae: Pae, cutoff: float = IPSAE_CUTOFF) -> None:
+def _rows_of(cx: Complex, pae: Pae, names: "dict[str, str]") -> "dict[int, int]":
+    """Which row of the matrix each residue of the complex is, under the chain names of this draw."""
+    row = {(c, n): i for i, (c, n) in reversed(list(enumerate(zip(pae.chains, pae.numbers))))}
+    one_chain = len(set(pae.chains)) == 1                       # a chain cut into two keeps its numbers
+    rows = {}
+    for r in cx.residues:
+        at = row.get((names.get(r.chain, r.chain), r.number))
+        if at is None and one_chain:
+            at = next((i for i, n in enumerate(pae.numbers) if n == r.number), None)
+        if at is not None:
+            rows[r.index] = at
+    return rows
+
+
+def errors(cx: Complex, pae: "Pae | PaeDraws", cutoff: float = IPSAE_CUTOFF) -> None:
     """What the matrix of predicted aligned errors says of every residue at the interface.
 
     ``cx.pae``: the mean, over the residues of the partner it touches, of the error of the pair (the
@@ -334,44 +351,54 @@ def errors(cx: Complex, pae: Pae, cutoff: float = IPSAE_CUTOFF) -> None:
     residue, which is the partner scored with the model aligned on this residue (the mean of
     ``1 / (1 + (PAE / d0)**2)`` over the partner's residues with a PAE below the cut-off); ipSAE itself
     is the largest term of a side, and is kept in ``cx.ipsae_both``.
+
+    Of several draws of one model (:class:`~bindview.pae.PaeDraws`) every one of those numbers is the
+    **median** over the draws, as the PAE of a contact is: the error of a pair, the term of a residue,
+    and the score of each side, each the median of what the draws say of that one quantity. Not the
+    largest, which rises with the number of draws whatever the model knows. ``cx.pae_draws`` is how
+    many draws they are the median of, and 0 where a single matrix was given.
     """
-    row = {(c, n): i for i, (c, n) in reversed(list(enumerate(zip(pae.chains, pae.numbers))))}
-    one_chain = len(set(pae.chains)) == 1                       # a chain cut into two keeps its numbers
-    rows = {}
-    for r in cx.residues:
-        at = row.get((r.chain, r.number))
-        if at is None and one_chain:
-            at = next((i for i, n in enumerate(pae.numbers) if n == r.number), None)
-        if at is not None:
-            rows[r.index] = at
-    pairs: "dict[int, list[float]]" = {}
-    for c in cx.contacts:
-        if c.a in rows and c.b in rows:
-            value = float(np.fmin(pae.matrix[rows[c.a], rows[c.b]], pae.matrix[rows[c.b], rows[c.a]]))
-            if np.isfinite(value):
-                pairs.setdefault(c.a, []).append(value)
-                pairs.setdefault(c.b, []).append(value)
-    cx.pae = {i: float(np.mean(v)) for i, v in pairs.items()}
-    best = []
-    for s in (0, 1):
-        mine = [r.index for r in cx.residues if r.side == s and r.index in rows]
-        theirs = [r.index for r in cx.residues if r.side != s and r.index in rows]
-        if not mine or not theirs:
-            best.append(0.0)
-            continue
-        block = pae.matrix[np.ix_([rows[i] for i in mine], [rows[i] for i in theirs])]
-        with np.errstate(invalid="ignore"):
-            below = block < cutoff
-        n = below.sum(axis=1)
-        d0 = np.array([ipsae_d0(float(k)) for k in n])
-        with np.errstate(invalid="ignore"):
-            terms = np.where(below, 1.0 / (1.0 + (block / d0[:, None]) ** 2), 0.0)
-        values = np.divide(terms.sum(axis=1), n, out=np.zeros(len(mine)), where=n > 0)
-        for i, v in zip(mine, values):
-            cx.ipsae[i] = float(v)
-        best.append(float(values.max()))
-    cx.ipsae_both = (best[0], best[1])
+    draws = pae.draws if isinstance(pae, PaeDraws) else (pae,)
+    naming = pae.assignments if isinstance(pae, PaeDraws) else ({},)
+    pairs: "dict[int, list[float]]" = {}                        # per contact, its value in each draw
+    terms: "dict[int, list[float]]" = {}                        # per residue, its term in each draw
+    sides: "tuple[list[float], list[float]]" = ([], [])
+    for draw, names in zip(draws, naming):
+        rows = _rows_of(cx, draw, names)
+        for k, c in enumerate(cx.contacts):
+            if c.a in rows and c.b in rows:
+                value = float(np.fmin(draw.matrix[rows[c.a], rows[c.b]], draw.matrix[rows[c.b], rows[c.a]]))
+                if np.isfinite(value):
+                    pairs.setdefault(k, []).append(value)
+        for s in (0, 1):
+            mine = [r.index for r in cx.residues if r.side == s and r.index in rows]
+            theirs = [r.index for r in cx.residues if r.side != s and r.index in rows]
+            if not mine or not theirs:
+                sides[s].append(0.0)
+                continue
+            block = draw.matrix[np.ix_([rows[i] for i in mine], [rows[i] for i in theirs])]
+            with np.errstate(invalid="ignore"):
+                below = block < cutoff
+            n = below.sum(axis=1)
+            d0 = np.array([ipsae_d0(float(k)) for k in n])
+            with np.errstate(invalid="ignore"):
+                each = np.where(below, 1.0 / (1.0 + (block / d0[:, None]) ** 2), 0.0)
+            values = np.divide(each.sum(axis=1), n, out=np.zeros(len(mine)), where=n > 0)
+            for i, v in zip(mine, values):
+                terms.setdefault(i, []).append(float(v))
+            sides[s].append(float(values.max()))
+    # The error of a residue is the mean over its contacts of each contact's own median, so that the
+    # colour of a residue is of the same numbers as the figure writes on its lines.
+    held: "dict[int, list[float]]" = {}
+    for k, values in pairs.items():
+        middle = float(np.median(values))
+        for i in (cx.contacts[k].a, cx.contacts[k].b):
+            held.setdefault(i, []).append(middle)
+    cx.pae = {i: float(np.mean(v)) for i, v in held.items()}
+    cx.ipsae = {i: float(np.median(v)) for i, v in terms.items()}
+    cx.ipsae_both = (float(np.median(sides[0])), float(np.median(sides[1])))
     cx.ipsae_cutoff = float(cutoff)
+    cx.pae_draws = len(draws) if len(draws) > 1 else 0
 
 
 @dataclass

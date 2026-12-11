@@ -522,3 +522,39 @@ def test_the_residue_a_score_is_aligned_on_is_named_with_its_chain_where_a_chain
     ways = [w for draw in score.draws for w in (draw.forward, draw.backward)]
     spine = face.spine.chains[0]                            # the forward score is aligned on the spine
     assert [w.aligned[0] for w in ways if w.aligned is not None] == [spine, ({"X", "Y"} - {spine}).pop()]
+
+
+def test_the_book_of_several_draws_is_coloured_by_their_median_and_says_how_many():
+    """Of several draws the book says of a residue what the median draw says: the error of a pair, the term
+    of ipSAE and the score of each side. The median of a pair is what the figure writes on its line, so the
+    colour of a residue and the numbers beside it are of the same values; and the key says how many draws."""
+    from bindview.openbook import model
+
+    face = trimer(ipsae=True)                               # the two draws that are in the repository
+    (score,) = face.ipsae
+    cx = model.load(trimer_structure(), ["A"], ["B"], ("A", "B"), pae=face.pae,
+                    contacts=trimer_contacts())
+    assert cx.pae_draws == 2 and len(score.draws) == 2
+    keys = {r.index: ResidueKey(r.chain, r.number, r.icode) for r in cx.residues}
+    ours: "dict[int, list[float]]" = {}
+    for c in cx.contacts:
+        value = face.pae.between(keys[c.a], keys[c.b])      # the median of the draws, as a line's number is
+        if value is not None:
+            for i in (c.a, c.b):
+                ours.setdefault(i, []).append(value)
+    assert cx.pae == pytest.approx({i: float(np.mean(v)) for i, v in ours.items()})
+    one = next(c for c in face.contacts if c.pae is not None)
+    assert one.pae == pytest.approx(face.pae.between(one.residue_a, one.residue_b))
+    assert sorted(cx.ipsae_both) == pytest.approx(sorted([score.forward, score.backward]), abs=5e-4)
+    book = face.book(colour="pae", surfaces=False)
+    assert book.data["book"]["pae_draws"] == 2
+    assert "predicted aligned error to the residues it touches, median of 2 draws" in book.svg
+    assert f"its term of ipSAE (PAE below {IPSAE_CUTOFF:g} Å, median of 2 draws)" \
+        in face.book(colour="ipsae", surfaces=False).svg
+
+
+def test_the_book_of_one_matrix_says_nothing_of_draws():
+    """One matrix is no median: the key names no draws, and the facts hold none."""
+    face = trimer(draws=1, ipsae=True)
+    book = face.book(colour="pae", surfaces=False)
+    assert book.data["book"]["pae_draws"] is None and "median of" not in book.svg

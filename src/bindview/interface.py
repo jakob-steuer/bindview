@@ -1342,7 +1342,10 @@ class Interface:
         ``colour``: what a residue is coloured by: ``"area"`` (what the partner covers of it), ``"class"``,
         ``"region"``, ``"contacts"``, and where the model says so much of itself ``"plddt"``, ``"pae"`` and
         ``"ipsae"`` (with the cut-off of this interface's ``ipsae=``, 10 Å without one, which the key names and
-        ``data["book"]["ipsae_cutoff"]`` holds). Or kinds of your own, residue by residue: ``colour={"A:743": "lost", "A:745": "kept", ...}``, with
+        ``data["book"]["ipsae_cutoff"]`` holds). Where the model was given with several draws of itself
+        (``pae=`` a list), each of those three is the median over the draws, as the PAE written on a line is;
+        the key says of how many, and ``data["book"]["pae_draws"]`` holds it. Or kinds of your own, residue by
+        residue: ``colour={"A:743": "lost", "A:745": "kept", ...}``, with
         ``categories={"kept": "#8fb9d9", "lost": "#d64545"}``, each kind and its colour in the order of the key (which
         names them all, whether a residue is of one or not; without it, six colours of the package's), and
         ``colour_label``, what the key says over them. A residue is named as ``residues=`` names one, and a name that
@@ -1380,7 +1383,7 @@ class Interface:
         first, second = self.participants
         if getattr(self, "_book", None) is None:
             self._book = model.load(self.structure, list(first.chains), list(second.chains), (first.name, second.name),
-                                    self.title, pae=self.pae if isinstance(self.pae, Pae) else None,
+                                    self.title, pae=self.pae if isinstance(self.pae, (Pae, PaeDraws)) else None,
                                     contacts=list(self.contacts),
                                     ipsae_cutoff=self.ipsae[0].cutoff if self.ipsae else IPSAE_CUTOFF)
         if show_chain not in ("auto", "always", "never"):
