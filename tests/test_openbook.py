@@ -357,3 +357,17 @@ def test_long_names_do_not_run_off_panel_c():
     words = re.search(r'<tspan[^>]*>c</tspan><tspan dx="7">([^<]*)<', svg).group(1)
     assert words == "the face of antibody HyHEL-10 Fab fragment, with its partner's atoms"
     assert text_width("c", 11.5, bold=True) + 7 + text_width(words, 11.5) <= width
+
+
+def test_a_groove_as_thick_from_the_sides_as_from_below_opens_towards_its_peptide():
+    """Across its long axis an interface is mostly thinnest from one partner to the other, and the book opens on the
+    plane that leaves that direction out. The KRAS G12D peptide in the groove of HLA-A*11:01 (7OW6) is held about as
+    far from both sides as from below (3.1 and 3.2 Å of spread), so the thinnest direction can as well run across
+    the groove, and the reader would see the groove from the side, the peptide behind a helix. The plane faces the
+    peptide instead: from where the book has the reader stand, most of what the peptide covers on the HLA is in
+    sight, as in 3MRE, whose groove is clearly thinnest from below."""
+    from bindview.openbook import model, sight
+
+    for slug, peptide in (("mhc_kras_g12d", "C"), ("mhc_peptide", "P")):
+        cx = model.load(conftest.structure_of(slug), ["A", "B"], [peptide], ("HLA", "peptide"))
+        assert sight.page(cx, 0).seen > 0.35, slug

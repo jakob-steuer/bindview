@@ -1,0 +1,23 @@
+{
+ "slug": "mhc_kras_g12d",
+ "what": "HLA-A*11:01 with the KRAS G12D decamer VVVGADGVGK in its groove, and a T-cell receptor on top",
+ "source": {
+  "archive": "RCSB Protein Data Bank",
+  "entry": "7OW6",
+  "address": "https://files.rcsb.org/download/7OW6.cif.gz",
+  "licence": "CC0 1.0 (the archive's data are in the public domain)",
+  "file": "model.cif.gz",
+  "file_is": "the archive's file (revision of 2024-11-20), packed again (gzip, no time stamp)",
+  "sha256": "f5ff5cbe6c017bd4d86e14242b733a959753e13d3406673c60a03e9cdaac2163"
+ },
+ "chains": {
+  "A": "HLA-A*11:01 heavy chain",
+  "B": "beta-2 microglobulin",
+  "C": "the peptide, ten residues; Asp6 is KRAS Gly12 to Asp",
+  "D": "T-cell receptor alpha chain",
+  "E": "T-cell receptor beta chain"
+ },
+ "chain_names": "the authors' (auth_asym_id)",
+ "peptide_chain": "C",
+ "why_this_case": "A peptide whose groove holds it about as far from below as from the sides: the interface is as thick in two directions across its long axis."
+}

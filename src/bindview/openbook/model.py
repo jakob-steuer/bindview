@@ -30,6 +30,13 @@ TOUCH = 4.0         # two residues touch when two of their atoms are this close
 PER_REGION = 6.0    # a region holds about this many residues of each partner
 
 
+#: Across its long axis an interface is mostly thinnest from one partner to the other, and the book opens on the
+#: plane that leaves out that direction. Where it is about as thick in the other direction too (the wider within
+#: this factor of the thinner), as a peptide in the groove of an MHC is held from below and from both sides, the
+#: thinnest direction says nothing; the plane then faces the partner instead.
+EVEN = 1.1
+
+
 @dataclass
 class Residue:
     side: int
@@ -303,9 +310,15 @@ def _complete(cx: Complex, typed, several: bool = False, plane: "np.ndarray | No
     if len(p) < 3:                              # an ion has no plane of its own: that of what is around it
         p = cx.xyz[near]
     cx.centre = p.mean(axis=0)
-    _, vec = np.linalg.eigh(np.cov((p - cx.centre).T))
+    spread, vec = np.linalg.eigh(np.cov((p - cx.centre).T))
     across, short, spine = vec[:, 0], vec[:, 1], vec[:, 2]
-    if across @ (cx.xyz[b][near[b]].mean(axis=0) - cx.xyz[a][near[a]].mean(axis=0)) < 0:
+    towards = cx.xyz[b][near[b]].mean(axis=0) - cx.xyz[a][near[a]].mean(axis=0)
+    if plane is None and spread[1] <= EVEN ** 2 * spread[0]:
+        facing = towards - (towards @ spine) * spine
+        if np.linalg.norm(facing) > 1e-6:
+            across = facing / np.linalg.norm(facing)
+            short = np.cross(spine, across)
+    if across @ towards < 0:
         across = -across
     axes = np.stack([across, spine, short])
     if np.linalg.det(axes) < 0:                 # a turn, never a mirror image

@@ -893,6 +893,7 @@ what it is, where it is from and under which terms; the single cases also have P
 | `thrombin_hirudin` | thrombin with a hirudin peptide (chain H, a sulfotyrosine) | PDB 2UUF | CC0 |
 | `glp1r_semaglutide` | GLP-1 receptor with semaglutide (chain P) | PDB 7KI0 | CC0 |
 | `mhc_peptide` | HLA-A2 with a nonamer (chain P) | PDB 3MRE | CC0 |
+| `mhc_kras_g12d` | HLA-A*11:01 with the KRAS G12D decamer (chain C) and a T-cell receptor | PDB 7OW6 | CC0 |
 | `fab_lysozyme` | HyHEL-10 Fab on lysozyme | PDB 3D9A | CC0 |
 | `repressor_dna` | lambda repressor on its operator DNA | PDB 1LMB | CC0 |
 | `u1a_rna` | U1A on an RNA hairpin | PDB 1URN | CC0 |
