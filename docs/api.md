@@ -105,6 +105,8 @@ Written by `python scripts/build_api.py` from the library itself. In Python: `bi
 
 A ligand, its named atoms, and the interactions resolved onto them.
 
+`Diagram(ligand, interactions, *, structure=None, ligand_key=None, name=None, source='supplied', warnings=(), confidence=None, ensemble=None, ligand_as='auto', detail=None)`
+
 | | |
 |---|---|
 | `Diagram.from_structure(structure, ligand, smiles=None, interactions=None, *, name=None, ionize_acids=True, plddt='auto', model_confidence='auto', trusted=None, flag=None, ensemble=None, ligand_as='auto', detail=None, covalent=False, pae=None, ions=False)` | Build a diagram from a structure file. |
@@ -249,6 +251,8 @@ Fields: `view`, `bond_length`, `nodes`, `contacts`, `groups`, `origin`, `size`, 
 
 Several models of one complex, each built as a `bindview.diagram.Diagram`.
 
+`Ensemble(diagrams, names=None, *, member=None, ensemble=None)`
+
 | | |
 |---|---|
 | `Ensemble.from_structures(models, ligand, smiles=None, interactions=None, *, names=None, member=None, ensemble=None, **options)` | Build an ensemble from model files and one contact table for each. |
@@ -295,6 +299,8 @@ Fields: `chain`, `residue_number`, `insertion_code`, `residue_name`, `models`, `
 ### `Comparison`
 
 Two or more ligands of one pocket, each built as a `bindview.diagram.Diagram`.
+
+`Comparison(diagrams, names=None, *, min_fraction=0.6, min_atoms=6)`
 
 | | |
 |---|---|
@@ -363,6 +369,8 @@ Fields: `fingerprints`.
 
 The contacts between two (or three) polymer participants as one figure.
 
+`Interface(structure, participants, contacts=None, *, spine=None, site=None, radius=8.0, max_residues=30, name=None, order='auto', pae=None, layout='column', detail=None, ipsae=False, model_confidence='auto')`
+
 | | |
 |---|---|
 | `Interface.from_structure(structure, participants, **options)` | The same as the class itself, under the name the other figures are built by (`Diagram.from_structure`, `Ensemble.from_structures`). |
@@ -404,6 +412,8 @@ Read a table written by `dump_interface_contacts` (or by hand, with those column
 ### `BasePairs`
 
 Two chains of RNA or DNA and the base pairs between them, as their secondary structures facing each other (see the module's words).
+
+`BasePairs(structure, chains, pairs, *, stacks=None, contacts=(), source=None, ligand=None, ligand_contacts=None, ligand_name=None, ligand_smiles=None)`
 
 | | |
 |---|---|

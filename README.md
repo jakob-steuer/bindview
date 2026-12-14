@@ -64,9 +64,9 @@ with the code that draws it.
 ## Figures
 
 Each picture is drawn by the code under it, run from the root of a clone of this repository
-(`git clone https://github.com/jakob-steuer/bindview`), without the text around the figure (`bare=True`). Click a
-picture to open it; most then respond to the pointer. `case()` loads a folder of [`testdata`](testdata): a PDB entry,
-its ligand's SMILES and the contacts PLIP found.
+(`git clone https://github.com/jakob-steuer/bindview`), without the text around it (`bare=True`; dark:
+`theme="dark", pictures="dark"`). Click one to open it; most respond to the pointer. `case()` loads a folder of
+[`testdata`](testdata): a PDB entry, its ligand's SMILES and the contacts PLIP found.
 
 <!-- runs -->
 ```python
@@ -142,7 +142,7 @@ case("ca2_celecoxib", ions=True).render()                    # 1OQ5
 <!-- draws: opened enclosed -->
 ```python
 kit.book()                         # Interface.book() opens two proteins the same way
-case("ar_r1881").pocket()          # Diagram.sticks(): the contacts as sticks, under the diagram
+case("ar_r1881").pocket()          # Diagram.sticks() draws the contacts as sticks instead
 ```
 
 ### Several ligands

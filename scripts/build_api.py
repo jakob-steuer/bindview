@@ -86,6 +86,8 @@ def of_class(name: str, cls) -> list[str]:
     if dataclasses.is_dataclass(cls):
         fields = [f for f in dataclasses.fields(cls) if not f.name.startswith("_")]
         out += ["Fields: " + ", ".join(f"`{f.name}`" for f in fields) + ".", ""]
+    elif "__init__" in vars(cls):                            # (how one is made, with its keywords)
+        out += [f"`{call(name, vars(cls)['__init__'])}`", ""]
     rows = []
     for key, member in vars(cls).items():
         if key.startswith("_"):

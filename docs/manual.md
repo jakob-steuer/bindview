@@ -46,7 +46,7 @@ function and option is listed in [api.md](api.md); the rules and limits are in [
 | `interactions="distances"`: nothing else to install | `interactions=None`: PLIP |
 |---|---|
 | <picture><source media="(prefers-color-scheme: dark)" srcset="images/start.dark.svg"><img src="images/start.light.svg" alt="contacts from distances"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="images/start_plip.dark.svg"><img src="images/start_plip.light.svg" alt="contacts from PLIP"></picture> |
-| hydrogen bonds, stacking, π–cation and hydrophobic contacts | the same, with angles, salt bridges and bridging waters |
+| hydrogen bonds, salt bridges, stacking, π–cation, halogen bonds, metals and hydrophobic contacts | the same, with the angles of hydrogen bonds and bridging waters |
 
 ### Tables of contacts
 
@@ -104,7 +104,10 @@ For a ligand in RNA or DNA, tell PLIP that the nucleic acid is the receptor:
 
 `interactions="distances"` (`--distances-only`) finds contacts from the positions of the heavy atoms and needs nothing
 else. It is simpler than PLIP: no hydrogens are added, so hydrogen bonds have no angle and waters do not bridge
-([reference.md](reference.md) has the criteria). `bindview.distance_table` makes the same tables to keep or edit:
+([reference.md](reference.md) has the criteria). A basic amine of the ligand (a nitrogen bonded to carbons only,
+not an amide's) counts as protonated, as a residue in its standard state does: it can donate a hydrogen bond and
+be the cation of a salt bridge, though it is drawn as the SMILES writes it. `bindview.distance_table` makes the same
+tables to keep or edit:
 
 ```python
 from bindview.distance_table import as_tsv, ligand_contacts
@@ -222,7 +225,7 @@ book](#opened-like-a-book-and-in-three-dimensions) explains the four panels.
 | confidence | read from |
 |---|---|
 | pLDDT | the file, only where it declares it (as AlphaFold's mmCIF does); or values you give: `plddt="bfactor"`, `Confidence.from_values` |
-| ipTM, pTM | AlphaFold 3's `summary_confidences.json` beside the model, or `model_confidence=` |
+| ipTM, pTM | AlphaFold 3's `summary_confidences.json` or `<job>_summary_confidences.json` beside the model; AlphaFold Server's numbered `<job>_summary_confidences_<n>.json` with `model_confidence=` (only the report pairs it by its number) |
 | PAE | `pae=`: a file of AlphaFold 3, Boltz or the AlphaFold database |
 | your own verdict | `trusted=False` or `flag="grade C"`: a banner across the figure |
 
@@ -287,8 +290,9 @@ Interface(hb, [alpha, beta], interface_contacts(hb, [alpha], [beta])).render_svg
 
 A PAE file can be AlphaFold 3's `confidences.json`, Boltz's `pae_*.npz` or the AlphaFold database's file. Several
 draws of one model (`--pae` repeated, or a list) give the median for each contact, and an open book of them is
-coloured by that median too: `colour="pae"` and `colour="ipsae"` then say of a residue what the median draw says,
-and the key names how many draws they are of.
+coloured by medians too: each number of `colour="pae"` and `colour="ipsae"` is the median over the draws, taken for
+each quantity on its own (the error of a pair of residues, a residue's term of ipSAE, the score of each side), not
+the numbers of one draw. The key names how many draws they are of, and `data["book"]["pae_draws"]` holds it.
 
 ### Isoforms and variants
 
@@ -313,7 +317,7 @@ hel.book(colour=kinds, categories={"kept": "#8fb9d9", "changed": "#e3a63b", "los
 
 Name residues with their chain where both partners have the number. One `Interface` can draw a book for each of many
 isoforms; `surfaces=False` draws the flat map alone, and `result.data["book"]["categories"]` counts the residues of
-each kind.
+each kind at the interface, for each participant (`{"kept": [6, 0], ...}`).
 
 **In a pocket**, `absent=` takes the residues the other protein lacks, by number or name (`"Leu799"`, `"A:799"`).
 Those that touch the ligand are marked, and a sentence under the figure counts them; `absent_style="faint"` greys
@@ -495,8 +499,10 @@ Interface(fab, ["H+L", "C"], interface_contacts(fab, ["H", "L"], ["C"])).book(co
 Pointing at a residue in one panel lights it up in the others; `interactive=False` turns that off. `theme=` and
 `colors=` work as for `render()`. The surface pictures and the 3D view stay light unless you also pass
 `pictures="dark"`, as the dark versions on this page do (not with `theme="auto"`). A figure with pictures takes a few
-seconds and 150 to 250 KB; `surfaces=False` draws the flat map alone, without pictures. `panels=` keeps some of
-the four panels of a book, each as it is in the whole, with a key of what they hold.
+seconds and 150 to 250 KB. `Interface.book(surfaces=False)` draws the flat map alone, without pictures (panel d;
+`panels=` can then be `"d"` only); the figures of a ligand always have their pictures. `panels=` keeps some of the
+four panels of a book, each as it is in the whole, with a key of what they hold; `data["book"]["panels"]` says
+which, and is there only where fewer than four are drawn.
 
 The pictures have one pixel for each unit of the figure: about 120 to the inch when a figure fills a page 17 cm
 wide. Text and lines are drawn as lines and stay sharp at any size. For a figure printed large, `resolution=2` or

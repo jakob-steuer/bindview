@@ -1343,9 +1343,9 @@ class Interface:
         ``"region"``, ``"contacts"``, and where the model says so much of itself ``"plddt"``, ``"pae"`` and
         ``"ipsae"`` (with the cut-off of this interface's ``ipsae=``, 10 Å without one, which the key names and
         ``data["book"]["ipsae_cutoff"]`` holds). Where the model was given with several draws of itself
-        (``pae=`` a list), each of those three is the median over the draws, as the PAE written on a line is;
-        the key says of how many, and ``data["book"]["pae_draws"]`` holds it. Or kinds of your own, residue by
-        residue: ``colour={"A:743": "lost", "A:745": "kept", ...}``, with
+        (``pae=`` a list), every number of ``"pae"`` and ``"ipsae"`` is a median over the draws, as the PAE written
+        on a line is; the key says of how many, and ``data["book"]["pae_draws"]`` holds it. Or kinds of your own,
+        residue by residue: ``colour={"A:743": "lost", "A:745": "kept", ...}``, with
         ``categories={"kept": "#8fb9d9", "lost": "#d64545"}``, each kind and its colour in the order of the key (which
         names them all, whether a residue is of one or not; without it, six colours of the package's), and
         ``colour_label``, what the key says over them. A residue is named as ``residues=`` names one, and a name that

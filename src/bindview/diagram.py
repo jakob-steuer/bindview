@@ -1060,7 +1060,7 @@ class Diagram:
         halves show more of what the ligand covers than a look from the ligand's side does. ``surfaces``: ``"webp"``
         or ``"png"``, how the pictures are stored. ``resolution``: the pixels of a picture for each unit of the
         figure, ``1`` (as always), ``2`` or ``3``, for a figure printed large: only the pictures are sharper, and
-        nothing moves; it takes about 5 to 8 times as long at 2, and 20 to 35 times at 3. ``theme`` and ``colors``
+        nothing moves; it takes about 5 to 7 times as long at 2, and 17 to 27 times at 3. ``theme`` and ``colors``
         as for :meth:`render`; the pictures are light in every theme, unless ``pictures="dark"``: then they, and what lies on them, are drawn for a dark page
         too (with a theme of its own, not ``"auto"``, which a picture cannot follow). ``interactive``: pointing at a
         residue in c or d marks it in both (a style sheet in the figure, no script), and so does a page with

@@ -95,7 +95,8 @@ out, all 9 group rows are found again by geometry, within 0.005 Å; 7 on PLIP's 
 same charged group with its carbon counted in.
 
 A hydrogen bond is drawn from donor to acceptor as the row says, except where the donor it names carries no
-hydrogen in the depicted protonation state: then the line has no arrowhead and a warning says why.
+hydrogen in the depicted protonation state: then the line has no arrowhead and a warning says why. A basic amine of
+the ligand counts as carrying one, though it is drawn neutral (see *What the ligand is*, below).
 
 ### The table of an interface
 
@@ -221,8 +222,10 @@ print(sorted({r.method for r in plip.interactions}))              # how PLIP's r
 | metal | 0 | 1 | 0 |
 | water bridge | 5 | 0 | 0 |
 
-* The 4 hydrogen bonds that PLIP has and the table lacks are 3.67 to 4.03 Å long, beyond the table's 3.5 Å. The 5
-  that only the table has are 2.54 to 3.33 Å long; PLIP places hydrogens and checks angles, the table does not.
+* The 4 hydrogen bonds that PLIP has and the table lacks are 3.67 to 4.03 Å long, beyond the table's 3.5 Å. The 7
+  that only the table has are 2.54 to 3.33 Å long: five because PLIP places hydrogens and checks angles, and the
+  table does not; two from imatinib's N-methylpiperazine to Ile789 and His790, which the table takes as protonated
+  and PLIP leaves neutral.
 * PLIP's salt bridge in `kit_imatinib` (Asp810 to the piperazine, 5.3 Å from centre to centre) is not in the
   table, which measures from atom to atom: the nearest oxygen is 4.7 Å from the nitrogens. The table's extra
   halogen bond (Val746 to a fluorine of bicalutamide) and metal row (the zinc of carbonic anhydrase on
@@ -661,24 +664,26 @@ c-Kit (`kit_imatinib`).
 
 | figure | WebP (default) | PNG | `theme="auto"` | CPU |
 |---|---|---|---|---|
-| `Interface.book()` | 216 KB | 877 KB | 222 KB | 2.4 s |
+| `Interface.book()` | 216 KB | 877 KB | 222 KB | 2.1 s |
 | `Interface.book(surfaces=False)` | 52 KB | | | 1.2 s |
-| `Diagram.book()` | 167 KB | 316 KB | 173 KB | 3.7 s |
-| `Diagram.pocket()` | 217 KB | 469 KB | 239 KB | 2.8 s |
-| `Diagram.sticks()` | 173 KB, no pictures | | 195 KB | 0.1 s |
+| `Diagram.book()` | 168 KB | 317 KB | 173 KB | 3.5 s |
+| `Diagram.pocket()` | 218 KB | 469 KB | 240 KB | 3.3 s |
+| `Diagram.sticks()` | 173 KB, no pictures | | 196 KB | 0.8 s |
+| `Diagram.sticks(backdrop=True)` | 195 KB | 211 KB | 217 KB | 1.3 s |
 
-**`resolution=`**, the pixels of a picture for each unit of the figure, on the same systems (WebP; CPU time of one
-run each):
+**`resolution=`**, the pixels of a picture for each unit of the figure, on the same systems (WebP; at 1 as above, at
+2 and 3 the CPU time of one run each):
 
 | figure | `resolution=1` | `2` | `3` |
 |---|---|---|---|
-| `Interface.book()` | 216 KB, 2.2 s | 320 KB, 17 s | 440 KB, 67 s |
-| `Diagram.book()` | 150 KB, 3.4 s | 280 KB, 18 s | 410 KB, 64 s |
-| `Diagram.pocket()` | 200 KB, 2.6 s | 290 KB, 21 s | 420 KB, 87 s |
-| `Diagram.sticks(backdrop=True)` | 170 KB, 0.6 s | 200 KB, 4.2 s | 240 KB, 17 s |
+| `Interface.book()` | 216 KB, 2.1 s | 323 KB, 16 s | 441 KB, 62 s |
+| `Diagram.book()` | 168 KB, 3.5 s | 298 KB, 18 s | 428 KB, 62 s |
+| `Diagram.pocket()` | 218 KB, 3.3 s | 315 KB, 22 s | 438 KB, 88 s |
+| `Diagram.sticks(backdrop=True)` | 195 KB, 1.3 s | 225 KB, 5.9 s | 262 KB, 23 s |
 
-* **How the CPU time was measured:** the lowest of several runs on one core of an Apple-silicon laptop, for a diagram
-  or interface drawn for the first time. On a busy machine the same figure took up to five times as long.
+* **How the CPU time was measured:** the lowest of three runs (one at `resolution=2` and `3`) on one core of an
+  Apple-silicon laptop, each of a diagram or interface made anew, so that the time of `pocket()` and `sticks()`
+  includes drawing their diagram. On a busy machine the same figure took up to five times as long.
 
 **What each view shows of the ligand's contact area**, per test system:
 
@@ -705,8 +710,9 @@ run each):
     region for about 6 residues of each participant.
   * A residue belongs to the region that holds most of its pairs.
   * Regions are numbered down the spine, I at the top, and alike in every panel.
-* **Area** (`colour="area"`) is the share of a residue's accessible surface that the partner covers. It is computed
-  by Shrake–Rupley on heavy atoms (probe 1.4 Å, 96 points an atom).
+* **Area** (`colour="area"`) is the accessible surface of a residue that the partner covers, in Å², not a share of
+  it. It is computed by Shrake–Rupley on heavy atoms (probe 1.4 Å, 96 points an atom). The colours run from 0 to
+  the largest such area at the interface rounded up to 20 Å², at most 120 Å² ("or more" in the key).
 * **Kinds of your own** (`Interface.book(colour={residue: kind})`):
   * A residue is named as `residues=` names one: `"B:743"`, `"B:Arg743"`, `"Arg743"` or `743`. A name that is two or
     more residues of the two participants is refused, with the chain to add; a name that is none is said in

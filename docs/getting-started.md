@@ -51,8 +51,8 @@ in the colour of its kind (hydrophobic, polar, charged) and lines the pocket wit
 
 ## 3. Contacts from PLIP, or your own
 
-[PLIP](https://github.com/pharmai/plip) adds hydrogens before it looks for contacts, so it also finds the angles of
-hydrogen bonds, salt bridges and waters that bridge. It is optional (GPL-2.0): `pip install "bindview[plip]"`. Then
+[PLIP](https://github.com/pharmai/plip) adds hydrogens before it looks for contacts, so it also gives the angles of
+hydrogen bonds, and it finds waters that bridge. It is optional (GPL-2.0): `pip install "bindview[plip]"`. Then
 leave out `interactions`:
 
 ```python
