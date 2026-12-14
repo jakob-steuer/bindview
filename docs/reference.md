@@ -702,17 +702,32 @@ c-Kit (`kit_imatinib`).
 * **The plane of an interface's book:**
   * An atom is at the interface within 4.5 Å of the partner, and two residues touch within 4.0 Å.
   * A plane is laid through the atoms at the interface; the longer axis of the interface on that plane is the spine.
+  * The plane leaves out the direction in which the interface is thinnest, mostly the one from partner to partner.
+    Where the interface is about as thick in the two directions across the spine (the larger spread at most 1.1
+    times the smaller, as standard deviations), that direction says nothing, and the plane faces the partner
+    instead: a peptide in the groove of an MHC is held from below and from both sides (`mhc_kras_g12d`, PDB 7OW6).
   * Each participant is turned a quarter turn about the spine, the two in opposite directions, so both faces look at
     the reader.
   * Two residues that touch then lie at the same height, mirrored left to right.
 * **Regions:**
   * The touching pairs are grouped by where they lie on the plane: k-means on the middles of the pairs, with one
-    region for about 6 residues of each participant.
+    region for about 6 residues of each participant, and from 2 to 6 regions.
   * A residue belongs to the region that holds most of its pairs.
   * Regions are numbered down the spine, I at the top, and alike in every panel.
 * **Area** (`colour="area"`) is the accessible surface of a residue that the partner covers, in Å², not a share of
   it. It is computed by Shrake–Rupley on heavy atoms (probe 1.4 Å, 96 points an atom). The colours run from 0 to
   the largest such area at the interface rounded up to 20 Å², at most 120 Å² ("or more" in the key).
+* **PAE and ipSAE** (`colour="pae"`, `colour="ipsae"`, of an interface given `pae=`):
+  * A residue's PAE is the mean over its contacts of each contact's PAE, the smaller of the pair's two directions,
+    as a line carries it. The colours run from 0 to 15 Å; more is drawn as 15 Å.
+  * A residue's ipSAE is its term of ipSAE: the partner scored with the model aligned on this residue, the mean of
+    `1 / (1 + (PAE / d0)**2)` over the partner's residues with a PAE below the cut-off, from 0 to 1. The cut-off is
+    the interface's `ipsae=` (10 Å without one), named in the key. ipSAE of a side is the largest term of its
+    residues, `data["book"]["ipsae"]` in the order of the participants (the interface's own figure writes the
+    spine's first).
+  * Of several draws (`pae=` a list), each number is the median over the draws of that one quantity: the PAE of a
+    contact, the term of a residue, the score of a side. Not the largest, which grows with the number of draws
+    whatever the model knows.
 * **Kinds of your own** (`Interface.book(colour={residue: kind})`):
   * A residue is named as `residues=` names one: `"B:743"`, `"B:Arg743"`, `"Arg743"` or `743`. A name that is two or
     more residues of the two participants is refused, with the chain to add; a name that is none is said in
@@ -724,6 +739,15 @@ c-Kit (`kit_imatinib`).
   * The colouring is an argument of the one figure and is not kept: the interface, its surfaces and its regions are
     made once per `Interface`, and each figure is drawn from them in the time of a figure of a named colour (the table
     above).
+* **Panels** (`panels=`): some of the letters `"abcd"`, each once, drawn in that order whatever the order given. Each
+  panel keeps the scale and the letter it has among the four; a panel alone has no letter. The key says what those
+  panels hold, and the figure is as wide as they are. In a ligand's book the frame in panel b that marks what c and
+  d show is drawn only with c or d, and names those of the two that are drawn; `frame_label=` gives its words
+  (`"c, d"`), or `None` for the frame alone. With `surfaces=False` an interface's book is panel d alone.
+* **Headings** that would run past their panel say less, as much as fits: panel b of a ligand's book without
+  `": a quarter turn each"`, panel c of an interface's without that and then without the second name. In panel c
+  the partner's name comes first, then what lies on the face, the first participant's name last. A heading that
+  fits is as it was.
 * **A ligand's book is cut or not**, decided by what can be seen, with no threshold. The protein is cut along the
   ligand's own plane where the two halves show more than a look across the uncut protein (*cut* against *across*
   above). `cut=` overrides the rule.
@@ -756,6 +780,29 @@ c-Kit (`kit_imatinib`).
   probe that smooths the surface is rolled at the finer size, which is most of the time: rolled at the usual size
   and interpolated it took a sixth of the time, but left streaks and broken creases that show when the figure is
   printed at that size.
+* **What a figure returns**, in `result.data` (`--json` on the command line):
+  * `data["book"]` of `Interface.book()`: `names` (the two participants); `at_the_interface` and `named`, the
+    residues of each; `area`, the Å² the two cover of each other; `pairs`, the contacts and touches between
+    residues, which `kinds` counts by kind (`"near"`: a touch without a contact); `lines`, those drawn as lines;
+    `regions` and `between_regions`; `colours`, what this book can be coloured by; `ipsae`, `ipsae_cutoff` and
+    `pae_draws`, of a model given its PAE (`pae_draws` is how many draws, or null for one, not the column of the
+    same name in a table of contacts); `models`, of an ensemble; `surfaces`. Where asked for: `panels`, `absent`
+    and `categories` (for each kind, the residues at the interface of each participant).
+  * `data["book"]` of `Diagram.book()`: `names`; `pocket`, the residues at the pocket; `named`, those that make a
+    contact, `named_in_c` of them in panel c; `contacts` and `kinds`; `free`, the share of the ligand's surface the
+    protein leaves open; `seen_across` and `seen_cut` (*across* and *cut* above); `cut`; `drawn` and `of`, the
+    residues of the protein in the pictures and in all; `said`, the sentence under the figure. Where asked for:
+    `panels` and `absent`.
+  * `data["pocket"]`: `names`, `pocket`, `named`, `free`, `open_side` (whether it has one), `seen_open_side`,
+    `seen_across`, `seen_cut`, `kinds`, `said`, and of the diagram over it `style` and `diagram`, its status.
+  * `data["sticks"]`: `names`; `residues`, those drawn, `with_a_line` of them a contact with a direction; `kinds`;
+    `pose` (`"diagram"`, fitted to it, or `"plane"`) and `fit` (Å); `lean` (degrees, back and to the side);
+    `hidden` and `hidden_without_lean`; `units_per_angstrom`; `plddt`; `in_front`; `waters`; `camera`: `across`,
+    `up` and `towards_the_reader`, unit vectors in the model's coordinates, and `centre` (Å); `drawn`, the
+    residues by name; `contacts`, each with `kind`, `residue`, `protein_atoms`, `ligand_atoms` and `distance`;
+    `said`, `style` and `diagram`.
+  * `absent`, of either book: `from` (`absent_label`), `contact_residues`, `absent` and `present` (those that make
+    a contact), `said`.
 * **On a page:**
   * No `id` and no script.
   * `data-residue-number` on every residue.

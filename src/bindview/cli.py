@@ -255,7 +255,7 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--style", choices=("detailed", "schematic"), default="detailed")
     w = i.add_argument_group("what is drawn")
     _absent_arguments(w, "in contact with the other side")
-    _look_arguments(i)
+    _look_arguments(i, "the residues of the column", "the wall around the column")
     t = i.add_argument_group("page and text")
     t.add_argument("--title")
     _bare_argument(t)
@@ -535,8 +535,10 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
-def _look_arguments(r: argparse.ArgumentParser) -> None:
-    """How a figure looks: its colours, and whether it answers the pointer."""
+def _look_arguments(r: argparse.ArgumentParser, open_: str = "the ligand's atoms",
+                    wall: str = "the wall of the pocket") -> None:
+    """How a figure looks: its colours, and whether it answers the pointer. ``open_`` and ``wall`` say what
+    ``--exposure`` and ``--lining`` act on (of an interface, the column that stands for the ligand)."""
     g = r.add_argument_group("look")
     g.add_argument("--theme", choices=("light", "dark", "auto"), default="light",
                    help="auto: one file with both palettes, following the reader's setting")
@@ -557,9 +559,9 @@ def _look_arguments(r: argparse.ArgumentParser) -> None:
                    help="atoms, bubbles or names; or residue by residue: Met743=atoms Gln712=atoms '*=bubbles'")
     s.add_argument("--lines", choices=tuple(LINES), default=None, help="the colours and dashes of the contact lines")
     s.add_argument("--exposure", action=argparse.BooleanOptionalAction, default=None,
-                   help="grey halos behind the ligand's atoms that are open to solvent")
+                   help=f"grey halos behind {open_} that are open to solvent")
     s.add_argument("--lining", choices=LININGS, default=None,
-                   help="the wall of the pocket: a stretch for each contact in the colour of what makes it "
+                   help=f"{wall}: a stretch for each contact in the colour of what makes it "
                         "(contacts: the schematic style's own), the class of the nearest residue (nearest), or "
                         "none")
 

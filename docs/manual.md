@@ -252,7 +252,8 @@ print(shown.render(plddt_colors="bonds").confidence["contacts_by_band"])
 like a book: the same interface, coloured four ways above, and by pLDDT, PAE or ipSAE in
 [Confidence of a prediction](#confidence-of-a-prediction). `render()` draws the residues of one side as a column of boxes with their partners around them,
 and writes the PAE on each contact from 5 Å, in bold from 10 Å. `ipsae=True` adds ipSAE, a score for the interface as
-a whole, in both directions.
+a whole, in both directions, with a PAE cut-off of 10 Å; `ipsae=15.0` takes another, and so does
+`book(colour="ipsae")` of the same interface: its key names the cut-off, and `data["book"]["ipsae_cutoff"]` holds it.
 
 ```python
 from bindview import Interface
@@ -395,7 +396,8 @@ The second command also draws the ligand between the nucleotides it touches.
 
 `Comparison` draws ligands of one pocket against the same residues, which stay in place from panel to panel, so any
 difference between panels is a difference between ligands. Two ligands show what differs, more show what they share.
-Where the ligands share a scaffold (a common part covering at least 60 % of the smallest one), they are aligned on it.
+Where the ligands share a scaffold (a common part covering at least 60 % of the smallest one), they are aligned on it;
+`Comparison(..., min_fraction=0.5)` (`bindview compare --min-fraction 0.5`) asks for less.
 
 ```python
 from bindview import Comparison
@@ -499,10 +501,19 @@ Interface(fab, ["H+L", "C"], interface_contacts(fab, ["H", "L"], ["C"])).book(co
 Pointing at a residue in one panel lights it up in the others; `interactive=False` turns that off. `theme=` and
 `colors=` work as for `render()`. The surface pictures and the 3D view stay light unless you also pass
 `pictures="dark"`, as the dark versions on this page do (not with `theme="auto"`). A figure with pictures takes a few
-seconds and 150 to 250 KB. `Interface.book(surfaces=False)` draws the flat map alone, without pictures (panel d;
-`panels=` can then be `"d"` only); the figures of a ligand always have their pictures. `panels=` keeps some of the
-four panels of a book, each as it is in the whole, with a key of what they hold; `data["book"]["panels"]` says
-which, and is there only where fewer than four are drawn.
+seconds and 150 to 250 KB, its pictures stored as WebP; `surfaces="png"` stores them as PNG, two to four times the
+size. `Interface.book(surfaces=False)` draws the flat map alone, without pictures (panel d; `panels=` can then be
+`"d"` only); the figures of a ligand always have their pictures. `panels=` keeps some of the four panels of a book,
+each as it is in the whole, with a key of what they hold; `data["book"]["panels"]` says which, and is there only
+where fewer than four are drawn. `Interface.book(show_chain="always")` names every residue with its chain and
+`"never"` none, as `render()` does; by default (`"auto"`) a residue carries its chain where its participant has
+several.
+
+`sticks()` turns the ligand as the diagram has it. `lean=` leans its plane: by default a few degrees where that
+uncovers what lies in front of or behind it, `lean=0` not at all, or two angles in degrees (back, to the side).
+`kinds=["hbond", "saltbridge"]` keeps those kinds of contact and the residues that make them (`metal`, `saltbridge`,
+`pi_cation`, `hbond`, `water_bridge`, `halogen`, `pi_stacking`, `hydrophobic`), and `backdrop=True` draws the
+protein behind the middle of the ligand under the sticks, cut and pale.
 
 The pictures have one pixel for each unit of the figure: about 120 to the inch when a figure fills a page 17 cm
 wide. Text and lines are drawn as lines and stay sharp at any size. For a figure printed large, `resolution=2` or
@@ -627,7 +638,9 @@ bindview report testdata/interface_pae/afdb_tectb/model.cif.gz --domain N=A:28-1
 bindview report testdata/u1a_rna/model.cif.gz --look
 ```
 
-`--smiles STI=...` gives a ligand's SMILES, `--look` only lists what it finds, and `--each` draws every complex in a
+The page opens with its title, `Exploratory report: <input>`, and says what was found; then come the figures, each
+under its code, and what was found and not drawn, with why. `--smiles STI=...` gives a ligand's SMILES, `--look`
+only lists what it finds, and `--each` draws every complex in a
 folder, with an index page and a CSV. From Python: `bindview.report.survey(path)`, then `.draw()` and `.html()`.
 
 ### The command line
