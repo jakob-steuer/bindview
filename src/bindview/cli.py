@@ -1,6 +1,9 @@
 """Command line interface.
 
     bindview render model.cif --ligand LIG_B --smiles-from meta.json -o out.svg
+    bindview book model.cif --ligand LIG_B --smiles-from meta.json        # its pocket opened like a book
+    bindview book model.cif --between A B --distances-only --colour region # an interface opened like a book
+    bindview sticks model.cif --ligand LIG_B --backdrop                   # the diagram, and its contacts in 3D
     bindview compare case_a/ case_b/ -o difference.svg          # two ligands: difference view
     bindview compare series/*/ -o consensus.svg --fingerprints fp.csv
     bindview fingerprint series/*/ --form wide > fp.csv
@@ -10,7 +13,8 @@
 Exit status: 0 when a figure was produced for a valid or empty complex; 3 when
 it is not readable at the size asked for (``render`` and ``compare`` still write
 a summary figure unless ``--on-unreadable none``, ``basepairs`` the figure
-itself); 2 on an error, which is one line on standard error.
+itself; ``book``, ``pocket`` and ``sticks`` are never so); 2 on an error, which
+is one line on standard error.
 """
 
 from __future__ import annotations
@@ -54,6 +58,20 @@ def _command(sub: Any, name: str, summary: str, usage: str, description: str, ex
 
 
 _EXIT = "\n\nexit status: 0 a figure was written; 3 it is not readable at the size asked for; 2 an error."
+_EXIT_3D = "\n\nexit status: 0 a figure was written; 2 an error."
+
+_LIGAND = "a residue name (LIG_B), chain:number (B:1), chain:name:number, or a peptide chain by its name (P)"
+_PLAIN_INTERFACE = ("make the table of contacts from the distances of the heavy atoms: nothing else is needed, and "
+                    "it is cruder than PLIP (bindview.distance_table.interface_contacts)")
+#: What a residue of an open book can be coloured by (:meth:`bindview.Interface.book`; a ligand's book takes the
+#: first two and plddt), what an interface's book names, the kinds of contact of ``sticks`` (the keys of
+#: :data:`bindview.openbook.pocket.KINDS`) and the pixels of ``resolution``
+#: (:data:`bindview.openbook.figure.RESOLUTIONS`): written out, so that the command line starts without the drawing
+#: of pictures; a test holds them to the library.
+_INTERFACE_COLOURS = ("area", "class", "region", "contacts", "plddt", "pae", "ipsae")
+_BOOK_NAMES = ("contacts", "touching", "all")
+_STICK_KINDS = ("metal", "saltbridge", "pi_cation", "hbond", "water_bridge", "halogen", "pi_stacking", "hydrophobic")
+_RESOLUTIONS = (1, 2, 3)
 
 
 def _from(least: float, above: bool = False, whole: bool = False) -> "Callable[[str], Any]":
@@ -105,9 +123,7 @@ def build_parser() -> argparse.ArgumentParser:
         "      --bare --notes-file caption.txt")
     a = r.add_argument_group("input")
     a.add_argument("structure", metavar="STRUCTURE", help="mmCIF or PDB file")
-    a.add_argument("--ligand", required=True,
-                   help="a residue name (LIG_B), chain:number (B:1), chain:name:number, or a peptide chain by its "
-                        "name (P)")
+    a.add_argument("--ligand", required=True, help=_LIGAND)
     one = a.add_mutually_exclusive_group()
     one.add_argument("--smiles", help="the ligand's SMILES: it gives the bond orders")
     one.add_argument("--smiles-from", metavar="JSON",
@@ -149,12 +165,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help="on an atom of a residue the letter of its element (N, O), or its name in the file (NZ, OE1)")
     d.add_argument("--show-chain", choices=("auto", "always", "never"), default="auto",
                    help="name residues with their chain")
-    d.add_argument("--absent", metavar="RESIDUES",
-                   help="residues that another protein (a splice isoform) does not have: 702,705-712,A:744; those in "
-                        "contact with the ligand are marked, and the figure counts them")
-    d.add_argument("--absent-label", metavar="NAME", help="that protein's name (AR-V7)")
-    d.add_argument("--absent-style", choices=ABSENT_STYLES, default="marked",
-                   help="mark them with a stroke of a marker pen, or set them back")
+    _absent_arguments(d, "in contact with the ligand")
     d.add_argument("--burial", action=argparse.BooleanOptionalAction, default=True,
                    help="the ligand's buried fraction under the title (on by default)")
     _look_arguments(r)
@@ -200,8 +211,11 @@ def build_parser() -> argparse.ArgumentParser:
         "Draw the contacts between two chains, or between parts of a complex: the residues of one as\n"
         "a column of boxes (or each where it lies, --layout plane), those of the other around them.\n"
         "Three participants in a row (MHC, peptide, receptor) are drawn around the middle one.\n\n"
-        "Without --contacts, PLIP (optional, GPL-2.0) finds the contacts." + _EXIT,
+        "The contacts come from a table you give (--contacts), from the distances of the heavy atoms\n"
+        "(--distances-only: nothing else is needed, and it is cruder), or from PLIP, which is optional\n"
+        "and GPL-2.0." + _EXIT,
         "  bindview interface model.cif --between A B --pae confidences.json -o interface.svg\n"
+        "  bindview interface model.cif --between A B --distances-only --absent A:40-52 --absent-label \"isoform 2\"\n"
         "  bindview interface model.cif --between H+L C --layout auto --detail sidechain\n"
         "  bindview interface model_0.cif --between A B --pae pae_model_0.npz --ipsae")
     a = i.add_argument_group("input")
@@ -215,9 +229,11 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--max-residues", type=_from(1, whole=True), default=30, metavar="N",
                    help="the most residues of the column; a larger interface is narrowed to a site (30)")
     k = i.add_argument_group("contacts and confidence")
-    k.add_argument("--contacts", metavar="TSV",
-                   help="a table of contacts with residues and atoms of both sides (docs/reference.md); "
-                        "default: PLIP")
+    one = k.add_mutually_exclusive_group()
+    one.add_argument("--contacts", metavar="TSV",
+                     help="a table of contacts with residues and atoms of both sides (docs/reference.md); "
+                          "default: PLIP")
+    one.add_argument("--distances-only", action="store_true", help=_PLAIN_INTERFACE)
     k.add_argument("--pae", metavar="FILE", action="append",
                    help="predicted aligned error: AlphaFold 3's confidences.json(.gz), Boltz's pae_*.npz, or the "
                         "AlphaFold database's predicted_aligned_error file of an entry; repeat it for several "
@@ -237,6 +253,8 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--detail", choices=("box", "backbone", "sidechain", "atoms"), default=None,
                    help="how much is drawn of a residue that makes a directional contact, on both sides")
     d.add_argument("--style", choices=("detailed", "schematic"), default="detailed")
+    w = i.add_argument_group("what is drawn")
+    _absent_arguments(w, "in contact with the other side")
     _look_arguments(i)
     t = i.add_argument_group("page and text")
     t.add_argument("--title")
@@ -246,6 +264,125 @@ def build_parser() -> argparse.ArgumentParser:
     _output_arguments(o)
     o.add_argument("-q", "--quiet", action="store_true", help="print nothing but --json")
     _plainer_arguments(i)
+
+    # -- book, pocket, sticks: the figures in three dimensions ----------------------------------------------
+    bk = _command(
+        sub, "book", "open a ligand's pocket, or an interface, like a book",
+        "bindview book STRUCTURE (--ligand LIGAND | --between A B) [options]",
+        "Open the pocket of a ligand (--ligand), or the interface of two participants (--between), like\n"
+        "a book, in four panels: a the complex as it stands; b opened, both faces to the reader; c the\n"
+        "face that holds the ligand, or the first participant's face with the atoms of the second on it;\n"
+        "d the same face as a flat map of residues. Pointing at a residue in one panel brings it up in the\n"
+        "others (no script). Diagram.book() and Interface.book() in Python, with the same options.\n\n"
+        "The contacts are found as 'bindview render' and 'bindview interface' find them." + _EXIT_3D,
+        "  bindview book model.cif --ligand STI --smiles-from meta.json -o book.svg\n"
+        "  bindview book model.cif --ligand STI --panels cd --no-frame-label --resolution 3\n"
+        "  bindview book model.cif --between H+L C --distances-only --colour region\n"
+        "  bindview book model_0.cif --between A B --distances-only --pae pae_model_0.npz --colour ipsae")
+    a = bk.add_argument_group("input")
+    a.add_argument("structure", metavar="STRUCTURE", help="mmCIF or PDB file")
+    which = a.add_mutually_exclusive_group(required=True)
+    which.add_argument("--ligand", help=_LIGAND + ": its pocket is opened")
+    which.add_argument("--between", nargs="+", metavar="CHAINS",
+                       help="the two participants of an interface, each one or more chains: A B, H+L C, or "
+                            "receptor=D+E C")
+    a.add_argument("--distances-only", action="store_true",
+                   help="make the table of contacts from the distances of the heavy atoms: nothing else is "
+                        "needed, and it is cruder than PLIP")
+    g = bk.add_argument_group("a ligand's pocket (with --ligand)")
+    _ligand_arguments(g)
+    g.add_argument("--plddt", choices=("auto", "bfactor", "bfactor01", "off"), default=None,
+                   help="where pLDDT comes from, for --colour plddt (auto; see 'bindview render --help')")
+    g.add_argument("--cut", action=argparse.BooleanOptionalAction, default=None,
+                   help="cut the protein along the ligand's plane, the two halves of the pocket the two pages "
+                        "(default: where that shows more of what the ligand covers)")
+    label = g.add_mutually_exclusive_group()
+    label.add_argument("--frame-label", metavar="TEXT",
+                       help="the words in the corner of the frame in b that marks what c and d show ('c, d')")
+    label.add_argument("--no-frame-label", action="store_true", default=None,
+                       help="the frame in b without words, where a journal letters the panels itself")
+    ib = bk.add_argument_group("an interface (with --between)")
+    ib.add_argument("--contacts", metavar="TSV",
+                   help="a table of contacts with residues and atoms of both sides (docs/reference.md); "
+                        "default: PLIP, unless --distances-only")
+    ib.add_argument("--pae", metavar="FILE", action="append",
+                   help="predicted aligned error, as for 'bindview interface', for --colour pae or ipsae; repeat "
+                        "it for several draws of one model, whose median each number is")
+    ib.add_argument("--ipsae", nargs="?", const=True, default=None, type=float, metavar="CUTOFF",
+                   help="the PAE cut-off of ipSAE, for --colour ipsae (10 angstrom)")
+    ib.add_argument("--show-chain", choices=("auto", "always", "never"), default=None,
+                   help="name residues with their chain (auto: where their participant has several chains)")
+    ib.add_argument("--names", choices=_BOOK_NAMES, default=None,
+                   help="which residues are named: those at the end of a line (contacts, the default), those "
+                        "that touch, or all")
+    ib.add_argument("--lines", choices=("all", "polar"), default=None,
+                   help="draw all contacts (the default), or the polar ones")
+    ib.add_argument("--no-regions", dest="regions", action="store_false", default=None,
+                   help="no parts of the interface numbered alike in every panel")
+    ib.add_argument("--sticks", choices=("element",) + _INTERFACE_COLOURS, default=None,
+                   help="what the atoms of the second participant in c are coloured by (element)")
+    d = bk.add_argument_group("what is drawn")
+    d.add_argument("--colour", choices=_INTERFACE_COLOURS, default="area",
+                   help="what a residue is coloured by: area (what the ligand or partner covers of it), class; "
+                        "plddt for a model that states it; of an interface also region, contacts, and with "
+                        "--pae, pae and ipsae")
+    d.add_argument("--panels", metavar="LETTERS", default="abcd",
+                   help="which of the four panels are drawn, in that order: cd, d, bd (abcd)")
+    _absent_arguments(d, "that make a contact")
+    _picture_arguments(bk, surfaces_off=True)
+    t = bk.add_argument_group("page and output")
+    t.add_argument("--title")
+    t.add_argument("-o", "--output", metavar="SVG",
+                   help="the figure (default: <structure>.book.svg, of an interface <structure>.interface.book.svg)")
+    _json_argument(t)
+
+    pk = _command(
+        sub, "pocket", "draw the diagram, and under it the pocket cut open",
+        "bindview pocket STRUCTURE --ligand LIGAND [options]",
+        "Draw the diagram of a ligand, and under it its pocket in three panels: a the pocket from its\n"
+        "most open side, the ligand showing through where the protein covers it; b, c the pocket cut\n"
+        "along the ligand's plane and opened like a book. Pointing at a residue in the diagram marks it in\n"
+        "the panels, and the other way round. Diagram.pocket() in Python, with the same options.\n\n"
+        "The contacts are found as 'bindview render' finds them." + _EXIT_3D,
+        "  bindview pocket model.cif --ligand STI --smiles-from meta.json -o pocket.svg\n"
+        "  bindview pocket model.cif --ligand STI --colour contacts --residues --style schematic")
+    _ligand_input(pk)
+    d = pk.add_argument_group("what is drawn")
+    _diagram_arguments(d)
+    d.add_argument("--colour", choices=("area", "class", "contacts", "plddt"), default="area",
+                   help="what the pocket is coloured by: area (what the ligand covers of a residue), class, "
+                        "contacts, or plddt for a model that states it")
+    d.add_argument("--residues", action="store_true",
+                   help="draw the residues that make a contact into the two halves, faintly, as thin sticks")
+    _picture_arguments(pk)
+    _page_and_output(pk, "pocket")
+
+    sk = _command(
+        sub, "sticks", "draw the diagram, and under it its contacts as sticks in 3D",
+        "bindview sticks STRUCTURE --ligand LIGAND [options]",
+        "Draw the diagram of a ligand, and under it the ligand and the residues it touches as sticks in\n"
+        "three dimensions, seen from where the diagram is drawn from, the contacts from atom to atom.\n"
+        "--json gives the view (sticks.camera) and every contact with its atoms, for a structure viewer\n"
+        "to show the same. Diagram.sticks() in Python, with the same options.\n\n"
+        "The contacts are found as 'bindview render' finds them." + _EXIT_3D,
+        "  bindview sticks model.cif --ligand STI --smiles-from meta.json -o sticks.svg\n"
+        "  bindview sticks model.cif --ligand STI --kinds hbond saltbridge --lean 0 --backdrop")
+    _ligand_input(sk)
+    d = sk.add_argument_group("what is drawn")
+    _diagram_arguments(d)
+    d.add_argument("--plddt-colors", action="store_true",
+                   help="a model's pLDDT in AlphaFold's colours, not by line weight")
+    d.add_argument("--no-labels", action="store_true", help="no names on the residues")
+    d.add_argument("--no-distances", action="store_true", help="no length on the contacts that have a direction")
+    d.add_argument("--lean", type=_lean, default="auto", metavar="HOW",
+                   help="auto: lean the ligand's plane a few degrees where that uncovers what lies in front of or "
+                        "behind it; 0: flat, as the diagram has it; BACK,SIDE: two angles in degrees")
+    d.add_argument("--kinds", nargs="+", choices=_STICK_KINDS, metavar="KIND",
+                   help="only these kinds of contact and the residues that make them: " + ", ".join(_STICK_KINDS))
+    d.add_argument("--backdrop", action="store_true",
+                   help="the protein behind the middle of the ligand, cut and pale, under the sticks")
+    _picture_arguments(sk)
+    _page_and_output(sk, "sticks")
 
     # -- basepairs ------------------------------------------------------------------------------------
     bp = _command(
@@ -373,8 +510,9 @@ def build_parser() -> argparse.ArgumentParser:
         "Look at a model, or a folder that holds one, and say what it holds: a small molecule in a\n"
         "pocket, a peptide, an interface, an ensemble. Draw the figure for each, under the call that\n"
         "drew it, and then its views: the same figure in the other style, with pLDDT in AlphaFold's\n"
-        "colours where the model has it, and as a figure that answers the pointer. List what was\n"
-        "found and not drawn.\n\n"
+        "colours where the model has it, as a figure that answers the pointer, and opened like a book\n"
+        "(bindview book: coloured by the PAE of an interface given one, else by pLDDT where the model\n"
+        "has it). List what was found and not drawn.\n\n"
         "Contacts of a small molecule come from a table beside the model, else from PLIP where it is\n"
         "installed (optional, GPL-2.0), else from a table of heavy atoms, which is cruder than PLIP.",
         "  bindview report model.cif -o report.html\n"
@@ -391,7 +529,8 @@ def build_parser() -> argparse.ArgumentParser:
     rp.add_argument("--each", action="store_true",
                     help="a folder of different inputs: a page for each, and an index of them as a page and a CSV")
     rp.add_argument("--one-view", action="store_true",
-                    help="each figure alone: not also in the other style, in pLDDT colours and interactive")
+                    help="each figure alone: not also in the other style, in pLDDT colours, interactive and opened "
+                         "like a book")
     rp.add_argument("-q", "--quiet", action="store_true")
     return p
 
@@ -434,6 +573,108 @@ def _plainer_arguments(r: argparse.ArgumentParser) -> Any:
     b.add_argument("--no-charge-key", action="store_true", help="leave the charged-group shading out of the key")
     b.add_argument("--no-plddt-by-atom", action="store_true", help="draw a residue's atoms at the residue's pLDDT")
     return b
+
+
+def _absent_arguments(d: Any, which: str) -> None:
+    """``--absent``, ``--absent-label`` and ``--absent-style``: the residues another protein does not have."""
+    d.add_argument("--absent", metavar="RESIDUES",
+                   help=f"residues that another protein (a splice isoform) does not have: 702,705-712,A:744; those "
+                        f"{which} are marked, and the figure counts them")
+    d.add_argument("--absent-label", metavar="NAME", help="that protein's name (AR-V7)")
+    d.add_argument("--absent-style", choices=ABSENT_STYLES, default="marked",
+                   help="mark them with a stroke of a marker pen, or set them back")
+
+
+def _ligand_arguments(g: Any, plain: bool = False) -> None:
+    """How a ligand is read, and where its contacts come from, as for ``render``. Each is ``None`` where it is not
+    given, so that ``book`` can tell what was asked of a ligand from what was asked of an interface."""
+    one = g.add_mutually_exclusive_group()
+    one.add_argument("--smiles", help="the ligand's SMILES: it gives the bond orders")
+    one.add_argument("--smiles-from", metavar="JSON",
+                     help="a JSON file with 'smiles' or 'ligand.smiles' (also looked for beside the structure)")
+    g.add_argument("--ligand-as", choices=("auto", "atoms", "chain"), default=None,
+                   help="the ligand as atoms or as a chain of its residues (auto: a chain from 8 amino acids up)")
+    g.add_argument("--no-ionize", action="store_true", default=None,
+                   help="draw acids as the SMILES writes them, not deprotonated")
+    g.add_argument("--interactions", metavar="TABLE",
+                   help="a table of contacts (.tsv/.csv); default: interactions.tsv beside the structure, else PLIP")
+    g.add_argument("--detect", action="store_true", default=None,
+                   help="find the contacts with PLIP even where a table lies beside")
+    if plain:
+        g.add_argument("--distances-only", action="store_true",
+                       help="make the table from the distances of the heavy atoms: nothing else is needed, and it is "
+                            "cruder than PLIP")
+    g.add_argument("--covalent", action="store_true", default=None,
+                   help="look for covalent bonds between the ligand and a residue, as the file declares them and by "
+                        "distance, and draw them")
+    g.add_argument("--ions", action="store_true", default=None,
+                   help="draw an ion that the model has between the ligand and the protein as the bridge it is")
+
+
+def _ligand_input(r: argparse.ArgumentParser) -> None:
+    """The input of a figure of one ligand over its diagram (``pocket``, ``sticks``): as for ``render``."""
+    a = r.add_argument_group("input")
+    a.add_argument("structure", metavar="STRUCTURE", help="mmCIF or PDB file")
+    a.add_argument("--ligand", required=True, help=_LIGAND)
+    k = r.add_argument_group("contacts")
+    _ligand_arguments(k, plain=True)
+    k.add_argument("--pae", metavar="FILE", action="append",
+                   help="predicted aligned error, as for 'bindview render': a glow under each contact of the "
+                        "diagram; repeat it for several draws of one model")
+    _confidence_arguments(r)
+
+
+def _diagram_arguments(d: Any) -> None:
+    """The diagram over the panels of ``pocket`` and ``sticks``."""
+    d.add_argument("--style", choices=STYLES, default="detailed",
+                   help="the diagram's residues with the atoms that make the contacts (default), or as bubbles")
+    d.add_argument("--effort", choices=("full", "quick"), default="full",
+                   help="quick: a peptide drawn as a chain that is far too crowded is given up early")
+
+
+def _picture_arguments(r: argparse.ArgumentParser, surfaces_off: bool = False) -> None:
+    """The look of a figure with pictures of surfaces, and how they are stored."""
+    g = r.add_argument_group("look and pictures")
+    g.add_argument("--theme", choices=("light", "dark", "auto"), default="light",
+                   help="auto: one file with both palettes, following the reader's setting")
+    g.add_argument("--colors", choices=tuple(SCHEMES), default="standard",
+                   help="the colour scheme: standard, or contrast (residue classes further apart)")
+    g.add_argument("--pictures", choices=("light", "dark"), default="light",
+                   help="dark: the pictures, and what lies on them, drawn for a dark page too, with --theme dark "
+                        "(they stay light by default, in every theme)")
+    g.add_argument("--surfaces", choices=("webp", "png") + (("none",) if surfaces_off else ()), default="webp",
+                   help="how the pictures are stored: webp (the smaller), png" +
+                        ("; none: no pictures, panel d alone (of an interface only)" if surfaces_off else ""))
+    g.add_argument("--resolution", type=int, choices=_RESOLUTIONS, default=1,
+                   help="the pixels of a picture for each unit of the figure, for a figure printed large: only the "
+                        "pictures are sharper, and it takes longer (1)")
+    g.add_argument("--no-interactive", action="store_true",
+                   help="no residue lit up in the other panels where it is pointed at in one")
+
+
+def _json_argument(o: Any) -> None:
+    o.add_argument("--json", action="store_true", help="print status, warnings and what the figure holds as JSON")
+    o.add_argument("-q", "--quiet", action="store_true", help="print nothing but --json")
+
+
+def _page_and_output(r: argparse.ArgumentParser, what: str) -> None:
+    t = r.add_argument_group("page and output")
+    t.add_argument("--title")
+    t.add_argument("-o", "--output", metavar="SVG", help=f"the figure (default: <structure>.{what}.svg)")
+    _json_argument(t)
+
+
+def _lean(text: str) -> Any:
+    """``--lean``: ``auto``, one angle (back), or two (back, to the side), in degrees."""
+    if text == "auto":
+        return text
+    try:
+        angles = [float(t) for t in text.split(",")]
+    except ValueError:
+        angles = []
+    if not 1 <= len(angles) <= 2 or not all(math.isfinite(x) for x in angles):
+        raise argparse.ArgumentTypeError(f"{text!r} is not auto, an angle, or two angles BACK,SIDE in degrees")
+    return angles[0] if len(angles) == 1 else (angles[0], angles[1])
 
 
 def _residues_given(given: "list[str] | None") -> Any:
@@ -770,19 +1011,17 @@ def _fingerprint(args: argparse.Namespace) -> int:
 
 
 def _interface(args: argparse.Namespace) -> int:
-    from .interface import Interface, load_interface_contacts
+    from .interface import Interface
 
     def say(msg: str) -> None:
         if not args.quiet:
             print(msg, file=sys.stderr)
 
+    absent = _absent_given(args.absent)                      # (a list that is wrong is said before anything is read)
     _folder_there("--notes-file", args.notes_file)
+    _ipsae_has_pae(args)
     structure = Path(args.structure)
-    contacts = None
-    if args.contacts:
-        with _reading("the table of contacts", args.contacts):
-            contacts = load_interface_contacts(args.contacts)
-    say(f"contacts: {args.contacts}" if args.contacts else "contacts: detecting with PLIP (peptide mode)")
+    contacts = _interface_contacts(args, structure, say)
     face = Interface(structure, args.between, contacts, spine=args.spine, site=args.site, radius=args.radius,
                      max_residues=args.max_residues, order=args.order,
                      pae=None if not args.pae else args.pae[0] if len(args.pae) == 1 else args.pae,
@@ -793,7 +1032,8 @@ def _interface(args: argparse.Namespace) -> int:
                              plddt_colors="bonds" if args.plddt_bonds else args.plddt_colors, interactive=args.interactive,
                              break_lines=not args.no_break_lines, charge_halos=args.charge_halos,
                              charge_key=not args.no_charge_key, plddt_by_atom=not args.no_plddt_by_atom,
-                             bare=args.bare, pae_colors=True if args.pae_colors else None, **_style_settings(args))
+                             bare=args.bare, pae_colors=True if args.pae_colors else None, absent=absent,
+                             absent_label=args.absent_label, absent_style=args.absent_style, **_style_settings(args))
     _write_notes(args, result, say)
     if args.graph and result.graph is not None:
         result.graph.to_json(args.graph)
@@ -816,6 +1056,149 @@ def _interface(args: argparse.Namespace) -> int:
     for w in result.warnings:
         say(f"  note: {w}")
     return 3 if result.status == "unreadable" else 0
+
+
+def _ipsae_has_pae(args: argparse.Namespace) -> None:
+    """``--ipsae`` is worked out from ``--pae``: said in the words of the command line, before anything is read."""
+    if args.ipsae not in (None, False) and not args.pae:
+        raise BindviewError("--ipsae is worked out from the predicted aligned error: give it with --pae")
+
+
+def _interface_contacts(args: argparse.Namespace, structure: Path, say) -> "list | None":
+    """The contacts of an interface: the table given, the plain table of the heavy atoms between neighbouring
+    participants (as :func:`bindview.distance_table.interface_contacts` gives it), or ``None`` for PLIP."""
+    from .interface import Participant, load_interface_contacts
+
+    if args.contacts:
+        with _reading("the table of contacts", args.contacts):
+            contacts = load_interface_contacts(args.contacts)
+        say(f"contacts: {args.contacts}")
+        return contacts
+    if args.distances_only:
+        from .distance_table import interface_contacts
+        from .structure import read_structure
+
+        say("contacts: from the distances of the heavy atoms")
+        model = read_structure(structure)
+        sides = [Participant.parse(p) for p in args.between]
+        present = {a.chain for a in model.atoms}
+        if any(c not in present for side in sides for c in side.chains):
+            return []                                        # (the interface says which chain is not there)
+        return [c for a, b in zip(sides, sides[1:]) for c in interface_contacts(model, list(a.chains), list(b.chains))]
+    say("contacts: detecting with PLIP (peptide mode)")
+    return None
+
+
+def _ligand_diagram(args: argparse.Namespace, say) -> Diagram:
+    """The diagram of ``--ligand``, made as ``render`` makes it, for a figure in three dimensions."""
+    structure = Path(args.structure)
+    smiles = _smiles_from(args.smiles_from, structure) if args.smiles_from else args.smiles
+    records = _interactions(args, structure, say)
+    if hasattr(args, "untrusted"):                           # (pocket, sticks: the diagram over them says so)
+        confidence = _confidence_kwargs(args)
+    else:
+        confidence = {"plddt": None if args.plddt == "off" else args.plddt or "auto"}
+    pae = getattr(args, "pae", None)
+    return Diagram.from_structure(structure, args.ligand, smiles=smiles, interactions=records,
+                                  ionize_acids=not args.no_ionize, ligand_as=args.ligand_as or "auto",
+                                  covalent=bool(args.covalent), ions=bool(args.ions),
+                                  pae=None if not pae else pae[0] if len(pae) == 1 else pae, **confidence)
+
+
+def _written(args: argparse.Namespace, result: Any, out: Path, say) -> int:
+    """A figure in three dimensions to its file, said, and as JSON where asked for."""
+    _write("-o", out, result.svg)
+    if args.json:
+        json.dump({"status": result.status, "figure": result.figure, "output": str(out), "theme": result.theme,
+                   "warnings": result.warnings, **result.data}, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+    say(f"{result.status}: {result.figure} -> {out}")
+    for w in result.warnings:
+        say(f"  note: {w}")
+    return 0
+
+
+#: The options of ``book`` that belong to the one kind of book or the other, by their names in ``args``; each is
+#: ``None`` where it is not given.
+_OF_A_LIGAND = {"smiles": "--smiles", "smiles_from": "--smiles-from", "ligand_as": "--ligand-as",
+                "no_ionize": "--no-ionize", "interactions": "--interactions", "detect": "--detect",
+                "covalent": "--covalent", "ions": "--ions", "plddt": "--plddt", "cut": "--cut/--no-cut",
+                "frame_label": "--frame-label", "no_frame_label": "--no-frame-label"}
+_OF_AN_INTERFACE = {"contacts": "--contacts", "pae": "--pae", "ipsae": "--ipsae", "show_chain": "--show-chain",
+                    "names": "--names", "lines": "--lines", "regions": "--no-regions", "sticks": "--sticks"}
+
+
+def _book(args: argparse.Namespace) -> int:
+    from .interface import Interface
+
+    def say(msg: str) -> None:
+        if not args.quiet:
+            print(msg, file=sys.stderr)
+
+    of_a_ligand = args.ligand is not None
+    wrong = [flag for dest, flag in (_OF_AN_INTERFACE if of_a_ligand else _OF_A_LIGAND).items()
+             if getattr(args, dest) is not None]
+    if wrong:
+        this, other = ("a ligand's", "an interface's (--between)") if of_a_ligand else \
+            ("an interface's", "a ligand's (--ligand)")
+        raise BindviewError(f"{', '.join(wrong)} {'is an option' if len(wrong) == 1 else 'are options'} of "
+                            f"{other} book, not of {this}")
+    absent = _absent_given(args.absent)
+    _folder_there("-o", args.output)
+    structure = Path(args.structure)
+    surfaces: "str | bool" = False if args.surfaces == "none" else args.surfaces
+    common: dict[str, Any] = dict(theme=args.theme, colors=args.colors, surfaces=surfaces,
+                                  interactive=not args.no_interactive, title=args.title, pictures=args.pictures,
+                                  absent=absent, absent_label=args.absent_label, absent_style=args.absent_style,
+                                  resolution=args.resolution, panels=args.panels)
+    if of_a_ligand:
+        dia = _ligand_diagram(args, say)
+        out = Path(args.output) if args.output else structure.with_name(f"{_stem(structure)}.book.svg")
+        frame = None if args.no_frame_label else args.frame_label if args.frame_label is not None else "c, d"
+        result = dia.book(args.colour, cut=args.cut, frame_label=frame, **common)
+    else:
+        _ipsae_has_pae(args)
+        contacts = _interface_contacts(args, structure, say)
+        face = Interface(structure, args.between, contacts,
+                         pae=None if not args.pae else args.pae[0] if len(args.pae) == 1 else args.pae,
+                         ipsae=False if args.ipsae is None else args.ipsae)
+        out = Path(args.output) if args.output else structure.with_name(f"{_stem(structure)}.interface.book.svg")
+        result = face.book(args.colour, names=args.names or "contacts", lines=args.lines or "all",
+                           regions=args.regions is None, sticks=args.sticks or "element",
+                           show_chain=args.show_chain or "auto", **common)
+    return _written(args, result, out, say)
+
+
+def _pocket(args: argparse.Namespace) -> int:
+    def say(msg: str) -> None:
+        if not args.quiet:
+            print(msg, file=sys.stderr)
+
+    _folder_there("-o", args.output)
+    structure = Path(args.structure)
+    dia = _ligand_diagram(args, say)
+    result = dia.pocket(args.style, args.colour, residues=args.residues, effort=args.effort, theme=args.theme,
+                        colors=args.colors, surfaces=args.surfaces, interactive=not args.no_interactive,
+                        title=args.title, pictures=args.pictures, resolution=args.resolution)
+    out = Path(args.output) if args.output else structure.with_name(f"{_stem(structure)}.pocket.svg")
+    return _written(args, result, out, say)
+
+
+def _sticks(args: argparse.Namespace) -> int:
+    def say(msg: str) -> None:
+        if not args.quiet:
+            print(msg, file=sys.stderr)
+
+    _folder_there("-o", args.output)
+    structure = Path(args.structure)
+    dia = _ligand_diagram(args, say)
+    result = dia.sticks(args.style, effort=args.effort, plddt_colors=args.plddt_colors, labels=not args.no_labels,
+                        distances=not args.no_distances, lean=args.lean, kinds=args.kinds, backdrop=args.backdrop,
+                        theme=args.theme, colors=args.colors, surfaces=args.surfaces,
+                        interactive=not args.no_interactive, title=args.title, pictures=args.pictures,
+                        resolution=args.resolution)
+    out = Path(args.output) if args.output else structure.with_name(f"{_stem(structure)}.sticks.svg")
+    return _written(args, result, out, say)
 
 
 def _read_pairs(path: Path) -> list:
@@ -983,6 +1366,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _render(args)
         if args.command == "interface":
             return _interface(args)
+        if args.command == "book":
+            return _book(args)
+        if args.command == "pocket":
+            return _pocket(args)
+        if args.command == "sticks":
+            return _sticks(args)
         if args.command == "basepairs":
             return _basepairs(args)
         if args.command == "compare":

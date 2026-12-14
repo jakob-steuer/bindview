@@ -401,3 +401,137 @@ def test_the_share_a_comparison_aligns_at_is_given_on_the_command_line(tmp_path,
     assert main(["compare", *pair, "--min-fraction", "0.05"]) == 0
     assert json.loads(capsys.readouterr().out)["alignment"]["min_fraction"] == 0.05
     assert build_parser().parse_args(["compare", "a", "b"]).min_fraction == MIN_FRACTION == 0.6
+
+
+# -- the figures in three dimensions: book, pocket, sticks ------------------------------------------------------
+
+def kit_input() -> "list[str]":
+    ligand = meta_of(KIT)["ligand"]
+    return [str(model_of(KIT)), "--ligand", ligand["residue_name_in_cif"], "--smiles", ligand["smiles"],
+            "--interactions", str(TESTDATA / KIT / "interactions.tsv")]
+
+
+def kit_diagram():
+    from bindview import Diagram
+    from bindview.interactions import load_interactions
+
+    ligand = meta_of(KIT)["ligand"]
+    return Diagram.from_structure(model_of(KIT), ligand["residue_name_in_cif"], smiles=ligand["smiles"],
+                                  interactions=load_interactions(TESTDATA / KIT / "interactions.tsv"))
+
+
+def test_the_book_of_a_ligand_is_the_one_python_draws(tmp_path, capsys):
+    """Each option of the command is the keyword of Diagram.book() of the same name, and the file is that figure."""
+    out = tmp_path / "book.svg"
+    code = main(["book", *kit_input(), "--colour", "class", "--panels", "cd", "--no-frame-label", "--surfaces", "png",
+                 "--title", "Imatinib", "--json", "-q", "-o", str(out)])
+    assert code == 0
+    said = json.loads(capsys.readouterr().out)
+    drawn = kit_diagram().book(colour="class", panels="cd", frame_label=None, surfaces="png", title="Imatinib")
+    assert out.read_text() == drawn.svg
+    assert said["figure"] == "book" and said["book"]["panels"] == "cd" and said["output"] == str(out)
+
+
+def test_the_book_of_an_interface_from_the_plain_table_and_two_draws(tmp_path, capsys):
+    """--distances-only makes the plain table between the participants, as interface_contacts() does; --pae twice
+    colours the book by the median of the two draws."""
+    from bindview import Interface
+    from bindview.distance_table import interface_contacts
+    from bindview.structure import read_structure
+
+    model, draws = trimer_file("model"), [trimer_file("pae", k) for k in range(2)]
+    out = tmp_path / "book.svg"
+    code = main(["book", str(model), "--between", "A", "B", "--distances-only", "--pae", str(draws[0]), "--pae",
+                 str(draws[1]), "--colour", "pae", "--show-chain", "always", "--absent", "A:40-45",
+                 "--surfaces", "none", "--json", "-q", "-o", str(out)])
+    assert code == 0
+    said = json.loads(capsys.readouterr().out)
+    face = Interface(model, ["A", "B"], interface_contacts(read_structure(model), ["A"], ["B"]), pae=draws)
+    drawn = face.book(colour="pae", show_chain="always", absent=[f"A:{n}" for n in range(40, 46)], surfaces=False)
+    assert out.read_text() == drawn.svg
+    assert said["book"]["pae_draws"] == 2 and "absent" in said["book"]
+
+
+def test_the_pocket_and_the_sticks_are_the_ones_python_draws(tmp_path, capsys):
+    pocket, sticks = tmp_path / "pocket.svg", tmp_path / "sticks.svg"
+    assert main(["pocket", *kit_input(), "--style", "schematic", "--colour", "contacts", "--residues", "-q",
+                 "-o", str(pocket)]) == 0
+    assert main(["sticks", *kit_input(), "--kinds", "hbond", "saltbridge", "--lean", "5,10", "--no-labels",
+                 "--backdrop", "--json", "-q", "-o", str(sticks)]) == 0
+    said = json.loads(capsys.readouterr().out)
+    dia = kit_diagram()
+    assert pocket.read_text() == dia.pocket("schematic", "contacts", residues=True).svg
+    assert sticks.read_text() == dia.sticks(kinds=["hbond", "saltbridge"], lean=(5.0, 10.0), labels=False,
+                                            backdrop=True).svg
+    assert set(said["sticks"]["camera"]) >= {"across", "up", "towards_the_reader"}
+
+
+def test_the_default_names_of_the_figures_in_three_dimensions(tmp_path):
+    model = tmp_path / "model.cif.gz"
+    shutil.copy(model_of(KIT), model)
+    for command in ("book", "sticks"):
+        assert main([command, str(model), *kit_input()[1:], "--surfaces", "png", "-q"]) == 0
+    assert sorted(p.name for p in tmp_path.glob("*.svg")) == ["model.book.svg", "model.sticks.svg"]
+
+
+@pytest.mark.parametrize("argv, words", [
+    (["--between", "A", "B", "--frame-label", "C, D"], "--frame-label is an option of a ligand's (--ligand) book"),
+    (["--between", "A", "B", "--smiles", "C", "--no-cut"], "--smiles, --cut/--no-cut are options of a ligand's"),
+    (["--ligand", "STI", "--names", "all"], "--names is an option of an interface's (--between) book"),
+    (["--ligand", "STI", "--no-regions"], "--no-regions is an option of an interface's"),
+])
+def test_an_option_of_the_other_kind_of_book_is_refused(argv, words, capsys):
+    """Said before anything is read: the structure need not be there."""
+    assert main(["book", "nowhere.cif", *argv]) == 2
+    assert words in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("argv", [
+    ["book", "x.cif", "--ligand", "STI", "--between", "A", "B"],          # one or the other
+    ["book", "x.cif"],                                                    # one of them
+    ["sticks", "x.cif", "--ligand", "STI", "--lean", "sideways"],
+    ["sticks", "x.cif", "--ligand", "STI", "--kinds", "vdw"],
+    ["pocket", "x.cif", "--ligand", "STI", "--resolution", "4"],
+    ["pocket", "x.cif", "--ligand", "STI", "--surfaces", "none"],         # a pocket has pictures
+])
+def test_the_parser_refuses_what_no_figure_in_three_dimensions_takes(argv, capsys):
+    with pytest.raises(SystemExit) as stop:
+        main(argv)
+    assert stop.value.code == 2 and "error:" in capsys.readouterr().err
+
+
+def test_the_lists_the_command_line_writes_out_are_the_librarys():
+    from bindview.openbook import figure, pocket
+
+    assert bindview.cli._STICK_KINDS == tuple(pocket.KINDS)
+    assert bindview.cli._RESOLUTIONS == figure.RESOLUTIONS
+    assert bindview.cli._BOOK_NAMES == figure.NAMES
+    assert bindview.cli._INTERFACE_COLOURS == figure.COLOURS + tuple(c for c in figure.MODEL_COLOURS if c != "ensemble")
+
+
+def test_the_interface_from_the_plain_table_marks_what_another_protein_lacks(tmp_path, capsys):
+    """Without PLIP: the plain table, as interface_contacts() gives it; and --absent as in render()."""
+    from bindview import Interface
+    from bindview.distance_table import interface_contacts
+    from bindview.structure import read_structure
+
+    model = TESTDATA / "fab_lysozyme" / "model.cif.gz"
+    out = tmp_path / "hel.svg"
+    assert main(["interface", str(model), "--between", "H+L", "C", "--distances-only", "--absent", "H:332-333",
+                 "--absent-label", "a variant", "--json", "-q", "-o", str(out)]) == 0
+    said = json.loads(capsys.readouterr().out)
+    face = Interface(model, ["H+L", "C"], interface_contacts(read_structure(model), ["H", "L"], ["C"]))
+    drawn = face.render_svg(tmp_path / "python.svg", absent=["H:332", "H:333"], absent_label="a variant")
+    assert out.read_text() == drawn.svg and said["absent"]["absent"]
+
+
+def test_ipsae_without_pae_is_said_in_the_words_of_the_command_line(capsys):
+    assert main(["interface", "nowhere.cif", "--between", "A", "B", "--ipsae"]) == 2
+    assert "--ipsae is worked out from the predicted aligned error: give it with --pae" in capsys.readouterr().err
+
+
+def test_the_help_of_the_report_names_the_book_it_draws(capsys):
+    with pytest.raises(SystemExit):
+        main(["report", "--help"])
+    out = " ".join(capsys.readouterr().out.split())
+    assert "and opened like a book" in out and "interactive and opened like a book" in out

@@ -100,7 +100,7 @@ hydrogen in the depicted protonation state: then the line has no arrowhead and a
 ### The table of an interface
 
 Tab-separated, as `dump_interface_contacts` writes it and `load_interface_contacts` (and `bindview interface
---contacts`) reads it: `interaction_type`, `chain_a`, `residue_number_a`, `insertion_code_a`, `residue_name_a`,
+--contacts` or `bindview book --contacts`) reads it: `interaction_type`, `chain_a`, `residue_number_a`, `insertion_code_a`, `residue_name_a`,
 `atoms_a`, `chain_b`, `residue_number_b`, `insertion_code_b`, `residue_name_b`, `atoms_b`, `distance`, `angle`,
 `a_is_donor`, `confidence`, `pae`, `water`, and `pae_draws` where a contact has them. The seven columns without
 which a row means nothing are required. `interaction_type` is one of the nine kinds as spelled above, atoms

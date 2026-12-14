@@ -266,11 +266,13 @@ fab = read_structure("testdata/fab_lysozyme/model.cif.gz")    # the antibody HyH
 Path("hel.tsv").write_text(dump_interface_contacts(interface_contacts(fab, ["H", "L"], ["C"])))   # for the command
 ```
 
-`bindview interface` takes such a table with `--contacts`, or runs PLIP without one; `--pae` and `--ipsae` work as in
-Python:
+`bindview interface` takes such a table with `--contacts`, makes the plain table itself with `--distances-only`
+(between neighbouring participants, as `interface_contacts()` does), or runs PLIP without either. `--pae` and
+`--ipsae` work as in Python, `--ipsae 15` with a cut-off of 15 Å, and `--absent` as for `bindview render`:
 
 ```bash
 bindview interface testdata/fab_lysozyme/model.cif.gz --between H+L C --contacts hel.tsv -o hel.svg
+bindview interface testdata/fab_lysozyme/model.cif.gz --between H+L C --distances-only -o hel.svg
 ```
 
 A chain can also be named by its UniProt accession, where the mmCIF file records it (PDB entries and AlphaFold
@@ -501,6 +503,18 @@ wide. Text and lines are drawn as lines and stay sharp at any size. For a figure
 `3` gives the pictures two or three times the pixels each way and changes nothing else; a book then takes about
 20 seconds or a minute and 300 or 450 KB.
 
+On the command line, `bindview book`, `bindview pocket` and `bindview sticks` draw the same figures. A book is of a
+ligand with `--ligand` and of an interface with `--between`, its contacts found as `render` and `interface` find
+them. Each keyword is a flag of the same name (`panels="cd"` is `--panels cd`, `frame_label=None` is
+`--no-frame-label`, `interactive=False` is `--no-interactive`), and `--json` prints what the figure holds, the
+camera of `sticks` too. Colours of your own, `colour={residue: kind}`, are for Python only.
+
+```bash
+bindview book testdata/kit_imatinib/model.cif.gz --ligand STI --smiles-from meta.json --resolution 3 -o book.svg
+bindview book testdata/fab_lysozyme/model.cif.gz --between H+L C --distances-only --colour region -o hel_book.svg
+bindview sticks testdata/kit_imatinib/model.cif.gz --ligand STI --smiles-from meta.json --backdrop --json -o sticks.svg
+```
+
 ## The look
 
 ### Styles and options
@@ -612,10 +626,12 @@ folder, with an index page and a CSV. From Python: `bindview.report.survey(path)
 
 ### The command line
 
-`bindview render` draws a ligand in its pocket, `interface` two chains, `basepairs` two strands, `compare` ligands of
-one pocket, `fingerprint` writes contacts as CSV, and `report` surveys a file. Most Python options are flags
+`bindview render` draws a ligand in its pocket, `interface` two chains, `book`, `pocket` and `sticks` the figures in
+[three dimensions](#opened-like-a-book-and-in-three-dimensions), `basepairs` two strands, `compare` ligands of one
+pocket, `fingerprint` writes contacts as CSV, and `report` surveys a file. Most Python options are flags
 (`solvent_sites=True` is `--solvent-sites`); `bindview COMMAND --help` lists them. `--json` prints the status, warnings
-and notes. The exit status is 0 when a figure was written, 3 when it would not be legible at that size, 2 on an error.
+and notes. The exit status is 0 when a figure was written, 3 when it would not be legible at that size (never so for
+a figure in three dimensions), 2 on an error.
 
 ### Reproducing a figure
 
