@@ -113,12 +113,19 @@ def strength(share: np.ndarray) -> np.ndarray:
     return np.round((0.05 + 0.95 * share) * 20) / 20
 
 
-def by_value(root: str, at: str, values: dict) -> list:
-    """One rule for each strength: the contacts {k: strength} that have it while ``at`` is pointed at."""
+def chosen(root: str, one: str, any_: str) -> tuple:
+    """The two cases in which ``one`` is the thing chosen, as what a rule begins with: it is pointed at, or it has
+    the focus while nothing of its kind (``any_``) is pointed at. So what was clicked gives way to what is under
+    the pointer, and comes back after it."""
+    return f"{root}:has({one}:hover)", f"{root}:not(:has({any_}:hover)):has({one}:focus)"
+
+
+def by_value(under: tuple, values: dict) -> list:
+    """One rule for each strength: the contacts {k: strength} that have it in any of the cases ``under``."""
     same: dict = {}
     for k, v in values.items():
         same.setdefault(float(v), []).append(k)
-    return [f"{root}:has({at}) :is({','.join(f'.c{k}' for k in ks)}){{opacity:{v:g}}}" for v, ks in sorted(same.items())]
+    return [",".join(f"{u} :is({','.join(f'.c{k}' for k in ks)})" for u in under) + f"{{opacity:{v:g}}}" for v, ks in sorted(same.items())]
 
 
 # ------------------------------------------------------------------------------------ 1. the diagram, with movement
@@ -321,11 +328,11 @@ def switch(d: Data, st: States) -> tuple:
 
     R = ".f3s"
     rules = [f"{R} .chip{{cursor:pointer}}{R} .chip:focus{{outline:none}}{R} .chip{AT} .pill{{stroke:{INK};stroke-width:1.3}}",
-             f"{R} .bar{{display:none}}{R} .bar.ball{{display:inline}}",
-             f"{R}:has(.chip:not(.gall){AT}) .bar.ball{{display:none}}"]
-    for key, _, _, _ in parts[1:]:
-        rules.append(f"{R}:has(.chip.g{key}{AT}) .bar.b{key}{{display:inline}}")
-        rules += by_value(R, f".chip.g{key}{AT}", {k: strength(occ[key])[k] for k in contacts})
+             f"{R} .bar{{display:none}}{R}:not(:has(.chip{AT})) .bar.ball{{display:inline}}"]
+    for key, _, _, _ in parts:
+        under = chosen(R, f".chip.g{key}", ".chip")
+        rules.append(",".join(f"{u} .bar.b{key}" for u in under) + "{display:inline}")
+        rules += by_value(under, {k: strength(occ[key])[k] for k in contacts})
     wide = max(xb + bw + 56, chips + 10, 36 + max(text_width(s, 9.5) for s in notes))
     return live(views.page(wide, foot + 12 * len(notes) + 4, out)[0], "f3s", rules), wide, foot + 12 * len(notes) + 4
 
@@ -382,6 +389,6 @@ def played(d: Data, st: States, bins: int = 100, seconds: float = 24.0) -> tuple
               f"{R}:has(.t:hover) {MADE}{{animation:none}}{R}:has(.t:hover) .cursor{{visibility:hidden}}"]
     for b in range(bins):
         rules.append(f"{R}:has(.t{b}:hover) .a{b}{{display:inline}}")
-        rules += by_value(R, f".t{b}:hover", {k: s[b] for k, s in shares.items()})
+        rules += by_value((f"{R}:has(.t{b}:hover)",), {k: s[b] for k, s in shares.items()})
     wide = max(w + 36, left + bw + 70, 760.0)
     return live(views.page(wide, foot + 10, out)[0], "f4", rules), wide, foot + 10

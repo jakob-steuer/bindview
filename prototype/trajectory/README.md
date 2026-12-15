@@ -279,6 +279,50 @@ Not in the selection, and drawn from the table by whoever needs them: the free e
 changes between states counted, as a network and in their order, the switches, variables against time, the
 wells, and every rule for what a state is but the poses.
 
+## A seventh round: the word on the four, and three more
+
+The user on the four (2026-12-15): 1 good; 2 against time good (against a number: not said); 3 as one diagram
+good, a diagram for each group perhaps for print; 4 good, the film and the stills. Asked for besides: the
+changes between states as a network, the histogram or free energy over the two dimensions that work best, and
+perhaps a PCA of the descriptors. `further.py` has them, again one SVG each with a style sheet and no script:
+
+| | depiction | under the pointer |
+|---|---|---|
+| 5 | `network`: the groups as discs, the changes between them as arrows (`many.network`), and the table of the changes | a group keeps its changes and shows its diagram; an arrow or a line of the table keeps that change |
+| 6 | `over`: the frames over two numbers, −ln of their share in each cell, and how each group is spread along each number; `best_two` picks the numbers | a group, by its name or its mark, keeps the cells where most frames are its own and shows its diagram |
+| 7 | `over_components`: the same over the two first principal components of some numbers, and what the components are made of | as 6 |
+
+    python -I make_further.py <out dir> [ribo=<data dir>,<tables dir>] [trypsin=<testdata/md>,<work dir>]
+
+writes them and a page, `<key>_further.html`. Tried in Chromium: all of them on the riboswitch, alone and in
+the page, and the network on trypsin; not in Firefox or Safari.
+
+**Which two numbers work best** is answered for the groups at hand (`apart`): of a group's frames, the share
+that lie in a cell where that group has the most frames, the mean over the groups. The owner of a cell is
+taken from every second of twenty stretches of the frames and the share counted on the stretches between, so a
+cell that a few frames fill does not count for a pair. With the poses as groups this is in part a circle: the
+RMSD to the first pose is one of the numbers, and it is what the first pose is made from.
+
+| | best two numbers | the next pairs | PCA of the 7 numbers | PCA of the contacts' distances |
+|---|---|---|---|---|
+| riboswitch, 3 simulations | 96 %: RMSD to the pose, buried share | 95, 94, 94 %; the worst pair 53 % | 83 % (85 % of the variance) | 91 % (46 %) |
+| trypsin, 52 trajectories | 94 %: distance from its place, H-bonds and salt bridges | 92, 91, 90 %; the worst pair 42 % | 72 % (87 %) | 94 % (91 %) |
+
+- Several pairs are within two points of the best: which pair is drawn is not a finding.
+- The components of the seven numbers tell the poses apart worse than two of the numbers do. The numbers go
+  together (the first component has 66 and 73 % of the variance), and what they share is how far the ligand
+  is from its place, not which pose it is in.
+- The components of the contacts' distances (`distances`: one number for each contact of the diagram, which
+  the tables hold anyway) do nearly as well as the best two numbers, need no choice and no further reading of
+  the trajectory, and their weights name contacts.
+- A depth is drawn as before: a cell with under ten frames, or of five trajectories or more with one alone,
+  is grey, and the note says when a depth is a free energy.
+
+Changed in `four.py` on the way: what is under the pointer now takes the place of what was clicked, and the
+clicked comes back after it (`chosen`); in `switch` a group kept by a click and another under the pointer had
+shown both their bars. Of the fourteen figures of the sixth round the two of `switch` differ, the rest are
+the same files.
+
 ## Data
 
 None of it is in the repository.
