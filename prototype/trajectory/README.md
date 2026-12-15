@@ -30,6 +30,12 @@ not dependencies of bindview and are not installed with it.
 
     python make.py <data dir> <out dir>
 
+`prep.prepare` takes three more things, each asked for: a ligand that is a chain (a peptide; `partners=["A"]`
+names the chains it lies on, its contacts are those of `contact_table`, and a contact is then its kind and its two
+residues), several trajectories of one system read as one (a list of files; a stay or a change of state ends where
+its trajectory does), and `near=12.0`, which looks for contacts only among the residues within 12 Å of the ligand
+in each frame (for a large system; on the riboswitch the tables are the same with and without it).
+
 A diagram in a figure is the library's own (`Diagram.from_structure` with records that carry an occupancy);
 what is around it is drawn here. The rules, as `views.py` states them where they are applied:
 

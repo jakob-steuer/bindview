@@ -24,11 +24,10 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import own_readers  # noqa: E402
-from prep import key_of, with_coords  # noqa: E402
+from prep import Frames, classes_of, diagram_of, key_of, ligand_atoms, rows_of, with_coords  # noqa: E402
 
-from bindview import Diagram, read_structure  # noqa: E402
-from bindview.distance_table import CATION, GREASY, HBOND, SALT, STACK, ligand_contacts  # noqa: E402
-from bindview.ensemble import symmetry_classes  # noqa: E402
+from bindview import read_structure  # noqa: E402
+from bindview.distance_table import CATION, GREASY, HBOND, SALT, STACK  # noqa: E402
 from bindview.residues import format_residue_label  # noqa: E402
 from bindview.textmetrics import text_width  # noqa: E402
 from bindview.theme import LIGHT  # noqa: E402
@@ -65,6 +64,10 @@ class Data:
     smiles: str
     ordered: bool = True            # frames follow each other in time
     of: str = "frames"
+    partners: "list | None" = None  # the chains a ligand that is a chain lies on (prep.py)
+    run: "np.ndarray | None" = None # of several trajectories read as one: which of them a frame is of
+    stride: int = 1                 # every so many frames of the files were taken
+    first: int = 0                  # of one run cut out of several: where it begins in the whole
 
     @property
     def n(self) -> int:
@@ -76,12 +79,45 @@ class Data:
 
     @property
     def step_ns(self) -> float:
-        return float(np.median(np.diff(self.times))) / 1000.0
+        return float(np.median(np.diff(self.times)[np.diff(self.runs) == 0])) / 1000.0
+
+    @property
+    def runs(self) -> np.ndarray:
+        return self.run if self.run is not None else np.zeros(self.n, dtype=int)
+
+    @property
+    def n_runs(self) -> int:
+        return len(np.unique(self.runs))
+
+    def one(self, r: int) -> "Data":
+        """One of several trajectories that were read as one."""
+        from dataclasses import replace as _replace
+        w = np.flatnonzero(self.runs == r)
+        a, b = int(w[0]), int(w[-1]) + 1
+        return _replace(self, name=f"{self.name}, run {r + 1}", made=self.made[a:b], at=self.at[a:b], every=self.every[a:b],
+                        times=self.times[a:b], ligand_xyz=self.ligand_xyz[a:b], run=None, first=self.first + a)
+
+    def reader(self) -> Frames:
+        key = (tuple(self.trajectory) if not isinstance(self.trajectory, str) else self.trajectory, self.stride)
+        if key not in _READ:
+            _READ[key] = Frames(self.trajectory, self.stride)
+        return _READ[key]
+
+    def frame_xyz(self, i: int) -> np.ndarray:
+        """The coordinates of frame ``i`` of these tables."""
+        return self.reader().frame(self.first + i)
+
+    def frames_xyz(self):
+        reader = self.reader()
+        for i in range(self.first, self.first + self.n):
+            yield reader.frame(i)
 
     def label(self, k: int, kind: bool = True) -> str:
         c = self.contacts[k]
         chains = {x["chain"] for x in self.contacts}
         res = format_residue_label(c["resname"], c["number"], c["icode"], c["chain"] if len(chains) > 1 else None)
+        if c.get("mine"):                                     # of a chain: its own residue, then the one it meets
+            res = "+".join(f"{name.capitalize()}{number}" for number, name in c["mine"]) + " · " + res
         if not kind:
             return res
         twins = [x for x in self.contacts if (x["kind"], x["chain"], x["number"]) == (c["kind"], c["chain"], c["number"])]
@@ -110,10 +146,14 @@ class Data:
         return int(np.argmax(score))
 
 
+_READ: dict = {}
+
+
 def load(stem: str, name: str, topology: str, trajectory: str, ordered: bool = True, of: str = "frames") -> Data:
     z, meta = np.load(f"{stem}.npz"), json.load(open(f"{stem}.json"))
     return Data(name, z["made"], z["at"], z["every"], z["times"], meta["contacts"], z["xyz_ligand"],
-                [str(x) for x in z["ligand_names"]], topology, trajectory, meta["ligand"], meta["smiles"], ordered, of)
+                [str(x) for x in z["ligand_names"]], topology, trajectory, meta["ligand"], meta["smiles"], ordered, of,
+                meta.get("partners"), z["run"] if "run" in z.files else None, meta.get("stride", 1))
 
 
 # ---------------------------------------------------------------------------------------------- small things
@@ -163,10 +203,21 @@ def span(ns: float) -> str:
     return f"{ns:.0f} ns"
 
 
-def episodes(column: np.ndarray) -> np.ndarray:
-    """The lengths, in frames, of the stays of a contact: runs of frames that make it."""
+def episodes(column: np.ndarray, run: "np.ndarray | None" = None) -> np.ndarray:
+    """The lengths, in frames, of the stays of a contact: runs of frames that make it. ``run``: which trajectory
+    a frame is of, where there are several; a stay ends where its trajectory does."""
+    if run is not None and len(run) and run[0] != run[-1]:
+        return np.concatenate([episodes(column[run == r]) for r in np.unique(run)])
     m = np.r_[0, column.astype(np.int8), 0]
     return np.flatnonzero(np.diff(m) == -1) - np.flatnonzero(np.diff(m) == 1)
+
+
+def changes_at(state: np.ndarray, run: "np.ndarray | None" = None) -> np.ndarray:
+    """The frames after which the state is another, within one trajectory."""
+    differ = np.diff(state) != 0
+    if run is not None:
+        differ &= np.diff(run) == 0
+    return np.flatnonzero(differ)
 
 
 # -------------------------------------------------------------------------------------------- the states
@@ -332,7 +383,7 @@ def persistence(d: Data) -> tuple:
     for k in rows:
         out += name_cell(d, k, left - 8, y + 9.5)
         out.append(rect(left, y, w, 11, GROUND))
-        runs_k = episodes(d.made[:, k])
+        runs_k = episodes(d.made[:, k], d.run)
         x = left
         for (lo, hi), a in zip(bounds, shade):
             frames = int(runs_k[(runs_k >= lo) & (runs_k <= hi)].sum())
@@ -461,20 +512,19 @@ _TOP: dict = {}
 
 def frame_diagram(d: Data, frame: int, which: "np.ndarray | None" = None, of: str = "", **options):
     """The library's diagram of one frame, each contact with the share of ``which`` frames that make it."""
-    if (d.topology, d.trajectory) not in _TOP:                # by both: runs of one system share a topology
-        _TOP[(d.topology, d.trajectory)] = (read_structure(d.topology), own_readers.open_trajectory(d.trajectory))
-    top, reader = _TOP[(d.topology, d.trajectory)]
-    st = with_coords(top, reader.frame(frame))
-    lig = Diagram.from_structure(top, d.ligand, smiles=d.smiles, interactions=[]).ligand
-    classes = symmetry_classes(lig)
+    if d.topology not in _TOP:
+        _TOP[d.topology] = read_structure(d.topology)
+    top = _TOP[d.topology]
+    st = with_coords(top, d.frame_xyz(frame))
+    classes = classes_of(top, d.ligand, d.smiles, d.partners)
     occ = d.made[which].mean(axis=0) if which is not None else d.occ
     by_key = {c["key"]: k for k, c in enumerate(d.contacts)}
     rows = []
-    for r in ligand_contacts(st, d.ligand, d.smiles):
+    for r in rows_of(st, d.ligand, d.smiles, d.partners):
         k = by_key.get(repr(key_of(r, classes)))
         if k is not None and occ[k] >= SHOWN:
             rows.append(dict(r, occupancy=round(float(occ[k]), 3)))
-    dia = Diagram.from_structure(st, d.ligand, d.smiles, rows, ensemble=of or f"{d.n:,} {d.of}")
+    dia = diagram_of(st, d.ligand, d.smiles, d.partners, rows, ensemble=of or f"{d.n:,} {d.of}")
     return dia.render(**options), dia
 
 
@@ -501,7 +551,7 @@ def states(d: Data, st: States) -> tuple:
         y += 15 * len(st.names) + 2
         out += time_axis(d, left, y, w)
         y += 30
-        change = np.flatnonzero(np.diff(st.of_frame) != 0)
+        change = changes_at(st.of_frame, d.run)
         moves: dict = {}
         for f in change:
             moves[(st.of_frame[f], st.of_frame[f + 1])] = moves.get((st.of_frame[f], st.of_frame[f + 1]), 0) + 1
@@ -516,8 +566,8 @@ def states(d: Data, st: States) -> tuple:
                                legend=False, on_unreadable="render")
         body, bw, bh = place(res.svg, x, y + 34, 0.8)
         shade = STATE_SHADES[i % len(STATE_SHADES)]
-        visits = len(episodes(which)) if d.ordered else 0
-        longest = span(episodes(which).max() * d.step_ns) if d.ordered else ""
+        visits = len(episodes(which, d.run)) if d.ordered else 0
+        longest = span(episodes(which, d.run).max() * d.step_ns) if d.ordered else ""
         out += [rect(x, y + 4, bw, 3, shade), text(x, y + 20, f"{st.names[i]}: {100 * st.share[i]:.0f} % of the {d.of}", 11, bold=True),
                 text(x, y + 33, st.words[i] + (f"; {visits} visit{'s' if visits != 1 else ''}, the longest {longest}" if d.ordered else ""), 9.5, QUIET),
                 body]
@@ -534,15 +584,13 @@ def fitted_ligand(d: Data) -> np.ndarray:
     The pocket: the heavy atoms of the residues with a contact in a tenth of the frames or more. Read frame by frame.
     """
     top = read_structure(d.topology)
-    reader = own_readers.open_trajectory(d.trajectory)
     wanted = {(d.contacts[k]["chain"], d.contacts[k]["number"], d.contacts[k]["icode"]) for k in d.rows()}
     pocket = [a.index for a in top.atoms if (a.chain, a.resnum, a.icode) in wanted and a.element not in ("H", "D")]
-    key = top.select_ligand(d.ligand)
-    lig = [a.index for a in top.residue_atoms(key) if a.element not in ("H", "D")]
-    ref = reader.frame(d.typical())[pocket].astype(float)
+    lig = [a.index for _, a in ligand_atoms(top, d.ligand, d.partners) if a.element not in ("H", "D")]
+    ref = d.frame_xyz(d.typical())[pocket].astype(float)
     rc = ref.mean(axis=0)
     out = np.empty((d.n, len(lig), 3))
-    for f, x in enumerate(reader.frames()):
+    for f, x in enumerate(d.frames_xyz()):
         mob = x[pocket].astype(float)
         mc = mob.mean(axis=0)
         u, _, vt = np.linalg.svd((mob - mc).T @ (ref - rc))

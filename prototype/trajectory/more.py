@@ -43,13 +43,18 @@ def block_shares(d: Data, columns: np.ndarray, draws: int = 400, blocks: int = 1
     """The share of the frames in which each column is true, for frames drawn again: draws x columns.
 
     Frames that follow each other are drawn in ten blocks of consecutive frames, with replacement, since
-    neighbours say nearly the same; samples without an order are drawn one by one.
+    neighbours say nearly the same; of five trajectories or more, whole trajectories are drawn; samples without
+    an order are drawn one by one.
     """
     rng = np.random.default_rng(seed)
     x = columns.astype(float)
     if not d.ordered:
         return np.array([x[rng.integers(0, len(x), len(x))].mean(axis=0) for _ in range(draws)])
-    parts = np.array_split(np.arange(len(x)), blocks)
+    if d.n_runs >= 5:                                         # several trajectories: each is a block
+        parts = [np.flatnonzero(d.runs == r) for r in np.unique(d.runs)]
+        blocks = len(parts)
+    else:
+        parts = np.array_split(np.arange(len(x)), blocks)
     sums = np.array([x[p].sum(axis=0) for p in parts])
     sizes = np.array([len(p) for p in parts], dtype=float)
     pick = rng.integers(0, blocks, (draws, blocks))
@@ -62,8 +67,14 @@ def logit(p: np.ndarray, n: int) -> np.ndarray:
     return -np.log(p / (1.0 - p))
 
 
-def settled(state: np.ndarray, patience: int = PATIENCE) -> np.ndarray:
-    """The states with every stay shorter than ``patience`` frames given to the stay before it."""
+def settled(state: np.ndarray, patience: int = PATIENCE, run: "np.ndarray | None" = None) -> np.ndarray:
+    """The states with every stay shorter than ``patience`` frames given to the stay before it (of several
+    trajectories, each on its own)."""
+    if run is not None and len(run) and run[0] != run[-1]:
+        out = state.copy()
+        for r in np.unique(run):
+            out[run == r] = settled(state[run == r], patience)
+        return out
     out = state.copy()
     edges = np.r_[0, np.flatnonzero(np.diff(out) != 0) + 1, len(out)]
     last = None
@@ -83,9 +94,9 @@ def switch_coordinate(d: Data, group: list) -> np.ndarray:
 def distances_in(d: Data, contacts: list) -> np.ndarray:
     """The distance of each of ``contacts`` (rows of another run's table) in every frame of this run's trajectory."""
     top = read_structure(d.topology)
-    xyz = np.array(list(own_readers.open_trajectory(d.trajectory).frames()))
+    xyz = np.array(list(d.frames_xyz()))
     index = {(a.chain, a.resnum, a.icode, a.name): a.index for a in top.atoms}
-    lig = {a.name: a.index for a in top.residue_atoms(top.select_ligand(d.ligand))}
+    lig = {name: a.index for name, a in views.ligand_atoms(top, d.ligand, d.partners)}
     element = {a.index: a.element for a in top.atoms}
     out = np.full((len(xyz), len(contacts)), np.inf, dtype=np.float32)
     for k, c in enumerate(contacts):
@@ -150,7 +161,7 @@ def energies(d: Data) -> tuple:
     y = y0
     for k in rows:
         kind = colour(d.contacts[k]["kind"])
-        times = len(episodes(d.made[:, k])) if d.ordered else None
+        times = len(episodes(d.made[:, k], d.run)) if d.ordered else None
         sure = times is None or times >= 10
         out += name_cell(d, k, left - 8, y + 9.5)
         a, b = px(float(low[k])), px(float(high[k]))
@@ -263,7 +274,7 @@ def profile(runs: list, st: States, step: float = 0.25) -> tuple:
         closed = x < barrier
         p = float(closed.mean())
         shares.append(p)
-        crossings = int((np.diff(settled(closed.astype(int))) != 0).sum())
+        crossings = len(views.changes_at(settled(closed.astype(int), run=d.run), d.run))
         df = "no open frame" if p >= 1 else "no closed frame" if p <= 0 else f"{-math.log(p / (1 - p)):+.1f} kT".replace("-", "−")
         out += [line(xx, yy - 3, xx + 16, yy - 3, shade, 1.6), text(xx + 22, yy, r.name.split(",")[-1].strip(), 9.5),
                 text(xx + 150, yy, f"{100 * p:.0f} %", 9.5, INK, "end"), text(xx + 212, yy, f"{crossings}", 9.5, INK, "end"),
@@ -412,7 +423,7 @@ def surface(d: Data, st: States, step: float = 0.3, least: float = 0.02) -> tupl
         res, _ = frame_diagram(d, frame, which, of=f"{int(which.sum()):,} frames", caption=False, burial=False, legend=False,
                                on_unreadable="render")
         body, bw, bh = place(res.svg, at, yd + 18, 0.6)
-        visits = len(episodes(settled(which.astype(int)) == 1))
+        visits = len(episodes(settled(which.astype(int), run=d.run) == 1, d.run))
         out += [text(at, yd + 12, f"{letters[b]}: {100 * which.mean():.0f} % of the frames, {-math.log(which.mean() / (of_frame == 0).mean()):.1f}"
                      f" kT above A; {visits} visit{'s' if visits != 1 else ''}" if b else
                      f"{letters[b]}: {100 * which.mean():.0f} % of the frames; {visits} visit{'s' if visits != 1 else ''}", 9.5, bold=True), body]
@@ -439,7 +450,7 @@ def changes(d: Data, st: States) -> tuple:
         spread = -np.log(draws / draws[:, [int(np.argmax(share))]])
     spread = np.where(np.isfinite(spread), spread, math.log(d.n))
     low, high = np.percentile(spread, 5, axis=0), np.percentile(spread, 95, axis=0)
-    calm = settled(st.of_frame)
+    calm = settled(st.of_frame, run=d.run)
     out = head(d, "its states as levels, and the changes between them",
                f"a level is as high as −ln of the state's share of the frames; an arrow is a change that then lasts {PATIENCE} ns or more")
     left, y0, h = 70.0, 70.0, 170.0
@@ -457,14 +468,14 @@ def changes(d: Data, st: States) -> tuple:
         x = left + 24 + n * 150
         shade = STATE_SHADES[i % len(STATE_SHADES)]
         centre[i] = x + 50
-        stays = episodes(calm == i)
+        stays = episodes(calm == i, d.run)
         out += [rect(x - 6, py(float(high[n])), 3, max(1.0, py(float(low[n])) - py(float(high[n]))), shade, 0.45),
                 rect(x, py(float(free[n])) - 2, 100, 4, shade),
                 text(x, py(float(free[n])) + 16, f"{st.names[i]}: {100 * share[n]:.0f} %", 10, bold=True),
                 text(x, py(float(free[n])) + 29, f"{len(stays)} stay{'s' if len(stays) != 1 else ''}, {span(float(stays.mean()) * d.step_ns)} on average"
                      if len(stays) else "no lasting stay", 9, QUIET)]
     moves: dict = {}
-    for f in np.flatnonzero(np.diff(calm) != 0):
+    for f in views.changes_at(calm, d.run):
         moves[(int(calm[f]), int(calm[f + 1]))] = moves.get((int(calm[f]), int(calm[f + 1])), 0) + 1
     out.append('<defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">'
                f'<path d="M0 0 L8 4 L0 8 z" fill="{INK}"/></marker></defs>')
@@ -492,7 +503,7 @@ def changes(d: Data, st: States) -> tuple:
         out += [line(xx, y0 + h, xx, y0 + h + 4, RULE), text(xx, y0 + h + 15, span(10 ** e * 1.0), 9, QUIET, "middle")]
     out.append(line(gx, y0 + h, gx + gw, y0 + h, RULE))
     for n, i in enumerate(kept):
-        stays = np.sort(episodes(st.of_frame == i) * d.step_ns)
+        stays = np.sort(episodes(st.of_frame == i, d.run) * d.step_ns)
         if not len(stays):
             continue
         pts = [(gx, y0)]
@@ -503,8 +514,8 @@ def changes(d: Data, st: States) -> tuple:
                    f'stroke="{STATE_SHADES[i % len(STATE_SHADES)]}" stroke-width="1.6"/>')
         out.append(text(gx + gw + 8, y0 + 12 + 14 * n, f"{st.names[i]}: {len(stays)} stays", 9.5, STATE_SHADES[i % len(STATE_SHADES)]))
     yy = y0 + h + 44
-    counted = ", ".join(f"{int((np.diff(settled(st.of_frame, p)) != 0).sum())} where the new state lasts {p} ns" for p in (5, 10, 50))
-    for s in (f"Changes of state: {int((np.diff(st.of_frame) != 0).sum())} counted frame by frame; {counted}.",
+    counted = ", ".join(f"{len(views.changes_at(settled(st.of_frame, p, d.run), d.run))} where the new state lasts {p} ns" for p in (5, 10, 50))
+    for s in (f"Changes of state: {len(views.changes_at(st.of_frame, d.run))} counted frame by frame; {counted}.",
               "Counted frame by frame, a trajectory that hesitates at the border counts many times: rates need the patient count.",
               "Bar beside a level: 5th to 95th percentile of its height over frames drawn again in ten blocks. "
               "Few changes mean the heights are not yet free energies."):
@@ -517,9 +528,15 @@ def changes(d: Data, st: States) -> tuple:
 LONG = 100                          # frames: a stay this long is one the trajectory has settled into
 
 
-def lasting_changes(state: np.ndarray, patience: int = LONG) -> list:
+def lasting_changes(state: np.ndarray, patience: int = LONG, run: "np.ndarray | None" = None) -> list:
     """(last frame of a stay that lasts, first frame of the next stay that lasts, from, to), where the two states differ.
-    Between the two the trajectory hesitates."""
+    Between the two the trajectory hesitates. Of several trajectories, the changes within each."""
+    if run is not None and len(run) and run[0] != run[-1]:
+        out = []
+        for r in np.unique(run):
+            w = np.flatnonzero(run == r)
+            out += [(a + int(w[0]), b + int(w[0]), s0, s1) for a, b, s0, s1 in lasting_changes(state[w], patience)]
+        return out
     edges = np.r_[0, np.flatnonzero(np.diff(state) != 0) + 1, len(state)]
     stays = [(int(a), int(b), int(state[a])) for a, b in zip(edges[:-1], edges[1:]) if b - a >= patience]
     return [(b0 - 1, a1, s0, s1) for (a0, b0, s0), (a1, b1, s1) in zip(stays[:-1], stays[1:]) if s0 != s1]
@@ -536,7 +553,7 @@ def switching(runs: list, before: int = 20, after: int = 20, most: int = 4, long
     events = []
     for d, st in runs:
         have = {c["key"]: k for k, c in enumerate(d.contacts)}
-        for f0, f1, a, b in lasting_changes(st.of_frame)[:2]:
+        for f0, f1, a, b in lasting_changes(st.of_frame, run=d.run)[:2]:
             lo, hi = max(0, f0 - before), min(d.n - 1, f1 + after)
             if hi - lo <= longest and len(events) < most:
                 events.append((d, st, f0, f1, lo, hi, a, b, [have.get(key) for key in keys]))
@@ -630,17 +647,13 @@ def _contact_of(d: Data, tag: str) -> "int | None":
 
 def plain_diagram(d: Data, frame: int, **options):
     """The library's diagram of one frame with the contacts of the figures, and no share on them."""
-    from bindview import Diagram
-    from bindview.distance_table import ligand_contacts
-    from bindview.ensemble import symmetry_classes
-
     top = read_structure(d.topology)
-    one = views.with_coords(top, own_readers.open_trajectory(d.trajectory).frame(frame))
-    classes = symmetry_classes(Diagram.from_structure(top, d.ligand, smiles=d.smiles, interactions=[]).ligand)
+    one = views.with_coords(top, d.frame_xyz(frame))
+    classes = views.classes_of(top, d.ligand, d.smiles, d.partners)
     by_key = {c["key"]: k for k, c in enumerate(d.contacts)}
-    rows = [r for r in ligand_contacts(one, d.ligand, d.smiles)
+    rows = [r for r in views.rows_of(one, d.ligand, d.smiles, d.partners)
             if d.occ[by_key.get(repr(views.key_of(r, classes)), 0)] >= views.SHOWN and repr(views.key_of(r, classes)) in by_key]
-    return Diagram.from_structure(one, d.ligand, d.smiles, rows).render(**options)
+    return views.diagram_of(one, d.ligand, d.smiles, d.partners, rows).render(**options)
 
 
 def playing(d: Data, st: States, bins: int = 100, seconds: float = 24.0, at: "int | None" = None, scale: float = 1.0,
@@ -691,9 +704,9 @@ def playing(d: Data, st: States, bins: int = 100, seconds: float = 24.0, at: "in
 def film(d: Data, st: States, moments: int = 4, bins: int = 100) -> tuple:
     """Still frames of playing(): what the animation shows at some stretches, side by side. Where a file cannot
     move, this is the figure."""
-    calm = settled(st.of_frame)
+    calm = settled(st.of_frame, run=d.run)
     which = np.minimum((np.arange(d.n) * bins) // d.n, bins - 1)
-    edges = sorted({int(which[f]) for f in np.flatnonzero(np.diff(calm) != 0)})
+    edges = sorted({int(which[f]) for f in views.changes_at(calm, d.run)})
     picks = sorted({bins // 8, *(max(0, e - 1) for e in edges), *(min(bins - 1, e + 1) for e in edges), bins - bins // 8})
     while len(picks) > moments:                                       # keep the ends and what lies nearest a change
         picks.pop(len(picks) // 2 if not edges else int(np.argmax([min(abs(p - e) for e in edges) for p in picks])))
@@ -718,15 +731,14 @@ def touched(d: Data, within: float = 4.5) -> dict:
     """For every residue, the share of the frames in which a heavy atom of it is within 4.5 angstrom of one of
     the ligand's: the rule by which the library's book says a residue is at the pocket, frame by frame."""
     top = read_structure(d.topology)
-    key = top.select_ligand(d.ligand)
-    lig = [a.index for a in top.residue_atoms(key) if a.element not in ("H", "D")]
+    lig = [a.index for _, a in views.ligand_atoms(top, d.ligand, d.partners) if a.element not in ("H", "D")]
     rest = [a for a in top.atoms if a.element not in ("H", "D") and a.index not in set(lig)]
     index = np.array([a.index for a in rest])
     names = sorted({(a.chain, a.resnum, a.icode) for a in rest})
     of = np.array([names.index((a.chain, a.resnum, a.icode)) for a in rest])
     count = np.zeros(len(names))
     n = 0
-    for x in own_readers.open_trajectory(d.trajectory).frames():
+    for x in d.frames_xyz():
         close = (np.linalg.norm(x[index][:, None, :] - x[lig][None, :, :], axis=2) < within).any(axis=1)
         count[np.unique(of[close])] += 1
         n += 1
