@@ -28,6 +28,7 @@
 
 ```bash
 pip install bindview
+pip install -U bindview  # to upgrade
 ```
 
 Needs Python 3.12 or newer, on macOS or Linux; RDKit and NumPy come with it. Detecting contacts with
@@ -57,9 +58,8 @@ bindview render 1T46.cif.gz --ligand STI --distances-only -o imatinib.svg \
     --smiles "Cc1ccc(cc1Nc2nccc(n2)c3cccnc3)NC(=O)c4ccc(cc4)CN5CCN(CC5)C"
 ```
 
-**[Getting started](docs/getting-started.md)** continues from here in five short steps, each with its picture. To see
-what a file of your own holds, run `bindview report model.cif -o report.html`: it draws every figure it can, each
-with the code that draws it.
+**[Getting started](docs/getting-started.md)** continues from here in five short steps, each with its picture. For a
+file of your own, `bindview report model.cif -o report.html` draws every figure it can, each with its code.
 
 ## Figures
 

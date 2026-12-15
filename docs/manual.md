@@ -671,7 +671,7 @@ bindview render testdata/kit_imatinib/model.cif.gz --ligand STI --smiles-from me
 ```
 
 A layout belongs to one diagram, style and set of options. Note `bindview.__version__` and `rdkit.__version__` with
-any figure you will want to draw again.
+any figure you will want to draw again; `pip install bindview==0.5.0`, say, installs that version again.
 
 ## Statuses and what to do
 
