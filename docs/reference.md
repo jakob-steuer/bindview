@@ -885,7 +885,9 @@ through another residue. With the plain distance table in place of PLIP's, all f
 * **Fragments** for the twenty amino acids and eight nucleotides only; anything else is drawn as its name.
 * **Bond orders are not guessed:** without a SMILES and without hydrogens only the connectivity is drawn.
 * **Bases are not protonated** for display; only acids are ionised.
-* **No trajectory is read.** Occupancy arrives as data; frames written out as files can be an `Ensemble`.
+* **No trajectory file is read.** A `Trajectory` takes the frames as coordinates from the caller's own reader, whole
+  and in ångström, and reads no format but `.npy`. Occupancy counted elsewhere arrives as data; frames written out
+  as files can be an `Ensemble`.
 * **An interface** is drawn around one chain; a spine of several chains and more than three participants are
   refused. It has no buried surface. Atoms beside boxes stand in a column only. A participant has one level of
   detail; a single residue cannot be given one by hand.

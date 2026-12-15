@@ -452,9 +452,10 @@ Ensemble.from_structures(read_models(f"{nmr}/pocket.pdb.gz"), "MTX", bundle["smi
                          ensemble="21 models of an NMR bundle").consensus().render_svg("nmr.svg")
 ```
 
-bindview does not read trajectories yet. Count the contacts over the frames yourself, give each row its share of the
-frames (`occupancy`), and say what it is a share of with `ensemble="1,000 frames"` (`--ensemble`). A sketch in
-`prototype/md_occupancy`, not part of the package, does the counting for a riboswitch:
+For the frames of a simulation there is `Trajectory`, [below](#many-frames-a-trajectory): it counts the contacts
+itself. A table that was counted elsewhere is drawn as any other: give each row its share of the frames (`occupancy`),
+and say what it is a share of with `ensemble="1,000 frames"` (`--ensemble`). A sketch in `prototype/md_occupancy`, not
+part of the package, does such counting for a riboswitch:
 
 ```python
 import sys
@@ -466,6 +467,96 @@ md = occupancy.load("testdata/md/riboswitch_bisguanidine/simulation_1.json")
 frames = md.state("all")
 Diagram.from_structure(frames.frame, "BGD", md.smiles, frames.records, ensemble=frames.of).render_svg("md.svg")
 ```
+
+### Many frames: a trajectory
+
+`Trajectory` is for more frames than can be compared one by one. It finds the contacts of every frame once, keeps
+them as tables (`traj.made`, `traj.distance`, `traj.contacts`), and draws from those. The samples above will do as
+frames:
+
+```python
+from bindview import States, Trajectory
+
+traj = Trajectory(samples[0], samples, "AP5", AP5A, ordered=False)       # samples follow each other in no order
+traj.render_svg("movement.svg", "movement")       # each contact with its share of the frames; how far each atom moves
+traj.render_svg("states.svg", "states", states=traj.poses(within=3.0))
+```
+
+**Where the frames come from.** bindview reads no trajectory file. Give the coordinates as your own reader has them:
+in ångström, the atoms of the topology in its order. The lines from here on are for files of your own. With
+MDAnalysis the trajectory itself is handed over, and a frame is read when it is needed:
+
+```python
+import MDAnalysis as mda
+
+u = mda.Universe("system.pdb", "run.xtc")
+traj = Trajectory("system.pdb", u.trajectory, "LIG", smiles, step_ns=0.1, stride=10)
+
+part = u.select_atoms("protein or resname LIG")                  # or some of the atoms: without the water
+part.write("part.pdb")                                           # the topology: these atoms, in this order
+frames = u.trajectory.timeseries(atomgroup=part, step=10)        # an array of (frames, atoms, 3)
+traj = Trajectory("part.pdb", frames, "LIG", smiles, step_ns=1.0)
+```
+
+mdtraj counts in nanometres, and bindview refuses those:
+
+```python
+import mdtraj as md
+
+t = md.load("run.xtc", top="system.pdb", stride=10)
+traj = Trajectory("system.pdb", t.xyz * 10, "LIG", smiles, step_ns=1.0)
+```
+
+| | |
+|---|---|
+| `frames` | an array of `(frames, atoms, 3)`, a `.npy` file of one, a reader with a length that gives one frame at a time, a list of those for several runs of one system, or structures of the same atoms |
+| `step_ns` | the time between two frames as they are given, in ns (or `times`, one for each frame); left out, the frames are numbered. Say it yourself: the times written in a trajectory file are often wrong |
+| `stride` | take every so many frames: finding the contacts takes about 6 ms a frame for a small ligand and 16 ms for a peptide |
+| `partners` | for a ligand that is a chain, `Trajectory(top, frames, "B", partners=["A"])`: its contacts are counted residue by residue |
+| `ordered=False` | for samples without an order in time; `rows`, `played` and `network` are then refused |
+
+**Frames must be whole.** A molecule that the periodic box cuts makes contacts that are not there. Put the molecules
+together before: with GROMACS `gmx trjconv -pbc mol -center`, with cpptraj `autoimage`, or in mdtraj, naming the
+molecules:
+
+```python
+protein, peptide = set(t.topology.chain(0).atoms), set(t.topology.chain(1).atoms)
+t = t.image_molecules(anchor_molecules=[protein], other_molecules=[peptide])
+```
+
+**States are yours to define.** Which frame is in which state comes from your own analysis: a file, or a label for
+every frame. A frame without a state is in none and is drawn as "other". With a `stride`, the states may be those of
+every frame as it was read. `traj.poses()` is a first look where you have none: the poses the ligand comes back to.
+A view that needs states and is given none takes those, and says so in `result.warnings`.
+
+```python
+states = States.read("states.csv")                # frame,state on each line; or one state on each line; or a .npy file
+states = States.from_labels(labels)               # the labels of a clustering, one for each frame
+states.write("states.csv")
+```
+
+**The figures.** Each is the diagram of one frame with something beside it, in one SVG file that answers the pointer
+with a style sheet and no script: pointing shows, a click keeps.
+
+| view | shows | needs |
+|---|---|---|
+| `"movement"` | each contact with the share of the frames that make it, and a halo on each atom of the ligand as wide as the atom moves in its pocket | |
+| `"rows"` | a row for each contact: when it is made | frames in order |
+| `"states"` | every line as strong as the share of the frames that make its contact, of all frames or of the state pointed at | states |
+| `"played"` | the diagram played through the trajectory | frames in order |
+| `"network"` | the states as discs and the changes between them as arrows | states, frames in order |
+| `"surface"` | where the frames lie over two axes, as a free energy | states |
+
+```python
+traj.render_svg("rows.svg", "rows", states=states, bins=200)
+traj.render_svg("print.svg", "states", states=states, interactive=False)        # for print: a diagram for each state
+traj.render_svg("surface.svg", "surface", states=states, x=rmsd, y=distance, labels=("RMSD (Å)", "distance (Å)"))
+```
+
+Without `x` and `y` the axes of the surface are the two first principal components of the contacts' distances. That
+is where the frames differ most, which need not be where your states lie apart: `result.data["apart"]` says how far
+they do. The numbers of every figure are in `result.data`. Each view takes the options of every figure (`title`,
+`caption`, `legend`, `colors`, the theme) and a few of its own: `help(Trajectory.render)`.
 
 ## In three dimensions
 

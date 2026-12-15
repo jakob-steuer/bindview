@@ -170,6 +170,58 @@ def test_the_tables_do_not_depend_on_how_the_frames_are_given(tmp_path):
     assert (every_other.made.any(axis=0).sum(), every_other.made.sum()) == (traj.made[::2].any(axis=0).sum(), traj.made[::2].sum())
 
 
+class Reader:
+    """As the reader of a library: a length and a frame for a number, bare or as ``.positions``; it counts what is
+    asked of it and refuses to be read through."""
+
+    class Step:
+        def __init__(self, positions):
+            self.positions = positions
+
+    def __init__(self, frames, wrap=False):
+        self.frames, self.wrap, self.asked = frames, wrap, 0
+
+    def __len__(self):
+        return len(self.frames)
+
+    def __getitem__(self, i):
+        self.asked += 1
+        return Reader.Step(self.frames[i]) if self.wrap else self.frames[i]
+
+    def __iter__(self):
+        raise AssertionError("the reader was read through")
+
+
+def test_a_reader_is_asked_for_a_frame_when_one_is_needed():
+    traj, xyz = trajectory(), coordinates()
+    for frames in (Reader(xyz), Reader(xyz, wrap=True), [x for x in xyz], [Reader(xyz[:8]), Reader(xyz[8:], wrap=True)],
+                   [Reader(xyz[:8]), xyz[8:]]):
+        other = Trajectory(models()[0], frames, "AP5", AP5A)
+        assert [c.key for c in other.contacts] == [c.key for c in traj.contacts] and (other.made == traj.made).all()
+        assert np.allclose(other.ligand_xyz, traj.ligand_xyz, atol=1e-3)
+        readers = [f for f in (frames if isinstance(frames, list) else [frames]) if isinstance(f, Reader)]
+        assert other.n_runs == (2 if len(readers) == 2 or isinstance(frames[-1], np.ndarray) and len(frames) == 2 else 1)
+        assert all(r.asked <= 2 * len(r) + 3 for r in readers)                   # twice through, and a look at the first
+        if readers:
+            before = sum(r.asked for r in readers)
+            assert other.structure(3).atoms[0].x == pytest.approx(float(xyz[3, 0, 0]))
+            assert sum(r.asked for r in readers) == before + 1                   # read again when a frame is drawn
+    for bad in (xyz[0], xyz[:2].tolist(), {0: xyz[0]}, [Reader(xyz[:8]), "run.xtc"]):
+        with pytest.raises(ValueError, match="frames are an array"):
+            Trajectory(models()[0], bad, "AP5", AP5A)
+
+
+def test_states_may_be_those_of_every_frame_before_the_stride(tmp_path):
+    thinned = Trajectory(models()[0], coordinates(), "AP5", AP5A, stride=2)
+    labels = ["a", "b"] * 5 + ["b", "a"] * 5                                     # one for each of the 20 frames given
+    assert thinned.n == 10 and thinned.states(labels).of_frame.tolist() == [0] * 5 + [1] * 5
+    assert thinned.states(["a"] * 4 + ["b"] * 6).of_frame.tolist() == [0] * 4 + [1] * 6             # or for the 10 left
+    (tmp_path / "some.csv").write_text("frame,state\n0,open\n1,shut\n18,open\n", encoding="utf-8")
+    assert thinned.states(tmp_path / "some.csv").of_frame.tolist() == [0] + [-1] * 8 + [0]         # frames as given
+    with pytest.raises(ValueError, match=r"has 10 \(20 before the stride\)"):
+        thinned.states(["a"] * 7)
+
+
 def test_where_the_complex_lies_in_space_changes_nothing():
     traj, xyz = trajectory(), coordinates().astype(float)
     turn, _ = np.linalg.qr(np.random.default_rng(7).normal(size=(3, 3)))

@@ -6,10 +6,12 @@ for every frame which contacts it makes and how long each is, and where the liga
 are drawn from the tables and from the library's diagram of one frame (:mod:`bindview.trajectory_views`).
 
 **Where the frames come from.** No trajectory format is read here. ``frames`` is the coordinates as whatever
-reads your trajectory gives them: an array of ``(frames, atoms, 3)`` in angstrom, anything that can be indexed
-like one (a memory-mapped ``.npy`` file), a list of those for several trajectories of one system, or structures
-of the same atoms (``bindview.read_models``). The atoms are those of ``topology``, in its order. Frames must be
-whole: a molecule that a periodic box has cut is put together by the reader, not here.
+reads your trajectory gives them: an array of ``(frames, atoms, 3)`` in angstrom; a ``.npy`` file of one (it is
+memory-mapped); a reader that has a length and gives one frame at a time, so that a long trajectory is never
+held whole (a frame: ``(atoms, 3)``, or what carries it as ``.positions``, as the frames of an MDAnalysis
+trajectory do); a list of those for several trajectories of one system; or structures of the same atoms
+(``bindview.read_models``). The atoms are those of ``topology``, in its order. Frames must be whole: a molecule
+that a periodic box has cut is put together by the reader, not here.
 
 **What a contact is across frames** is the rule of an ensemble (:func:`bindview.ensemble.contact_key`): its kind,
 its residue and the ligand's atoms up to the ligand's symmetry; a hydrophobic contact is its residue alone. Of a
@@ -242,6 +244,16 @@ def _names(row: Mapping[str, Any], side: str) -> list[str]:
     return [one] if one else [n for n in str(row.get(f"{side}_atoms") or "").split(",") if n]
 
 
+def _frame(x: Any) -> "np.ndarray | None":
+    """One frame as ``(atoms, 3)``, from an array or from what holds one as ``.positions``; None if it is neither."""
+    x = getattr(x, "positions", x)
+    shape = getattr(x, "shape", None)                        # (asked first: a reader is not to be read through here)
+    if shape is None or len(shape) != 2 or shape[1] != 3:
+        return None
+    x = np.asarray(x)
+    return x.astype(np.float32) if x.dtype.kind in "fiu" else None
+
+
 def _with_coords(top: Structure, xyz: np.ndarray) -> Structure:
     """The topology with the coordinates of one frame."""
     atoms = [replace(a, x=r[0], y=r[1], z=r[2]) for a, r in zip(top.atoms, np.asarray(xyz, dtype=float).tolist())]
@@ -348,8 +360,10 @@ class Trajectory:
         A structure of the system (mmCIF or PDB, or a parsed :class:`~bindview.Structure`): the atoms of every
         frame, in their order.
     frames:
-        The coordinates, in angstrom: an array of ``(frames, atoms, 3)`` or what can be indexed like one; a list
-        of those for several trajectories of the one system; or structures of the same atoms.
+        The coordinates, in angstrom: an array of ``(frames, atoms, 3)``; a ``.npy`` file of one; a reader with
+        a length that gives one frame at a time (``(atoms, 3)``, or what holds it as ``.positions``), read when
+        a frame is needed and never held whole; a list of those for several trajectories of the one system; or
+        structures of the same atoms.
     ligand, smiles:
         The ligand, as :meth:`Diagram.from_structure <bindview.diagram.Diagram.from_structure>` takes it: a
         residue, or a chain (a peptide), whose contacts are then counted residue by residue.
@@ -529,36 +543,53 @@ class Trajectory:
     @staticmethod
     def _open(frames: Any, stride: int) -> tuple[list[Any], list[tuple[int, int]]]:
         """The sources of the frames, and for every frame taken which source it is of and where in it."""
-        def is_frames(x: Any) -> bool:
+        def array(x: Any) -> bool:                           # (frames, atoms, 3)
             shape = getattr(x, "shape", None)
             return shape is not None and len(shape) == 3 and shape[2] == 3
 
-        if isinstance(frames, (str, Path)):
-            if str(frames).endswith(".npy"):
-                frames = np.load(frames, mmap_mode="r")
-            else:
-                raise ValueError(f"{Path(frames).name}: no trajectory format is read here; give the coordinates as an "
-                                 "array of (frames, atoms, 3) in angstrom, as your reader has them")
-        if is_frames(frames):
-            sources = [frames]
-        elif isinstance(frames, Sequence) and frames and all(isinstance(s, Structure) for s in frames):
+        def file(x: Any) -> bool:
+            return isinstance(x, (str, Path)) and str(x).endswith(".npy")
+
+        def reader(x: Any) -> bool:                          # a length, and one frame for a number
+            if isinstance(x, (str, bytes, Path, Mapping)) or not hasattr(x, "__len__") or not hasattr(x, "__getitem__"):
+                return False
+            try:
+                return len(x) > 0 and _frame(x[0]) is not None
+            except (TypeError, ValueError, IndexError, KeyError):
+                return False
+
+        def one(x: Any) -> bool:
+            return array(x) or file(x) or reader(x)
+
+        if isinstance(frames, (str, Path)) and not file(frames):
+            raise ValueError(f"{Path(frames).name}: no trajectory format is read here; give the coordinates as an "
+                             "array of (frames, atoms, 3) in angstrom, as your reader has them")
+        several = isinstance(frames, (list, tuple)) and len(frames) > 0
+        if several and all(isinstance(s, Structure) for s in frames):
             first = [(a.chain, a.resnum, a.icode, a.name) for a in frames[0].atoms]
             for s in frames[1:]:
                 if [(a.chain, a.resnum, a.icode, a.name) for a in s.atoms] != first:
                     raise EnsembleError("the structures do not hold the same atoms in the same order: they are not "
                                         "the frames of one trajectory")
-            sources = [np.array([[(a.x, a.y, a.z) for a in s.atoms] for s in frames], dtype=np.float32)]
-        elif isinstance(frames, Sequence) and frames and all(is_frames(s) or (isinstance(s, (str, Path)) and str(s).endswith(".npy"))
-                                                           for s in frames):
-            sources = [np.load(s, mmap_mode="r") if isinstance(s, (str, Path)) else s for s in frames]
+            sources: list[Any] = [np.array([[(a.x, a.y, a.z) for a in s.atoms] for s in frames], dtype=np.float32)]
+        elif array(frames) or file(frames):
+            sources = [frames]
+        elif several and all(array(s) or file(s) for s in frames):
+            sources = list(frames)
+        elif reader(frames):                                 # (a list of frames is one, too)
+            sources = [frames]
+        elif several and all(one(s) for s in frames):
+            sources = list(frames)
         else:
-            raise ValueError("frames are an array of (frames, atoms, 3) in angstrom, a list of such arrays, or "
-                             "structures of the same atoms")
+            raise ValueError("frames are an array of (frames, atoms, 3) in angstrom, a .npy file of one, a reader "
+                             "with a length that gives one frame at a time, a list of those, or structures of the "
+                             "same atoms")
+        sources = [np.load(s, mmap_mode="r") if file(s) else s for s in sources]
         return sources, [(r, i) for r, s in enumerate(sources) for i in range(0, len(s), stride)]
 
     def _check_units(self, ligand: np.ndarray) -> None:
         atoms = self.topology.atoms
-        first = np.asarray(self._sources[0][0], dtype=float)
+        first = self.coordinates(0).astype(float)
         if first.shape != (len(atoms), 3):
             raise EnsembleError(f"a frame has {first.shape[0]} atoms and the topology has {len(atoms)}: the frames "
                                 "are not those of this topology")
@@ -571,7 +602,10 @@ class Trajectory:
     def coordinates(self, frame: int) -> np.ndarray:
         """The coordinates of one frame, ``(atoms, 3)`` in angstrom."""
         r, i = self._where[frame]
-        return np.asarray(self._sources[r][i], dtype=np.float32)
+        x = _frame(self._sources[r][i])
+        if x is None:
+            raise EnsembleError(f"frame {i} of the frames given is not (atoms, 3) coordinates")
+        return x
 
     def structure(self, frame: int) -> Structure:
         """One frame as a structure."""
@@ -632,16 +666,24 @@ class Trajectory:
 
     def states(self, states: Any) -> States:
         """States for this trajectory from what was given: a :class:`States`, a file (:meth:`States.read`), or
-        a label for every frame."""
+        a label for every frame.
+
+        One for every frame as the frames were given, or, with a ``stride``, one for every frame that is left.
+        The frames a file numbers are the frames as they were given."""
+        given = sum(len(s) for s in self._sources)
         if isinstance(states, States):
             st = states
         elif isinstance(states, (str, Path)):
-            st = States.read(states, self.n)
+            st = States.read(states, given)
         else:
             st = States.from_labels(states)
+        if len(st.of_frame) == given != self.n:              # of every frame given: those of the frames taken
+            first = np.cumsum([0] + [len(s) for s in self._sources])
+            st = States(st.of_frame[[int(first[r]) + i for r, i in self._where]], list(st.names))
         if len(st.of_frame) != self.n:
-            raise ValueError(f"states for {len(st.of_frame)} frames, and the trajectory has {self.n}: one is needed for "
-                             "every frame that was taken (with a stride, for every frame that is left)")
+            of = f" ({given} before the stride)" if given != self.n else ""
+            raise ValueError(f"states for {len(st.of_frame)} frames, and the trajectory has {self.n}{of}: one is needed "
+                             "for every frame")
         return st
 
     def shown(self, least: float = SHOWN, states: "States | None" = None) -> list[int]:
