@@ -24,7 +24,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import own_readers  # noqa: E402
-from prep import Frames, classes_of, diagram_of, key_of, ligand_atoms, rows_of, with_coords  # noqa: E402
+from prep import Frames, Whole, classes_of, diagram_of, key_of, ligand_atoms, rows_of, with_coords  # noqa: E402
 
 from bindview import read_structure  # noqa: E402
 from bindview.distance_table import CATION, GREASY, HBOND, SALT, STACK  # noqa: E402
@@ -38,7 +38,7 @@ WORDS = {"hbond": "H-bond", "saltbridge": "salt bridge", "pi_cation": "π–cati
          "hydrophobic": "hydrophobic", "metal": "metal", "halogen": "halogen bond"}
 CUT = {"hbond": HBOND, "saltbridge": SALT, "pi_cation": CATION, "pi_stacking": STACK, "hydrophobic": GREASY}
 KINDS = ["saltbridge", "hbond", "pi_stacking", "pi_cation", "halogen", "metal", "hydrophobic"]
-STATE_SHADES = ("#7c8aa5", "#0f766e", "#b08968", "#7c3aed", "#be123c")
+STATE_SHADES = ("#7c8aa5", "#0f766e", "#b08968", "#7c3aed", "#be123c", "#0369a1", "#a16207", "#4d7c0f", "#c026d3", "#475569")
 TOGETHER, INSTEAD = "#0b6e99", "#c2255c"
 SHOWN = 0.10                        # a contact made in a smaller share of the frames is left out of a figure
 
@@ -68,6 +68,7 @@ class Data:
     run: "np.ndarray | None" = None # of several trajectories read as one: which of them a frame is of
     stride: int = 1                 # every so many frames of the files were taken
     first: int = 0                  # of one run cut out of several: where it begins in the whole
+    whole: bool = False             # the frames are put back together as they are read (prep.Whole)
 
     @property
     def n(self) -> int:
@@ -100,7 +101,7 @@ class Data:
     def reader(self) -> Frames:
         key = (tuple(self.trajectory) if not isinstance(self.trajectory, str) else self.trajectory, self.stride)
         if key not in _READ:
-            _READ[key] = Frames(self.trajectory, self.stride)
+            _READ[key] = Frames(self.trajectory, self.stride, whole=Whole(read_structure(self.topology)) if self.whole else None)
         return _READ[key]
 
     def frame_xyz(self, i: int) -> np.ndarray:
@@ -120,10 +121,11 @@ class Data:
             res = "+".join(f"{name.capitalize()}{number}" for number, name in c["mine"]) + " · " + res
         if not kind:
             return res
-        twins = [x for x in self.contacts if (x["kind"], x["chain"], x["number"]) == (c["kind"], c["chain"], c["number"])]
+        twins = [x for x in self.contacts if (x["kind"], x["chain"], x["number"], x.get("mine")) ==
+                 (c["kind"], c["chain"], c["number"], c.get("mine"))]
         more = ""
-        if len(twins) > 1 and c["kind"] == "hbond":
-            more = " " + "/".join(sorted({a for s in c["ligand_sets"] for a in s}))
+        if len(twins) > 1 and c["kind"] == "hbond":            # of a chain the atoms without their residue's number
+            more = " " + "/".join(sorted({a.split("/")[-1] if c.get("mine") else a for s in c["ligand_sets"] for a in s}))
         return f"{res} {WORDS[c['kind']]}{more}"
 
     def rows(self, least: float = SHOWN) -> list:
@@ -143,7 +145,17 @@ class Data:
         occ = self.made[which].mean(axis=0)
         score = np.where(self.made, occ[None, :], 1.0 - occ[None, :]).sum(axis=1)
         score[~which] = -1.0
-        return int(np.argmax(score))
+        best = int(np.argmax(score))
+        shown = np.flatnonzero(occ >= SHOWN)
+        count = self.made[:, shown].sum(axis=1)
+        usual = float(np.median(count[which]))
+        if count[best] >= usual / 2:
+            return best
+        # Where no contact is made by most of the frames, the frame above makes none at all. Then: of the frames
+        # that make as many of the contacts drawn as frames usually do, the one that makes the most common ones.
+        weight = (self.made[:, shown] * occ[shown][None, :]).sum(axis=1)
+        weight[~which | (np.abs(count - usual) > 1)] = -1.0
+        return int(np.argmax(weight))
 
 
 _READ: dict = {}
@@ -153,7 +165,8 @@ def load(stem: str, name: str, topology: str, trajectory: str, ordered: bool = T
     z, meta = np.load(f"{stem}.npz"), json.load(open(f"{stem}.json"))
     return Data(name, z["made"], z["at"], z["every"], z["times"], meta["contacts"], z["xyz_ligand"],
                 [str(x) for x in z["ligand_names"]], topology, trajectory, meta["ligand"], meta["smiles"], ordered, of,
-                meta.get("partners"), z["run"] if "run" in z.files else None, meta.get("stride", 1))
+                meta.get("partners"), z["run"] if "run" in z.files else None, meta.get("stride", 1),
+                whole=bool(meta.get("whole")))
 
 
 # ---------------------------------------------------------------------------------------------- small things
@@ -197,9 +210,14 @@ def name_cell(d: Data, k: int, x: float, y: float) -> list:
             text(x, y, lab, 10.0, anchor="end")]
 
 
-def span(ns: float) -> str:
+def span(ns: float, fine: bool = False) -> str:
+    """A time in words. ``fine``: with a tenth of a nanosecond under 10 ns, where a frame is not a whole one."""
+    if ns >= 99500:
+        return f"{ns / 1000:.0f} µs"
     if ns >= 1000:
         return f"{ns / 1000:.2g} µs"
+    if fine and ns < 10:
+        return f"{ns:.1f}".rstrip("0").rstrip(".") + " ns"
     return f"{ns:.0f} ns"
 
 
@@ -273,17 +291,74 @@ class States:
     names: list
     share: list
     words: list
+    signs: "list | None" = None     # with ``opposed``: per switch, +1 for a contact made when it is on, -1 for one broken then
+    on: "np.ndarray | None" = None  # frames x switches: is the switch on
 
 
-def find_states(d: Data, low: float = 0.10, high: float = 0.90, alike: float = 0.5, least: float = 0.02) -> States:
+def smoothed(d: Data, columns: list, window: int) -> np.ndarray:
+    """The share of the ``window`` frames around each frame that make each contact; a window ends where its
+    trajectory ends."""
+    out = np.empty((d.n, len(columns)))
+    for r in np.unique(d.runs):
+        mine = d.runs == r
+        x = d.made[mine][:, columns].astype(float)
+        total = np.cumsum(np.vstack([np.zeros((1, x.shape[1])), x]), axis=0)
+        lo = np.maximum(np.arange(len(x)) - window // 2, 0)
+        hi = np.minimum(np.arange(len(x)) + (window + 1) // 2, len(x))
+        out[mine] = (total[hi] - total[lo]) / (hi - lo)[:, None]
+    return out
+
+
+def correlation(x: np.ndarray) -> np.ndarray:
+    x = x - x.mean(axis=0)
+    sd = np.sqrt((x ** 2).mean(axis=0))
+    sd[sd == 0] = 1.0
+    return (x.T @ x) / len(x) / np.outer(sd, sd)
+
+
+def two_levels(signal: np.ndarray) -> float:
+    """The value halfway between the two levels a signal moves between (two means, from its 10th and 90th percentile)."""
+    lo, hi = (float(v) for v in np.percentile(signal, [10, 90]))
+    for _ in range(50):
+        high = signal >= (lo + hi) / 2
+        if high.all() or not high.any():
+            break
+        new = float(signal[~high].mean()), float(signal[high].mean())
+        if new == (lo, hi):
+            break
+        lo, hi = new
+    return (lo + hi) / 2
+
+
+def find_states(d: Data, low: float = 0.10, high: float = 0.90, alike: float = 0.5, least: float = 0.02,
+                window_ns: float = 0.0, opposed: bool = False) -> States:
     """Rule: contacts that are neither nearly always nor nearly never made, and that are made and broken together
     (phi of 0.5 or more, average linkage), are one switch. A switch is on in a frame that makes half or more of its
-    contacts. The state of a frame is which switches are on; a state of under 2 % of the frames is 'other'."""
+    contacts. The state of a frame is which switches are on; a state of under 2 % of the frames is 'other'.
+
+    Two things for trajectories with a frame every fraction of a nanosecond, in which a contact flickers from frame
+    to frame and no two are alike frame by frame. ``window_ns``: compare, and decide whether a switch is on, by
+    the share of so many nanoseconds around a frame that makes each contact; the switch is then on where that
+    share is nearer its upper than its lower level. ``opposed``: a contact that is made when the others are broken
+    belongs to their switch too, as the one that comes instead."""
     occ = d.occ
     var = [k for k in range(len(occ)) if low <= occ[k] <= high]
-    groups = [[var[i] for i in g] for g in linkage(phi(d.made[:, var]), alike)] if len(var) > 1 else []
-    switches = [g for g in groups if len(g) >= 2]
-    on = np.array([d.made[:, g].mean(axis=1) >= 0.5 for g in switches]).T if switches else np.zeros((d.n, 0), dtype=bool)
+    window = int(round(window_ns / d.step_ns)) if window_ns and d.ordered else 0
+    seen = smoothed(d, var, window) if window > 1 else d.made[:, var].astype(float)
+    alikeness = correlation(seen) if window > 1 else phi(d.made[:, var])
+    groups = linkage(np.abs(alikeness) if opposed else alikeness, alike) if len(var) > 1 else []
+    groups = [g for g in groups if len(g) >= 2]
+    switches, signs, columns = [], [], []
+    for g in groups:
+        lead = max(g, key=lambda i: sum(abs(alikeness[i, j]) for j in g))
+        sign = [1 if not opposed or i == lead or alikeness[i, lead] >= 0 else -1 for i in g]
+        if sum(sign) < 0:                                     # on is the side with more of its contacts made
+            sign = [-v for v in sign]
+        signal = np.mean([seen[:, i] if v > 0 else 1.0 - seen[:, i] for i, v in zip(g, sign)], axis=0)
+        switches.append([var[i] for i in g])
+        signs.append(sign)
+        columns.append(signal >= (two_levels(signal) if window > 1 else 0.5))
+    on = np.array(columns).T if switches else np.zeros((d.n, 0), dtype=bool)
     codes = [tuple(row) for row in on.tolist()]
     counts: dict = {}
     for c in codes:
@@ -296,11 +371,18 @@ def find_states(d: Data, low: float = 0.10, high: float = 0.90, alike: float = 0
     words = []
     for c in kept:
         parts = []
-        for flag, g in zip(c, switches):
-            residues = sorted({d.label(k, kind=False) for k in g})
-            parts.append(("with " if flag else "without ") + ", ".join(residues))
-        words.append("; ".join(parts) if parts else "all frames")
-    return States(switches, of_frame, names, share, words + (["rare combinations"] if len(names) > len(kept) else []))
+        for flag, g, sign in zip(c, switches, signs):
+            there = sorted({d.label(k, kind=False) for k, v in zip(g, sign) if (v > 0) == flag})
+            if not opposed and window <= 1:                   # the rule of round 1 names every switch, on or off
+                parts.append(("with " if flag else "without ") + ", ".join(sorted({d.label(k, kind=False) for k in g})))
+            elif there:                                       # with several switches: only what a state has
+                parts.append(", ".join(there))
+        if opposed or window > 1:
+            words.append("with " + "; ".join(parts) if parts else "with none of the contacts that switch")
+        else:
+            words.append("; ".join(parts) if parts else "all frames")
+    return States(switches, of_frame, names, share, words + (["rare combinations"] if len(names) > len(kept) else []),
+                  signs if opposed else None, on)
 
 
 def ribbon(d: Data, st: States, x: float, y: float, w: float, bins: int = 280) -> list:
@@ -328,7 +410,27 @@ def runs(share: np.ndarray, x: float, y: float, cell: float, h: float, fill: str
     return out
 
 
+def run_starts(d: Data) -> list:
+    """Of several trajectories read as one: the frame at which each begins."""
+    return [int(np.flatnonzero(d.runs == r)[0]) for r in np.unique(d.runs)]
+
+
 def time_axis(d: Data, x: float, y: float, w: float) -> list:
+    if d.n_runs > 1:                                          # one trajectory after the other: an axis of trajectories
+        starts = run_starts(d) + [d.n]
+        every = 1 if len(starts) <= 13 else 5
+        out = [line(x, y, x + w, y, RULE)]
+        last = len(starts) - 2
+        at = [x + (a + b) / 2 / d.n * w for a, b in zip(starts[:-1], starts[1:])]
+        drawn = -1e9                                           # a number is written where it has room: trajectories differ in length
+        for j, a in enumerate(starts[:-1]):
+            out.append(line(x + a / d.n * w, y, x + a / d.n * w, y + 4, RULE))
+            room = every == 1 or (at[j] - drawn >= 16 and at[last] - at[j] >= 16)
+            if (j % every == 0 and room) or j == last:
+                out.append(text(at[j], y + 15, f"{j + 1}", 9, QUIET, "middle"))
+                drawn = at[j]
+        out.append(text(x + w + 8, y + 15, "trajectory", 9, QUIET, italic=True))
+        return out
     t0, t1 = d.times[0] / 1e6, d.times[-1] / 1e6                         # µs
     out = [line(x, y, x + w, y, RULE)]
     step = 0.5 if t1 - t0 <= 5 else 1.0
@@ -347,6 +449,7 @@ def timeline(d: Data, st: "States | None" = None) -> tuple:
     left, w, bins = 222.0, 560.0, 280
     out = head(d, "its contacts against time",
                f"a cell is {d.n / bins * d.step_ns:.0f} ns and as dark as the share of its frames that make the contact; "
+               + (f"{d.n_runs} trajectories, one after the other; " if d.n_runs > 1 else "") +
                f"contacts made in {100 * SHOWN:.0f} % of the frames or more")
     y = 58.0
     if st is not None and len(st.names) > 1:
@@ -363,8 +466,10 @@ def timeline(d: Data, st: "States | None" = None) -> tuple:
         out += runs(share, left, y, w / bins, 11, colour(d.contacts[k]["kind"]))
         out.append(text(left + w + 8, y + 9.5, f"{100 * occ[k]:.0f} %", 9.5, QUIET))
         y += 14
+    if d.n_runs > 1:                                          # where one trajectory ends and the next begins
+        out += [line(left + a / d.n * w, 54, left + a / d.n * w, y, "#ffffff", 1.4) for a in run_starts(d)[1:]]
     out += time_axis(d, left, y + 3, w)
-    return page(left + w + 60, y + 30, out)
+    return page(left + w + 60 + (30 if d.n_runs > 1 else 0), y + 30, out)
 
 
 def persistence(d: Data) -> tuple:
@@ -373,6 +478,7 @@ def persistence(d: Data) -> tuple:
     left, w = 222.0, 330.0
     bounds = [(1, 1), (2, 9), (10, 99), (100, 999), (1000, 10 ** 9)]            # in frames
     shade = [0.16, 0.34, 0.54, 0.76, 1.0]
+    fine = abs(d.step_ns - round(d.step_ns)) > 1e-6                              # a frame is not a whole nanosecond
     out = head(d, "how long its contacts last",
                "the bar is the share of the frames that make a contact; the darker a piece, the longer the stays it is made of")
     y = 62.0
@@ -390,16 +496,16 @@ def persistence(d: Data) -> tuple:
             if frames:
                 out.append(rect(x, y, frames / d.n * w, 11, colour(d.contacts[k]["kind"]), a))
                 x += frames / d.n * w
-        stays = (f"one stay of {span(runs_k.max() * d.step_ns)}" if len(runs_k) == 1
-                 else f"{len(runs_k):,} stays, the longest {span(runs_k.max() * d.step_ns)}")
+        stays = (f"one stay of {span(runs_k.max() * d.step_ns, fine)}" if len(runs_k) == 1
+                 else f"{len(runs_k):,} stays, the longest {span(runs_k.max() * d.step_ns, fine)}")
         out.append(text(left + w + 10, y + 9.5, stays, 9.5, QUIET))
         y += 14
     y += 12
     out.append(text(left - 8, y + 9, "a stay of", 9.5, QUIET, "end"))
     x = left
     for (lo, hi), a in zip(bounds, shade):
-        words = (span(lo * d.step_ns) if lo == hi else f"{span(lo * d.step_ns)} or more" if hi > 10 ** 8
-                 else f"{lo * d.step_ns:.0f} to {span(hi * d.step_ns)}")
+        words = (span(lo * d.step_ns, fine) if lo == hi else f"{span(lo * d.step_ns, fine)} or more" if hi > 10 ** 8
+                 else f"{span(lo * d.step_ns, fine)[:-3]} to {span(hi * d.step_ns, fine)}")
         out += [rect(x, y, 16, 11, INK, a), text(x + 21, y + 9, words, 9.5, QUIET)]
         x += 21 + text_width(words, 9.5) + 16
     return page(left + w + 210, y + 26, out)
@@ -540,8 +646,25 @@ def place(svg: str, x: float, y: float, scale: float = 1.0) -> tuple:
     return (f'<g transform="translate({x:.1f} {y:.1f}) scale({scale:.3f})" font-family="{FONT}">{body}</g>', w * scale, h * scale)
 
 
-def states(d: Data, st: States) -> tuple:
-    """The ribbon of the states over time, and the library's diagram of a typical frame of each."""
+def wrapped(s: str, width: float, size: float, most: int) -> list:
+    """Words in lines no wider than ``width``; after ``most`` lines the rest is left out, and said to be."""
+    lines, now = [], ""
+    for word in s.split(" "):
+        if now and text_width(now + " " + word, size) > width:
+            lines.append(now)
+            now = word
+        else:
+            now = (now + " " + word).strip()
+    lines.append(now)
+    if len(lines) > most:
+        lines = lines[:most]
+        lines[-1] = lines[-1].rstrip(",;") + " …"
+    return lines
+
+
+def states(d: Data, st: States, most: int = 8, wide: float = 1500.0, scale: float = 0.8) -> tuple:
+    """The ribbon of the states over time, and the library's diagram of a typical frame of each: of the ``most``
+    largest states, in rows no wider than ``wide``."""
     out = head(d, "its states", "frames sorted by the contacts that are made and broken together; each state drawn on its most typical frame")
     left, w = 110.0, 600.0
     y = 58.0
@@ -556,41 +679,66 @@ def states(d: Data, st: States) -> tuple:
         for f in change:
             moves[(st.of_frame[f], st.of_frame[f + 1])] = moves.get((st.of_frame[f], st.of_frame[f + 1]), 0) + 1
         said = ", ".join(f"{st.names[a]} to {st.names[b]} {c} time{'s' if c != 1 else ''}" for (a, b), c in sorted(moves.items()))
+        if len(moves) > 6:                                    # too many pairs of states for one line
+            said = f"{len(change)} from one frame to the next, between {len(moves)} pairs of states"
         out.append(text(18, y, f"Changes: {said or 'none'}.", 9.5, QUIET))
         y += 14
-    x, tall = 18.0, 0.0
-    for i in kept:
+    x, tall, widest = 18.0, 0.0, 0.0
+    shown = sorted(kept, key=lambda i: -st.share[i])[:most]
+    for i in shown:
         which = st.of_frame == i
         frame = d.typical(which)
         res, _ = frame_diagram(d, frame, which, of=f"{int(which.sum()):,} {d.of} of {st.names[i]}", caption=False, burial=False,
                                legend=False, on_unreadable="render")
-        body, bw, bh = place(res.svg, x, y + 34, 0.8)
+        bw = place(res.svg, 0.0, 0.0, scale)[1]
+        many = len(shown) > 2                                 # then the words of a state stay in its own column
+        col = max(bw, 300.0) if many else bw
+        if x > 18.0 and x + col > wide:                       # the next row
+            x, y, tall = 18.0, y + 34 + tall + 30, 0.0
         shade = STATE_SHADES[i % len(STATE_SHADES)]
         visits = len(episodes(which, d.run)) if d.ordered else 0
         longest = span(episodes(which, d.run).max() * d.step_ns) if d.ordered else ""
-        out += [rect(x, y + 4, bw, 3, shade), text(x, y + 20, f"{st.names[i]}: {100 * st.share[i]:.0f} % of the {d.of}", 11, bold=True),
-                text(x, y + 33, st.words[i] + (f"; {visits} visit{'s' if visits != 1 else ''}, the longest {longest}" if d.ordered else ""), 9.5, QUIET),
-                body]
-        when = f"the frame at {d.times[frame] / 1e6:.3f} µs" if d.ordered else f"sample {frame + 1}"
-        out.append(text(x, y + 34 + bh + 8, f"drawn on {when}; line weight is the share of the state's {d.of}", 9, QUIET))
-        x += bw + 16
+        said = st.words[i] + (f"; {visits} visit{'s' if visits != 1 else ''}, the longest {longest}" if d.ordered else "")
+        lines = wrapped(said, col, 9.5, 4) if many else [said]
+        down = 12.0 * (len(lines) - 1)
+        body, bw, bh = place(res.svg, x, y + 34 + down, scale)
+        bh += down
+        out += [rect(x, y + 4, col, 3, shade), text(x, y + 20, f"{st.names[i]}: {100 * st.share[i]:.0f} % of the {d.of}", 11, bold=True)]
+        out += [text(x, y + 33 + 12 * n, s_, 9.5, QUIET) for n, s_ in enumerate(lines)]
+        out.append(body)
+        if not d.ordered:
+            when = f"sample {frame + 1}"
+        elif d.n_runs > 1:
+            run = int(d.runs[frame])
+            when = f"trajectory {run + 1}, the frame at {(frame - run_starts(d)[run]) * d.step_ns / 1000:.3f} µs"
+        else:
+            when = f"the frame at {d.times[frame] / 1e6:.3f} µs"
+        out.append(text(x, y + 34 + bh + 8, f"drawn on {when}" + ("" if many else f"; line weight is the share of the state's {d.of}"), 9, QUIET))
+        x += col + 16
         tall = max(tall, bh)
-    return page(max(x, left + w + 60), y + 34 + tall + 24, out)
+        widest = max(widest, x)
+    if len(kept) > len(shown):
+        out.append(text(18, y + 34 + tall + 26, f"The {len(shown)} largest of {len(kept)} states are drawn.", 9.5, QUIET))
+        tall += 14
+    return page(max(widest, left + w + 60), y + 34 + tall + 24, out)
 
 
-def fitted_ligand(d: Data) -> np.ndarray:
+def fitted_ligand(d: Data, every: int = 1, which: "np.ndarray | None" = None) -> np.ndarray:
     """The ligand's heavy atoms in every frame, after every frame's pocket is put on that of the typical frame.
 
-    The pocket: the heavy atoms of the residues with a contact in a tenth of the frames or more. Read frame by frame.
+    The pocket: the heavy atoms of the residues with a contact in a tenth of the frames or more. Read frame by frame;
+    of a long trajectory every ``every``-th frame is enough for a spread. ``which``: only these frames, for a
+    ligand that is not in its pocket in all of them.
     """
     top = read_structure(d.topology)
     wanted = {(d.contacts[k]["chain"], d.contacts[k]["number"], d.contacts[k]["icode"]) for k in d.rows()}
     pocket = [a.index for a in top.atoms if (a.chain, a.resnum, a.icode) in wanted and a.element not in ("H", "D")]
     lig = [a.index for _, a in ligand_atoms(top, d.ligand, d.partners) if a.element not in ("H", "D")]
-    ref = d.frame_xyz(d.typical())[pocket].astype(float)
+    ref = d.frame_xyz(d.typical(which))[pocket].astype(float)
     rc = ref.mean(axis=0)
-    out = np.empty((d.n, len(lig), 3))
-    for f, x in enumerate(d.frames_xyz()):
+    picked = range(0, d.n, every) if which is None else [int(i) for i in np.flatnonzero(which)[::every]]
+    out = np.empty((len(picked), len(lig), 3))
+    for f, x in enumerate(d.frames_xyz() if every == 1 and which is None else (d.frame_xyz(i) for i in picked)):
         mob = x[pocket].astype(float)
         mc = mob.mean(axis=0)
         u, _, vt = np.linalg.svd((mob - mc).T @ (ref - rc))
@@ -600,11 +748,44 @@ def fitted_ligand(d: Data) -> np.ndarray:
     return out
 
 
-def mobility(d: Data) -> tuple:
-    """The library's diagram with a halo on every ligand atom: as wide as the atom moves in its pocket, to scale."""
-    frame = d.typical()
-    res, dia = frame_diagram(d, frame, caption=False, burial=False, on_unreadable="render")
-    xyz = fitted_ligand(d)
+def mobility_of_residues(d: Data, res, xyz: np.ndarray) -> tuple:
+    """A chain as ligand: one halo for each of its residues, the spread of the residue's heavy atoms."""
+    groups: dict = {}
+    for j, name in enumerate(d.ligand_names):
+        groups.setdefault(name.split("/")[0], []).append(j)
+    msf = ((xyz - xyz.mean(axis=0)) ** 2).sum(axis=2).mean(axis=0)
+    names = [g for g in groups if any(d.ligand_names[j] in res.atoms for j in groups[g])]
+    rmsf = np.array([math.sqrt(float(msf[groups[g]].mean())) for g in names])
+    where = np.array([np.mean([res.atoms[d.ligand_names[j]] for j in groups[g] if d.ligand_names[j] in res.atoms], axis=0) for g in names])
+    apart = min((float(np.linalg.norm(a - b)) for i, a in enumerate(where) for b in where[i + 1:]), default=40.0)
+    per_angstrom = 0.85 * apart / float(rmsf.max())
+    body, w, h = inner(res.svg)
+    cut = body.index("</rect>") + 7 if "</rect>" in body[:400] else body.index("/>", body.index("<rect")) + 2
+    halos = [f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r * per_angstrom:.1f}" fill="#3b82f6" fill-opacity="0.22"/>'
+             for (x, y), r in zip(where, rmsf)]
+    top = 50.0
+    out = head(d, "how much each residue of the peptide moves",
+               f"the wider a halo, the more the residue moves: the spread (RMSF) of its heavy atoms over the {d.of} after their pockets are superposed")
+    out.append(f'<g transform="translate(18 {top})">{body[:cut]}{"".join(halos)}{body[cut:]}</g>')
+    y = top + h + 6
+    mark = float(max(1, round(rmsf.max() / 2)))
+    r = mark * per_angstrom
+    least, most = int(rmsf.argmin()), int(rmsf.argmax())
+    out += [f'<circle cx="{30 + r:.1f}" cy="{y + r:.1f}" r="{r:.1f}" fill="#3b82f6" fill-opacity="0.22"/>',
+            line(30 + r, y + r, 30 + 2 * r, y + r, INK, 0.9),
+            text(38 + 2 * r, y + r + 3.5, f"{mark:g} Å.  The residues move between {rmsf[least]:.1f} Å (residue {names[least]}) and "
+                                           f"{rmsf[most]:.1f} Å (residue {names[most]}).", 9.5, QUIET)]
+    return page(max(w + 36, 640, text_width(f"{d.name}: how much each residue of the peptide moves", 12.5) * 1.1 + 40), y + 2 * r + 14, out)
+
+
+def mobility(d: Data, every: int = 1, which: "np.ndarray | None" = None, of: str = "") -> tuple:
+    """The library's diagram with a halo on every ligand atom: as wide as the atom moves in its pocket, to scale.
+    ``which``: the frames to take (those of one state, say, called ``of``), where the ligand is not always there."""
+    frame = d.typical(which)
+    res, dia = frame_diagram(d, frame, which, of=of, caption=False, burial=False, on_unreadable="render")
+    xyz = fitted_ligand(d, every, which)
+    if d.partners:
+        return mobility_of_residues(d, res, xyz)
     rmsf = np.sqrt(((xyz - xyz.mean(axis=0)) ** 2).sum(axis=2).mean(axis=0))
     true = res.graph.bond_length / 1.5                       # a bond of the drawing is about 1.5 angstrom
     per_angstrom = min(true, 1.7 * res.graph.bond_length / float(rmsf.max()))
@@ -619,7 +800,7 @@ def mobility(d: Data) -> tuple:
             halos.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r * per_angstrom:.1f}" fill="#3b82f6" fill-opacity="0.16"/>')
     top = 50.0
     out = head(d, "how much each atom of the ligand moves",
-               f"the wider a halo, the more the atom moves: its spread (RMSF) over the {d.of} after their pockets are superposed"
+               f"the wider a halo, the more the atom moves: its spread (RMSF) over the {of or d.of} after their pockets are superposed"
                + (", at the scale of the drawing" if to_scale else "; smaller than the drawing's scale"))
     out.append(f'<g transform="translate(18 {top})">{body[:cut]}{"".join(halos)}{body[cut:]}</g>')
     y = top + h + 6
@@ -629,4 +810,6 @@ def mobility(d: Data) -> tuple:
             text(38 + 2 * r, y + r + 3.5,
                  f"{mark:g} Å.  The atoms move between {rmsf.min():.1f} Å ({d.ligand_names[int(rmsf.argmin())]}) and {rmsf.max():.1f} Å "
                  f"({d.ligand_names[int(rmsf.argmax())]}).", 9.5, QUIET)]
-    return page(max(w + 36, 640), y + 2 * r + 14, out)
+    sub = (f"the wider a halo, the more the atom moves: its spread (RMSF) over the {of or d.of} after their pockets are superposed"
+           + (", at the scale of the drawing" if to_scale else "; smaller than the drawing's scale"))
+    return page(max(w + 36, 640, (text_width(sub, 9.5) * 1.06 + 40) if of else 0), y + 2 * r + 14, out)

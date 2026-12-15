@@ -3,6 +3,8 @@
 Prints one JSON line: seconds for the test (after the imports), the peak memory of the process after the
 imports and at the end, the number of frames seen and a checksum of the coordinates (in angstrom).
 Tests: iter (every frame), stride10, frame3000 (that frame alone), sel (60 atoms of every frame), load (all in memory).
+Routes: mdtraj_file, mdtraj_iterload, chemfiles, own, npy, bindview. The two of MDAnalysis are measured by
+prototype/md_occupancy/bench_mdanalysis.py, which is where a sketch may import it.
 """
 import json, resource, sys, time, warnings
 warnings.filterwarnings("ignore")
@@ -18,10 +20,7 @@ def peak() -> float:
 
 
 t_import = time.perf_counter()
-if route.startswith("mda"):
-    import MDAnalysis as mda
-    from MDAnalysis.coordinates.core import reader as mda_reader
-elif route.startswith("mdtraj"):
+if route.startswith("mdtraj"):
     import mdtraj as md
 elif route.startswith("chemfiles"):
     import chemfiles
@@ -42,26 +41,7 @@ def see(x) -> None:
     total += float(np.asarray(x, dtype=np.float64).sum())
 
 
-if route in ("mda_universe", "mda_reader"):
-    if route == "mda_universe":
-        r = mda.Universe(top, traj).trajectory
-    else:
-        r = mda_reader(traj)
-    if test == "iter":
-        for ts in r:
-            see(ts.positions)
-    elif test == "stride10":
-        for ts in r[::10]:
-            see(ts.positions)
-    elif test == "frame3000":
-        see(r[3000].positions)
-    elif test == "sel":
-        for ts in r:
-            see(ts.positions[SEL])
-    elif test == "load":
-        allxyz = np.array([ts.positions.copy() for ts in r])
-        n, total = len(allxyz), float(allxyz.astype(np.float64).sum())
-elif route == "mdtraj_file":                      # the format's own file class, 100 frames at a time
+if route == "mdtraj_file":                      # the format's own file class, 100 frames at a time
     scale = 10.0 if traj.rsplit(".", 1)[-1] in ("xtc", "trr") else 1.0
     with md.open(traj) as f:
         if test == "frame3000":

@@ -154,6 +154,11 @@ class XTC(Reader):
                 at += 96 + ((struct.unpack(">q", head[88:92] + self.f.read(4))[0] + 3) & ~3)
         self.n_frames = len(self.offsets)
 
+    def box(self, i: int) -> np.ndarray:
+        """The box of frame ``i``: its three vectors as rows, in angstrom."""
+        self.f.seek(self.offsets[i] + 16)
+        return np.frombuffer(self.f.read(36), dtype=">f4").reshape(3, 3).astype(float) * 10.0
+
     def frame(self, i: int) -> np.ndarray:
         self.f.seek(self.offsets[i])
         head = self.f.read(92)

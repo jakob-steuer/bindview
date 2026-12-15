@@ -1,4 +1,4 @@
-"""Run bench.py three times per measurement (fresh processes); keep the fastest time and the largest peak.
+"""Run bench.py (or, for MDAnalysis, md_occupancy/bench_mdanalysis.py) three times per measurement (fresh processes); keep the fastest time and the largest peak.
 
     python run.py <python of the environment> <out.jsonl> <route> <trajectory> [topology] [-- test ...]
 """
@@ -10,11 +10,13 @@ if "--" in rest:
     tests = rest[rest.index("--") + 1:]
     rest = rest[:rest.index("--")]
 here = os.path.dirname(os.path.abspath(__file__))
+script = (os.path.join(here, "..", "md_occupancy", "bench_mdanalysis.py") if route.startswith("mda")   # the one sketch that may import it
+          else os.path.join(here, "bench.py"))
 env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
 for test in tests:
     runs = []
     for _ in range(3):
-        p = subprocess.run([py, os.path.join(here, "bench.py"), route, test, traj, *rest], capture_output=True, text=True, env=env)
+        p = subprocess.run([py, script, route, test, traj, *rest], capture_output=True, text=True, env=env)
         if p.returncode:
             print(route, test, "FAILED:", p.stderr.strip().splitlines()[-1] if p.stderr.strip() else p.returncode)
             break

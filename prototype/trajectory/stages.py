@@ -1,6 +1,6 @@
 """What bindview itself spends per frame today, on the riboswitch trajectory: python stages.py <folder>
 
-The folder holds model.pdb and sim1.npy (the frames as one array, which convert.py writes). The last step shows
+The folder holds model.pdb and sim1.npy (the frames as one array, which prototype/md_occupancy/convert_formats.py writes). The last step shows
 that ``Ensemble`` refuses this complex: it superposes pockets by the protein backbone, and this pocket is RNA.
 """
 import cProfile, pstats, resource, sys, time

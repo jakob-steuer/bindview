@@ -35,7 +35,12 @@ from bindview.textmetrics import text_width  # noqa: E402
 CAP = 12.0                          # angstrom: a contact farther apart than this counts as this far
 RUN_SHADES = ("#0b6e99", "#b45309", "#6d28d9", "#be123c")
 DEPTH = ("#08306b", "#08519c", "#2171b5", "#4292c6", "#6baed6", "#9ecae1", "#c6dbef", "#deebf7", "#f1f6fb")
-PATIENCE = 10                       # frames a new state has to last for the change to count
+PATIENCE = 10                       # ns a new state has to last for the change to count
+
+
+def frames_in(d: Data, ns: float) -> int:
+    """So many ns as frames of these tables, one at least."""
+    return max(1, int(round(ns / d.step_ns))) if d.ordered else 1
 
 
 # --------------------------------------------------------------------------------------------- what is counted
@@ -200,7 +205,7 @@ def profile(runs: list, st: States, step: float = 0.25) -> tuple:
     """``runs``: trajectories of one system, the first one that with the states ``st``. Each run as a curve of
     -ln(share) along the switch of the first; all runs together as the thick one; a diagram under each well."""
     d = runs[0]
-    group = st.switches[0]
+    group = made_when_on(st, 0) if st.signs else st.switches[0]
     info = [d.contacts[k] for k in group]
     xs = [switch_coordinate(d, group)] + [np.minimum(distances_in(r, info), CAP).mean(axis=1) for r in runs[1:]]
     edges = np.arange(2.0, CAP + 1e-9, step)
@@ -274,7 +279,7 @@ def profile(runs: list, st: States, step: float = 0.25) -> tuple:
         closed = x < barrier
         p = float(closed.mean())
         shares.append(p)
-        crossings = len(views.changes_at(settled(closed.astype(int), run=d.run), d.run))
+        crossings = len(views.changes_at(settled(closed.astype(int), frames_in(d, PATIENCE), d.run), d.run))
         df = "no open frame" if p >= 1 else "no closed frame" if p <= 0 else f"{-math.log(p / (1 - p)):+.1f} kT".replace("-", "−")
         out += [line(xx, yy - 3, xx + 16, yy - 3, shade, 1.6), text(xx + 22, yy, r.name.split(",")[-1].strip(), 9.5),
                 text(xx + 150, yy, f"{100 * p:.0f} %", 9.5, INK, "end"), text(xx + 212, yy, f"{crossings}", 9.5, INK, "end"),
@@ -308,7 +313,7 @@ def profile(runs: list, st: States, step: float = 0.25) -> tuple:
         tall = max(tall, bh)
     yy = yd + 18 + tall + 16
     for s in ("A curve ends where a run has no frame; the height between the wells is what the crossings left behind, a lower bound.",
-              f"Crossings: changes of side that then last {PATIENCE} frames or more. A share from one crossing is where the run "
+              f"Crossings: changes of side that then last {PATIENCE} ns or more. A share from one crossing is where the run "
               "happened to start, not a free energy."):
         out.append(text(18, yy, s, 9.5, QUIET))
         yy += 13
@@ -367,11 +372,19 @@ def basins(counts: np.ndarray, least: float) -> tuple:
     return cell, tops
 
 
-def surface(d: Data, st: States, step: float = 0.3, least: float = 0.02) -> tuple:
-    group = st.switches[0]
+def made_when_on(st: States, j: int) -> list:
+    """The contacts of switch ``j`` that are made when it is on (all of them, unless some come instead)."""
+    return [k for k, v in zip(st.switches[j], st.signs[j]) if v > 0] if st.signs else list(st.switches[j])
+
+
+def surface(d: Data, st: States, step: float = 0.3, least: float = 0.02, across: int = 0, up: "int | None" = None,
+            most: int = 8) -> tuple:
+    """``across``: the switch along the lower edge. ``up``: a second switch for the other edge; left out, the
+    contact that varies most on its own. A diagram for each of the ``most`` largest basins."""
+    group = made_when_on(st, across)
     x = switch_coordinate(d, group)
-    ky = second_coordinate(d, group, x)
-    y = np.minimum(d.every[:, ky], CAP)
+    ky = second_coordinate(d, group, x) if up is None else -1
+    y = np.minimum(d.every[:, ky], CAP) if up is None else switch_coordinate(d, made_when_on(st, up))
     ex = np.arange(2.0, min(CAP, float(x.max()) + step) + 1e-9, step)
     ey = np.arange(max(1.5, math.floor(float(y.min()) * 2) / 2), min(CAP, float(np.percentile(y, 99.8)) + step) + 1e-9, step)
     counts = np.histogram2d(x, y, [ex, ey])[0]
@@ -381,9 +394,10 @@ def surface(d: Data, st: States, step: float = 0.3, least: float = 0.02) -> tupl
     left, y0 = 70.0, 70.0
     w, h = size * (len(ex) - 1), size * (len(ey) - 1)
     residues = ", ".join(sorted({d.label(k, kind=False) for k in group}))
-    out = head(d, "a free-energy surface over two of its contacts",
-               f"−ln of the share of the frames in each cell of {step:g} Å; across, the switch ({residues}); up, the contact that "
-               "varies most on its own")
+    out = head(d, "a free-energy surface over two of its contacts" if up is None else "a free-energy surface over two of its switches",
+               f"−ln of the share of the frames in each cell of {step:g} Å; across, the switch ({residues}); up, "
+               + ("the contact that varies most on its own" if up is None else
+                  "a second switch (" + ", ".join(sorted({d.label(k, kind=False) for k in made_when_on(st, up)})) + ")"))
     out.append(rect(left, y0, w, h, "#fbfbfc", stroke=RULE))
     for i in range(len(ex) - 1):
         for j in range(len(ey) - 1):
@@ -395,7 +409,7 @@ def surface(d: Data, st: States, step: float = 0.3, least: float = 0.02) -> tupl
     for v in np.arange(math.ceil(ey[0]), ey[-1] + 1e-9, 1.0):
         yy = y0 + h - (v - ey[0]) / (ey[-1] - ey[0]) * h
         out += [line(left - 4, yy, left, yy, RULE), text(left - 8, yy + 3, f"{v:g}", 9, QUIET, "end")]
-    lab = d.label(ky)
+    lab = d.label(ky) if up is None else f"the second switch: mean distance of its {len(made_when_on(st, up))} contacts"
     out.append(f'<text x="{left - 36:.1f}" y="{y0 + h / 2:.1f}" font-size="9.5" fill="{QUIET}" text-anchor="middle" '
                f'transform="rotate(-90 {left - 36:.1f} {y0 + h / 2:.1f})">{esc(lab)}, Å</text>')
     # the key
@@ -414,7 +428,7 @@ def surface(d: Data, st: States, step: float = 0.3, least: float = 0.02) -> tupl
     inside = (y < ey[-1])
     of_frame = np.where(inside, cell[cx, cy], -1)
     at, yd, tall = 18.0, y0 + h + 48, 0.0
-    for b, (i, j) in enumerate(tops[:len(letters)]):
+    for b, (i, j) in enumerate(tops[:min(most, len(letters))]):
         mx, my = left + (i + 0.5) * size, y0 + h - (j + 0.5) * size
         out += [f'<circle cx="{mx:.1f}" cy="{my:.1f}" r="7.5" fill="#ffffff" stroke="{INK}" stroke-width="1"/>',
                 text(mx, my + 3.4, letters[b], 9.5, INK, "middle", bold=True)]
@@ -423,16 +437,17 @@ def surface(d: Data, st: States, step: float = 0.3, least: float = 0.02) -> tupl
         res, _ = frame_diagram(d, frame, which, of=f"{int(which.sum()):,} frames", caption=False, burial=False, legend=False,
                                on_unreadable="render")
         body, bw, bh = place(res.svg, at, yd + 18, 0.6)
-        visits = len(episodes(settled(which.astype(int), run=d.run) == 1, d.run))
-        out += [text(at, yd + 12, f"{letters[b]}: {100 * which.mean():.0f} % of the frames, {-math.log(which.mean() / (of_frame == 0).mean()):.1f}"
-                     f" kT above A; {visits} visit{'s' if visits != 1 else ''}" if b else
+        visits = len(episodes(settled(which.astype(int), frames_in(d, PATIENCE), d.run) == 1, d.run))
+        above = -math.log(which.mean() / (of_frame == 0).mean()) if b else 0.0
+        out += [text(at, yd + 12, f"{letters[b]}: {100 * which.mean():.0f} % of the frames, {abs(above):.1f}"
+                     f" kT {'above' if above >= 0 else 'below'} A; {visits} visit{'s' if visits != 1 else ''}" if b else
                      f"{letters[b]}: {100 * which.mean():.0f} % of the frames; {visits} visit{'s' if visits != 1 else ''}", 9.5, bold=True), body]
         at += max(bw, 250) + 20
         tall = max(tall, bh)
     yy = yd + 18 + tall + 16
     for s in ("A basin: the cells from which the steepest way up the counts ends on one top; a basin with under "
               f"{100 * least:.0f} % of the frames has no letter.",
-              f"Visits: stays of {PATIENCE} frames or more. Few visits mean the depths are not yet free energies."):
+              f"Visits: stays of {PATIENCE} ns or more. Few visits mean the depths are not yet free energies."):
         out.append(text(18, yy, s, 9.5, QUIET))
         yy += 13
     return page(max(left + w + 170, at), yy + 4, out)
@@ -450,7 +465,7 @@ def changes(d: Data, st: States) -> tuple:
         spread = -np.log(draws / draws[:, [int(np.argmax(share))]])
     spread = np.where(np.isfinite(spread), spread, math.log(d.n))
     low, high = np.percentile(spread, 5, axis=0), np.percentile(spread, 95, axis=0)
-    calm = settled(st.of_frame, run=d.run)
+    calm = settled(st.of_frame, frames_in(d, PATIENCE), d.run)
     out = head(d, "its states as levels, and the changes between them",
                f"a level is as high as −ln of the state's share of the frames; an arrow is a change that then lasts {PATIENCE} ns or more")
     left, y0, h = 70.0, 70.0, 170.0
@@ -514,7 +529,7 @@ def changes(d: Data, st: States) -> tuple:
                    f'stroke="{STATE_SHADES[i % len(STATE_SHADES)]}" stroke-width="1.6"/>')
         out.append(text(gx + gw + 8, y0 + 12 + 14 * n, f"{st.names[i]}: {len(stays)} stays", 9.5, STATE_SHADES[i % len(STATE_SHADES)]))
     yy = y0 + h + 44
-    counted = ", ".join(f"{len(views.changes_at(settled(st.of_frame, p, d.run), d.run))} where the new state lasts {p} ns" for p in (5, 10, 50))
+    counted = ", ".join(f"{len(views.changes_at(settled(st.of_frame, frames_in(d, p), d.run), d.run))} where the new state lasts {p} ns" for p in (5, 10, 50))
     for s in (f"Changes of state: {len(views.changes_at(st.of_frame, d.run))} counted frame by frame; {counted}.",
               "Counted frame by frame, a trajectory that hesitates at the border counts many times: rates need the patient count.",
               "Bar beside a level: 5th to 95th percentile of its height over frames drawn again in ten blocks. "
@@ -525,7 +540,7 @@ def changes(d: Data, st: States) -> tuple:
 
 
 # -------------------------------------------------------------------------------- 5. around a change of state
-LONG = 100                          # frames: a stay this long is one the trajectory has settled into
+LONG = 100                          # ns: a stay this long is one the trajectory has settled into
 
 
 def lasting_changes(state: np.ndarray, patience: int = LONG, run: "np.ndarray | None" = None) -> list:
@@ -542,18 +557,22 @@ def lasting_changes(state: np.ndarray, patience: int = LONG, run: "np.ndarray | 
     return [(b0 - 1, a1, s0, s1) for (a0, b0, s0), (a1, b1, s1) in zip(stays[:-1], stays[1:]) if s0 != s1]
 
 
-def switching(runs: list, before: int = 20, after: int = 20, most: int = 4, longest: int = 400) -> tuple:
+def switching(runs: list, before: int = 20, after: int = 20, most: int = 4, longest: int = 400, lasting: float = LONG,
+              pair: "tuple | None" = None) -> tuple:
     """``runs``: (Data, States) of trajectories of one system. The frames around each lasting change of state,
     one column a frame, from where the old state stops lasting to where the new one begins to; a bar marks where a
-    contact settles, and the rows are in the order in which they do."""
+    contact settles, and the rows are in the order in which they do. ``lasting``: how many ns a stay has to last on
+    both sides of a change. ``pair``: only the changes from the first of two states to the second, for a
+    trajectory with many states; then the rows are the contacts that differ between those two."""
     d0, st0 = runs[0]
-    occ = [d0.made[st0.of_frame == i].mean(axis=0) for i in range(len(st0.names)) if st0.names[i] != "other"]
+    occ = [d0.made[st0.of_frame == i].mean(axis=0) for i in (range(len(st0.names)) if pair is None else pair) if st0.names[i] != "other"]
     rows = [k for k in d0.rows() if max(o[k] for o in occ) - min(o[k] for o in occ) >= 0.2]
     keys = [d0.contacts[k]["key"] for k in rows]
     events = []
     for d, st in runs:
         have = {c["key"]: k for k, c in enumerate(d.contacts)}
-        for f0, f1, a, b in lasting_changes(st.of_frame, run=d.run)[:2]:
+        found = [c for c in lasting_changes(st.of_frame, frames_in(d, lasting), d.run) if pair is None or c[2:] == tuple(pair)]
+        for f0, f1, a, b in found[:2 if pair is None else most]:
             lo, hi = max(0, f0 - before), min(d.n - 1, f1 + after)
             if hi - lo <= longest and len(events) < most:
                 events.append((d, st, f0, f1, lo, hi, a, b, [have.get(key) for key in keys]))
@@ -588,6 +607,9 @@ def switching(runs: list, before: int = 20, after: int = 20, most: int = 4, long
         pw = cell * (hi - lo + 1)
         told = [d.name.split(",")[-1].strip() + f", from {d.times[f0] / 1e6:.3f} µs; it hesitates for {span((f1 - f0 - 1) * d.step_ns)}",
                 f"then {st.words[b]}"]
+        if pair is not None:                                  # many states: say which trajectory, and no more
+            run = int(d.runs[f0])
+            told = [f"trajectory {run + 1}, from {(f0 - views.run_starts(d)[run]) * d.step_ns / 1000:.3f} µs", f"{st.names[a]} to {st.names[b]}"]
         out += [text(x, y0 - 26, told[0], 9.5, bold=True), text(x, y0 - 13, told[1], 9, QUIET)]
         advance = max(pw, text_width(told[0], 9.5) * 1.08, text_width(told[1], 9.0))
         out.append(rect(x + (f0 + 1 - lo) * cell, y0 - 6, (f1 - f0 - 1) * cell, 3, "#9aa5b1"))
@@ -619,7 +641,7 @@ def switching(runs: list, before: int = 20, after: int = 20, most: int = 4, long
     first = [(med[r], d0.label(rows[r])) for r in order if med[r] < 1e9]
     told = "; ".join(f"{name} ({t:+.0f} ns)".replace("-", "−") for t, name in first[:6])
     for s in (f"Rows: the contacts whose share differs by 20 % or more between the states of {d0.name.split(',')[-1].strip()}. Grey bar on "
-              f"top: the hesitation, between two stays of {LONG} frames or more.",
+              f"top: the hesitation, between two stays of {lasting:g} ns or more.",
               "Settles: the first frame from which a contact is made in 8 of the next 10 frames (or in 2 at most, for one that breaks).",
               f"Median over the changes drawn, counted from where the old state stops lasting: {told}." if told else
               "No contact settles within the frames drawn."):
@@ -704,12 +726,21 @@ def playing(d: Data, st: States, bins: int = 100, seconds: float = 24.0, at: "in
 def film(d: Data, st: States, moments: int = 4, bins: int = 100) -> tuple:
     """Still frames of playing(): what the animation shows at some stretches, side by side. Where a file cannot
     move, this is the figure."""
-    calm = settled(st.of_frame, run=d.run)
+    calm = settled(st.of_frame, frames_in(d, PATIENCE), d.run)
     which = np.minimum((np.arange(d.n) * bins) // d.n, bins - 1)
     edges = sorted({int(which[f]) for f in views.changes_at(calm, d.run)})
     picks = sorted({bins // 8, *(max(0, e - 1) for e in edges), *(min(bins - 1, e + 1) for e in edges), bins - bins // 8})
-    while len(picks) > moments:                                       # keep the ends and what lies nearest a change
+    while len(picks) > moments and len(edges) <= 2:                   # keep the ends and what lies nearest a change
         picks.pop(len(picks) // 2 if not edges else int(np.argmax([min(abs(p - e) for e in edges) for p in picks])))
+    of = {}
+    if len(edges) > 2:                                # many changes: for each of the largest states the stretch most in it
+        per = np.maximum(np.bincount(which, minlength=bins), 1)
+        picks = []
+        for i in sorted(range(len(st.names)), key=lambda i: -st.share[i]):
+            best = int(np.argmax(np.bincount(which, weights=(st.of_frame == i).astype(float), minlength=bins) / per))
+            if st.names[i] != "other" and best not in picks and len(picks) < moments:
+                picks.append(best)
+                of[best] = st.names[i]
     out = head(d, "the diagram, following the trajectory",
                f"still frames of an animation that runs inside the file: a line is as strong as the share of {d.n // bins} frames that "
                "make its contact")
@@ -717,8 +748,10 @@ def film(d: Data, st: States, moments: int = 4, bins: int = 100) -> tuple:
     for p in picks:
         svg, w, h, drawn, frame = playing(d, st, bins, at=p, scale=0.8, bar=True)
         out.append(f'<g transform="translate({x:.1f} 58)">{views.inner(svg)[0]}</g>')
-        t = d.times[min(d.n - 1, int((p + 0.5) * d.n / bins))] / 1e6
-        out.append(text(x, 54, f"at {t:.2f} µs", 10, bold=True))
+        f = min(d.n - 1, int((p + 0.5) * d.n / bins))
+        t = d.times[f] / 1e6
+        said = f"at {t:.2f} µs" if d.n_runs == 1 else f"trajectory {int(d.runs[f]) + 1}, at {(f - views.run_starts(d)[int(d.runs[f])]) * d.step_ns / 1000:.2f} µs"
+        out.append(text(x, 54, said + (f": mostly {of[p]}" if p in of else ""), 10, bold=True))
         x += w + 14
         tall = max(tall, h)
     out.append(text(18, 58 + tall + 12, "Every frame is drawn on one structure, the frame that makes most of the contacts; a contact it "

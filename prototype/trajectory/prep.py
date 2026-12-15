@@ -88,14 +88,79 @@ class _Array:
         return np.asarray(self.data[i], dtype=np.float32)
 
 
+class Whole:
+    """Puts back together what a periodic box has cut. A trajectory may hold every atom in the box's own cell,
+    so that a chain that reaches over an edge is in two pieces, and a ligand may lie beside an image of its
+    protein. Here every chain is followed along its backbone (CA, or P of a nucleic acid), every atom is put
+    beside the backbone atom of its residue, and every other chain or residue is put in the image that lies
+    nearest the largest chain. Each step moves an atom by whole box vectors only."""
+
+    TRACE = ("CA", "P")
+
+    def __init__(self, top: Structure) -> None:
+        residues: dict = {}
+        for a in top.atoms:
+            residues.setdefault(a.residue, []).append(a)
+        polymer = set()                                       # the residues that are part of a chain's polymer
+        for c in sorted({a.chain for a in top.atoms}):
+            mine = top.polymer_residues(c)
+            polymer.update(mine if len(mine) > 1 else [])
+        ref_of = np.zeros(len(top.atoms), dtype=int)
+        molecules: dict = {}
+        for key, atoms in residues.items():
+            ref = next((a.index for a in atoms if a.name in self.TRACE), atoms[0].index)
+            for a in atoms:
+                ref_of[a.index] = ref
+            name = key.chain if key in polymer else key       # a ligand filed under its protein's chain is its own molecule
+            refs, members = molecules.setdefault(name, ([], []))
+            refs.append(ref)
+            members.extend(a.index for a in atoms)
+        self.ref_of = ref_of
+        self.molecules = sorted(((np.array(r), np.array(m)) for r, m in molecules.values()), key=lambda rm: -len(rm[1]))
+        self.shifts = np.array([(i, j, k) for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1)], dtype=float)
+
+    def __call__(self, x: np.ndarray, box: np.ndarray) -> np.ndarray:
+        x = np.array(x, dtype=float)
+        inverse = np.linalg.inv(box)
+
+        def nearest(d: np.ndarray) -> np.ndarray:             # a difference, less whole box vectors
+            return d - np.round(d @ inverse) @ box
+
+        for refs, _ in self.molecules:
+            if len(refs) > 1:
+                x[refs[1:]] = x[refs[0]] + np.cumsum(nearest(np.diff(x[refs], axis=0)), axis=0)
+        x = x[self.ref_of] + nearest(x - x[self.ref_of])
+        anchor = x[self.molecules[0][0]]
+        for refs, members in self.molecules[1:]:
+            mine = x[refs] if len(refs) > 1 else x[members]
+            moved = mine[None, :, :] + (self.shifts @ box)[:, None, :]
+            gap = np.linalg.norm(moved[:, :, None, :] - anchor[None, None, :, :], axis=3).min(axis=(1, 2))
+            x[members] += self.shifts[int(np.argmin(gap))] @ box
+        return x.astype(np.float32)
+
+
+def fitted(top: Structure, frames: "Frames", samples: int = 12) -> float:
+    """How far the largest molecule's backbone is from where the first frame has it, with no fit: the median over
+    a dozen frames, in angstrom. A molecule in water turns and wanders by tens of angstrom within nanoseconds, so
+    a few angstrom mean that the frames were fitted on it when the trajectory was written. Then a box vector no
+    longer leads from an atom to its image, and :class:`Whole` must not be used."""
+    trace = Whole(top).molecules[0][0]
+    first = frames.frame(0)[trace]
+    picked = sorted({int(i) for i in np.linspace(0, frames.n_frames - 1, samples + 1)[1:]})
+    return float(np.median([np.sqrt(((frames.frame(i)[trace] - first) ** 2).sum(axis=1).mean()) for i in picked]))
+
+
 class Frames:
     """One trajectory, or several of one topology read as one: frame ``i`` of the whole is a frame of one of them.
 
     ``run`` says for every frame which of them it is of, ``times`` when it is (ps, as the file has it; the number
-    of the frame where the file has no time, or ``step_ns`` times it where that is given).
+    of the frame where the file has no time, or ``step_ns`` times it where that is given). ``whole``: a
+    :class:`Whole` of the topology, for a trajectory that a periodic box has cut.
     """
 
-    def __init__(self, trajectory: "str | Path | list | tuple", stride: int = 1, step_ns: "float | None" = None) -> None:
+    def __init__(self, trajectory: "str | Path | list | tuple", stride: int = 1, step_ns: "float | None" = None,
+                 whole: "Whole | None" = None) -> None:
+        self.whole = whole
         self.paths = [str(trajectory)] if isinstance(trajectory, (str, Path)) else [str(t) for t in trajectory]
         self.parts = [_Array(t) if t.endswith(".npy") else own_readers.open_trajectory(t) for t in self.paths]
         self.where: list[tuple[int, int]] = []
@@ -111,11 +176,12 @@ class Frames:
 
     def frame(self, i: int) -> np.ndarray:
         r, j = self.where[i]
-        return self.parts[r].frame(j)
+        x = self.parts[r].frame(j)
+        return x if self.whole is None else self.whole(x, self.parts[r].box(j))
 
     def frames(self):
-        for r, j in self.where:
-            yield self.parts[r].frame(j)
+        for i in range(self.n_frames):
+            yield self.frame(i)
 
 
 def cut_out(top: Structure, x: np.ndarray, ligand: np.ndarray, near: float, residue_of: np.ndarray, atoms_of: list,
@@ -140,14 +206,20 @@ def cut_out(top: Structure, x: np.ndarray, ligand: np.ndarray, near: float, resi
 
 
 def prepare(out: str, topology: str, trajectory: "str | list", ligand: str, smiles: str, stride: int = 1,
-            partners: "list | None" = None, near: "float | None" = None, step_ns: "float | None" = None) -> None:
+            partners: "list | None" = None, near: "float | None" = None, step_ns: "float | None" = None,
+            whole: bool = False) -> None:
     """The tables of one trajectory, or of several of one system read as one. ``near``: look for contacts only among
     the residues within so many angstrom of the ligand in each frame (for a large system; 12 is wide enough for
-    every rule of the detector); left out, the whole system is looked through in every frame."""
+    every rule of the detector); left out, the whole system is looked through in every frame. ``whole``: put every
+    frame back together first (:class:`Whole`), for a trajectory that a periodic box has cut; refused for a
+    trajectory whose frames are fitted on its molecule (:func:`fitted`), where it would do harm."""
     t0 = time.perf_counter()
     top = read_structure(topology)
-    frames = Frames(trajectory, stride, step_ns)
+    frames = Frames(trajectory, stride, step_ns, Whole(top) if whole else None)
     n = frames.n_frames
+    if whole and n > 1 and fitted(top, Frames(trajectory, stride, step_ns)) < 3.0:
+        raise ValueError("the frames of this trajectory are fitted on its largest molecule: a box vector no longer "
+                         "leads to an image, so it cannot be put back together; read it as it is (whole=False)")
     classes = classes_of(top, ligand, smiles, partners)
     index = {(a.chain, a.resnum, a.icode, a.name): a.index for a in top.atoms}
     mine = ligand_atoms(top, ligand, partners)
@@ -243,7 +315,7 @@ def prepare(out: str, topology: str, trajectory: "str | list", ligand: str, smil
                         ligand_names=np.array([name for name, _ in heavy]), **more)
     names = [Path(t).name for t in frames.paths]
     json.dump({"topology": Path(topology).name, "trajectory": names[0] if len(names) == 1 else names, "ligand": ligand,
-               "smiles": smiles, "partners": partners, "near": near,
+               "smiles": smiles, "partners": partners, "near": near, "whole": whole, "step_ns": step_ns,
                "stride": stride, "frames": n, "contacts": info, "seconds": {"read": round(t_read, 2), "detect": round(t_detect, 2)}},
               open(str(out).replace(".npz", ".json"), "w"), indent=1)
     occ = made.mean(axis=0)

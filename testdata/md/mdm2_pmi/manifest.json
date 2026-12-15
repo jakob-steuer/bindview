@@ -1,0 +1,150 @@
+{
+ "what": "Mdm2 (residues 25 to 109, numbered 1 to 85 here, chain A) with the peptide PMI (TSFAEYWNLLSP, chain B): 20 of the 481 unbiased molecular dynamics trajectories of the record, each of about 1 µs with a frame every 100 ps, solute only, with the record's structure file (crystal.pdb), its README and its analysis scripts.",
+ "what_it_is_not": "Not a test case of the library and not in its documentation: fetched to try the sketches of prototype/trajectory on other systems. The files are not kept in the repository (testdata/md/*/trajectory/ is ignored).",
+ "source": "https://doi.org/10.17617/3.X (Edmond, the Open Research Data Repository of the Max Planck Society): Molecular dynamics trajectories for the 25-109-Mdm2-PMI system",
+ "licence": "CC BY 4.0",
+ "reference": "Paul F, Wehmeyer C, Abualrous ET, Wu H, Crabtree MD, Schöneberg J, Clarke J, Freund C, Weikl TR, Noé F. Protein-peptide association kinetics beyond the seconds timescale from atomistic simulations. Nat. Commun. 2017, 8, 1095. https://doi.org/10.1038/s41467-017-01163-6",
+ "fetched": "2026-12-15",
+ "chosen_by": "Choose 20 of the 481 unbiased Mdm2-PMI trajectories from the authors' discretised trajectories alone (analysis/disctraj: one microstate a frame, a frame every 100 ps; analyse.py counts microstates from 1010 on as unbound). Rule: a stay is 10 ns or more in one microstate; a return is a stay in a microstate the trajectory has stayed in before and left. Taken: the 20 trajectories with the most returns that are never unbound.",
+ "note": "The XTC files give no time (0 for every frame): the README gives 100 ps a frame.",
+ "files": [
+  {
+   "file": "trajectory/24.md.xtc",
+   "bytes": 76099336,
+   "sha256": "d7eccfe169dac111e04e45f5b1a2818379424587c685cca82103140798fd5937",
+   "from": "https://edmond.mpg.de/api/access/datafile/123163"
+  },
+  {
+   "file": "trajectory/42.md.xtc",
+   "bytes": 76121252,
+   "sha256": "bc3220bdc57508183f9d91ba72c3f942ba39ae6b4a3de2e1ee61ece8fff31add",
+   "from": "https://edmond.mpg.de/api/access/datafile/123153"
+  },
+  {
+   "file": "trajectory/89.md.xtc",
+   "bytes": 70622852,
+   "sha256": "86b90ffd0851c9899afadaa854e13d0769859a0627b3e7d730bcbd1646974f89",
+   "from": "https://edmond.mpg.de/api/access/datafile/123116"
+  },
+  {
+   "file": "trajectory/92.md.xtc",
+   "bytes": 70638252,
+   "sha256": "9ae3c3cbf76762860ebcf6ab543add029aec14f58eb70d3196ef254afff4623b",
+   "from": "https://edmond.mpg.de/api/access/datafile/123113"
+  },
+  {
+   "file": "trajectory/119.md.xtc",
+   "bytes": 70988348,
+   "sha256": "9ee1fdcec2b8c3daf0a2e7b341f401478f7f81e3f75d5831356c879d5c714ee2",
+   "from": "https://edmond.mpg.de/api/access/datafile/123095"
+  },
+  {
+   "file": "trajectory/120.md.xtc",
+   "bytes": 71006704,
+   "sha256": "d4e35dde4d3922278e3b76f7df08df12b90a6e59c2caac8cda73dc215617f1aa",
+   "from": "https://edmond.mpg.de/api/access/datafile/123094"
+  },
+  {
+   "file": "trajectory/126.md.xtc",
+   "bytes": 71013476,
+   "sha256": "5bbc318f6afee02dea0a547001d48f50888f2f9705ced8837eeae3f0ac9174c2",
+   "from": "https://edmond.mpg.de/api/access/datafile/123088"
+  },
+  {
+   "file": "trajectory/173.md.xtc",
+   "bytes": 69135904,
+   "sha256": "6fc19ae0d333a4f6f5230e623a81713c699d1f67e7412af123e72b3c8aaf8e1f",
+   "from": "https://edmond.mpg.de/api/access/datafile/123052"
+  },
+  {
+   "file": "trajectory/225.md.xtc",
+   "bytes": 64726000,
+   "sha256": "1ab11c80dec09df456a9b4ed23c6c251186fa960e566e7d99fde586e8ec04cc2",
+   "from": "https://edmond.mpg.de/api/access/datafile/123011"
+  },
+  {
+   "file": "trajectory/249.md.xtc",
+   "bytes": 64746092,
+   "sha256": "2297268f2b30e94e16f0a63be0a6dc1608acafe78761df807d287eec42ba8bbc",
+   "from": "https://edmond.mpg.de/api/access/datafile/122992"
+  },
+  {
+   "file": "trajectory/328.md.xtc",
+   "bytes": 62847108,
+   "sha256": "2bed3ce782a676f2f6924a7cf172ac5fd679f726a6bc1766b1f7970de87b806d",
+   "from": "https://edmond.mpg.de/api/access/datafile/122933"
+  },
+  {
+   "file": "trajectory/431.md.xtc",
+   "bytes": 62843156,
+   "sha256": "eb36e114c3a7dd5f09933831c471af6e471dea73999ea28b21c07bf2e6ddc2e2",
+   "from": "https://edmond.mpg.de/api/access/datafile/122858"
+  },
+  {
+   "file": "trajectory/443.md.xtc",
+   "bytes": 62849324,
+   "sha256": "8f5ae0a7fb4f2e207213fa034c2e907f259109f5425910ccac4f8d093e4322ba",
+   "from": "https://edmond.mpg.de/api/access/datafile/122851"
+  },
+  {
+   "file": "trajectory/457.md.xtc",
+   "bytes": 62833352,
+   "sha256": "61e3be20b98372ad136956967b1e49dc33539d154ea3b99225295c421b694228",
+   "from": "https://edmond.mpg.de/api/access/datafile/122839"
+  },
+  {
+   "file": "trajectory/461.md.xtc",
+   "bytes": 62833304,
+   "sha256": "bbcbd609ef72a6822af14241492204f53f761e98d4c46570bbb4b775536e820c",
+   "from": "https://edmond.mpg.de/api/access/datafile/122835"
+  },
+  {
+   "file": "trajectory/485.md.xtc",
+   "bytes": 62843464,
+   "sha256": "4dd00bc8753c7ee5e6c279e3ff5b640a558d508d8ad6aa5617980297576bb63c",
+   "from": "https://edmond.mpg.de/api/access/datafile/122815"
+  },
+  {
+   "file": "trajectory/529.md.xtc",
+   "bytes": 62827600,
+   "sha256": "35cd65662f53327490a91fd8ecc4ec763e843fd7b830d0df1284948fde5928c4",
+   "from": "https://edmond.mpg.de/api/access/datafile/122776"
+  },
+  {
+   "file": "trajectory/535.md.xtc",
+   "bytes": 62842988,
+   "sha256": "ee8c496d16fb1f134c36c8fddd1e1d92482fd09de20f8023f5e30c265fdbde30",
+   "from": "https://edmond.mpg.de/api/access/datafile/122771"
+  },
+  {
+   "file": "trajectory/544.md.xtc",
+   "bytes": 62834780,
+   "sha256": "8c2b3b19f886d21ea0ee660310b79b351ee02678e2394ed22d6ac39b676794db",
+   "from": "https://edmond.mpg.de/api/access/datafile/122765"
+  },
+  {
+   "file": "trajectory/552.md.xtc",
+   "bytes": 62824492,
+   "sha256": "f0cd4957c3197d3e80c8ec4f3db7e1d8119af4f2aa55fcd1fcd63e9eadda390d",
+   "from": "https://edmond.mpg.de/api/access/datafile/122761"
+  },
+  {
+   "file": "trajectory/README.txt",
+   "bytes": 6792,
+   "sha256": "903789e16053e13bf81cd76cd67c278e487d1869f14fbd25a3eb0a4ae1b2a730",
+   "from": "https://edmond.mpg.de/api/access/datafile/122057"
+  },
+  {
+   "file": "trajectory/crystal.pdb",
+   "bytes": 110156,
+   "sha256": "e9c3ca16f22e153e65f6d80a5e657b6bb8fa6db6f2279a25734a69f0c3bf2323",
+   "from": "https://edmond.mpg.de/api/access/datafile/122058"
+  },
+  {
+   "file": "trajectory/analysis.zip",
+   "bytes": 1890953,
+   "sha256": "3a945bf3ca94a362975338ed70cd9c7377171a805806e5147006fe6cc5d98786",
+   "from": "https://edmond.mpg.de/api/access/datafile/123190"
+  }
+ ]
+}
