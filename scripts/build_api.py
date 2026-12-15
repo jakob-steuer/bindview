@@ -30,6 +30,7 @@ PARTS = (
     ("The layout", ("Graph",)),
     ("Several models, several ligands", ("Ensemble", "EnsembleContact", "ResidueShare", "Comparison", "Difference", "Fingerprint",
                                          "FingerprintTable")),
+    ("A trajectory", ("Trajectory", "States", "TrajectoryContact")),
     ("Chains", ("Interface", "Participant", "InterfaceContact", "load_interface_contacts", "BasePairs", "BasePair", "BaseStack",
                 "read_mmcif_pairs", "read_fr3d_pairs", "read_fr3d_stacks", "read_rnapolis_pairs", "read_rnapolis_stacks",
                 "pairs_from_dot_bracket", "pairs_from_contacts", "pairs_within_from_table", "Peptide", "perceive_peptide")),

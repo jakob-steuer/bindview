@@ -23,6 +23,7 @@ Other figures::
     Comparison([dia_a, dia_b, ...])                 several ligands of one pocket
     Ensemble.from_structures(models, "LIG", smiles, "distances")       several models of one complex
         .consensus()  .diagram()                    all of them in one figure; one of them, with shares
+    Trajectory(topology, frames, "LIG", smiles)     the frames of a trajectory: .render("movement"), "rows", "states", ...
     Interface(structure, ["A", "B"], contacts)      the contacts between two chains
     BasePairs(structure, ["A", "B"], pairs)         two strands of RNA or DNA
 
@@ -55,6 +56,7 @@ from .peptide import Peptide, perceive_peptide
 from .structure import Structure, read_models, read_structure
 from .svg import stylesheet
 from .theme import DARK, LIGHT, Metrics, Palette
+from .trajectory import States, Trajectory, TrajectoryContact
 
 __version__ = "0.5.0"
 
@@ -65,6 +67,7 @@ __all__ = [
     "Confidence", "ModelConfidence",
     "Comparison", "Difference", "VIEWS", "Fingerprint", "FingerprintTable", "Graph",
     "Ensemble", "EnsembleContact", "ResidueShare",
+    "Trajectory", "States", "TrajectoryContact",
     "LigandBackend", "SmallMolecule", "Polymer", "Peptide", "perceive_peptide",
     "Interface", "InterfaceContact", "Participant", "load_interface_contacts",
     "BasePairs", "BasePair", "BaseStack", "read_mmcif_pairs", "read_fr3d_pairs", "read_fr3d_stacks",

@@ -2,7 +2,7 @@
 
 Written by `python scripts/build_api.py` from the library itself. In Python: `bindview.options()`, `help(bindview.Diagram)`. How things are done: the [manual](manual.md).
 
-[What goes in](#what-goes-in) · [Options of render](#options-of-render) · [A ligand in its pocket](#a-ligand-in-its-pocket) · [Contacts](#contacts) · [Structures](#structures) · [The layout](#the-layout) · [Several models, several ligands](#several-models-several-ligands) · [Chains](#chains) · [Confidence and colours](#confidence-and-colours) · [Errors](#errors) · [Functions of modules](#functions-of-modules)
+[What goes in](#what-goes-in) · [Options of render](#options-of-render) · [A ligand in its pocket](#a-ligand-in-its-pocket) · [Contacts](#contacts) · [Structures](#structures) · [The layout](#the-layout) · [Several models, several ligands](#several-models-several-ligands) · [A trajectory](#a-trajectory) · [Chains](#chains) · [Confidence and colours](#confidence-and-colours) · [Errors](#errors) · [Functions of modules](#functions-of-modules)
 
 ## What goes in
 
@@ -362,6 +362,57 @@ Fields: `fingerprints`.
 | `.contacts()` | The set as contact records: one per (residue, interaction type), in the fixed column order, with `occupancy` the share of ligands that make the contact. |
 | `.to_csv(path=None, form='long', counts=False)` | `form="long"`: one row per (ligand, set bit), lossless. `form="wide"`: one row per ligand and one column per bit of the union, holding 1/0 (or record counts). |
 | `FingerprintTable.from_csv(source)` | Read either CSV form back (text or a path). The wide form carries presence (or counts) only; distances, confidence and atoms are in the long form. |
+
+## A trajectory
+
+### `Trajectory`
+
+The frames of one complex as tables: which frame makes which contact, and where the ligand lies.
+
+`Trajectory(topology, frames, ligand, smiles=None, *, partners=None, step_ns=None, times=None, stride=1, near=12.0, name=None, ordered=True)`
+
+| | |
+|---|---|
+| `.coordinates(frame)` | The coordinates of one frame, `(atoms, 3)` in angstrom. |
+| `.structure(frame)` | One frame as a structure. |
+| `.n` | How many frames there are. |
+| `.n_runs` | How many trajectories were read as one. |
+| `.label(k, kind=True)` | What a contact is called in a figure: `Asp189 salt bridge`; of a chain, `Phe19 · Leu54 H-bond`. |
+| `.states(states)` | States for this trajectory from what was given: a `States`, a file (`States.read`), or a label for every frame. |
+| `.shown(least=0.1, states=None)` | The contacts of a figure, in its order: those made in `least` of the frames or more, or by half the frames of a state that holds `least` of them; the chain that is contacted most first, then along it. |
+| `.typical(frames=None)` | The frame to draw for some frames: it makes the contacts that most of them make and not the others. |
+| `.rmsf(frames=None)` | How much each heavy atom of the ligand moves in its pocket over some frames: its spread about its mean place (angstrom), in the order of `ligand_names`. |
+| `.poses(within=2.0, least=0.02, *, free=True, most=12, sample=3000)` | The poses the ligand comes back to, as states: a first look where no states are given. |
+| `.diagram(frames=None, *, states=None, frame=None, least=0.1, **options)` | The library's diagram of some of the frames, to render as any diagram is. |
+| `.render(view='movement', theme='light', *, metrics=None, **options)` | Draw one of the figures of a trajectory: the library's diagram of one frame with something beside it. |
+| `.render_svg(path=None, view='movement', theme='light', **options)` | `render`, and the figure written to `path` where one is given. |
+
+### `States`
+
+Which state every frame is in.
+
+Fields: `of_frame`, `names`.
+
+| | |
+|---|---|
+| `.n` | How many states there are. |
+| `.share` | Of each state, the share of the frames that are in it. |
+| `.unassigned` | The share of the frames that are in no state. |
+| `.mask(state)` | The frames of one state, by its index or its name. |
+| `States.from_labels(labels, names=None)` | States from one label for every frame, as a clustering gives them. |
+| `States.read(path, frames=None)` | States from a file: which frame is in which state. |
+| `.write(path)` | The states as a file that `read` reads: a line for every frame, with its number and its state. |
+
+### `TrajectoryContact`
+
+One contact of a trajectory: what it is, and in what share of the frames it is made.
+
+Fields: `kind`, `chain`, `number`, `icode`, `resname`, `ligand_sets`, `partner_sets`, `own`, `share`, `key`.
+
+| | |
+|---|---|
+| `.residue_id` | Its residue: chain, number and insertion code. |
+| `.as_dict()` | The contact as plain data. |
 
 ## Chains
 
