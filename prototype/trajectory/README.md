@@ -250,6 +250,35 @@ Number of poses, and by how much the frames are sorted as in the drawing (1 the 
   its place; `views.mobility` does not know the orders of atoms that leave a molecule as it is, so the ring of
   benzamidine, which turns over, seems to move more than it does; the open book of trypsin takes eight minutes.
 
+## A sixth round: what the views come down to
+
+The package should offer a few general depictions and what a figure can do under the pointer, not a view for
+every analysis; an analysis is the user's own, from the table of contacts. `four.py` is that selection, each
+figure one SVG file with a style sheet and no script, as `bindview.interactive` does it in the package:
+
+| | depiction | takes in | under the pointer |
+|---|---|---|---|
+| 1 | `movement`: the diagram of the frames, a halo on every ligand atom for how much it moves | `views.mobility` | a residue keeps itself and its contacts |
+| 2 | `rows`: beside the diagram a row for each contact: its share, a strip against time or against a number given for every frame, the spread of its distance | `views.timeline`, `persistence`, `distances`, `more.energies` | a row keeps its contact, a contact or a residue its rows; a click holds it |
+| 3 | `groups`: a diagram for each group of frames, the groups given or the poses; `switch`: the same as one diagram | `views.states`, the wells of a surface | a residue is kept in every diagram; a group shows its shares in the one diagram |
+| 4 | `played`: the diagram played through the frames; `more.film` its stills | `more.playing`, `more.switching` for one change | the strip shows the stretch pointed at; "stop" holds the film |
+
+    python -I make_four.py <out dir> [ribo=<data dir>,<tables dir>] [trypsin=<testdata/md>,<work dir>]
+
+writes the figures and a page that holds them (`<key>_four.html`), to be opened in a browser. Tried in
+Chromium, on the riboswitch and on trypsin with benzamidine: every rule of the table does what it says, the
+hold by a click too. Not tried in Firefox or Safari. A residue answers anywhere in its box where the browser
+knows `pointer-events: bounding-box`, elsewhere on its lines and its name. In `rows` every line of a contact
+has an unseen wide line over it, drawn after the residues (`reachable`): a thin dashed line is hard to point
+at, and a residue's box lies over many of them.
+
+What a style sheet cannot do: remember more than the one thing that has the focus, so two rows cannot be held
+at once and a held group is let go by the next click; and the film has a stop, but no step and no speed.
+
+Not in the selection, and drawn from the table by whoever needs them: the free energies and the surface, the
+changes between states counted, as a network and in their order, the switches, variables against time, the
+wells, and every rule for what a state is but the poses.
+
 ## Data
 
 None of it is in the repository.
