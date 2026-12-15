@@ -323,6 +323,34 @@ clicked comes back after it (`chosen`); in `switch` a group kept by a click and 
 shown both their bars. Of the fourteen figures of the sixth round the two of `switch` differ, the rest are
 the same files.
 
+## An eighth round: the contacts' distances on two peptides
+
+After the seventh round the contacts' distances looked like the descriptor for every system. Tried on the two
+sets with a peptide (`make_further.py ... sortase=... mdm2=...` draws the surfaces, `check_further.py` counts):
+
+| | groups | best two numbers | PCA of the 9 numbers | PCA of the contacts' distances |
+|---|---|---|---|---|
+| sortase A, macrocyclic peptide | 7 poses of the backbone, 82 % of the frames | 50 %: RMSD to the pose, buried share | 29 % | 22 % |
+| Mdm2, peptide PMI | 4 poses, 9 % of the frames | 43 %: RMSD to the pose, contacts made | 34 % | 19 % |
+| Mdm2, peptide PMI | 6 states of the contacts | 41 %: distance from its place, RMSD to the pose | | 65 % |
+
+- On neither peptide do two axes of any kind tell the poses apart, and the components of the contacts'
+  distances do it worst. What held on the two small molecules (91 and 94 %) does not carry over.
+- It is not the columns: with every contact that 2 % of the frames make (59 and 155 in place of 27 and 22)
+  the count stays where it is. It is not the principal components either: their time-lagged kin (10 ns) do no
+  better on sortase and worse on Mdm2.
+- On sortase it is in part the two axes: by another count (nearest group mean) the same distances give 40 %
+  on two axes, 55 on four and about 60 on eight and more.
+- And it is what a state is. Sortase's first component (45 % of the variance) sets the one departure apart
+  from all else; the other six poses lie on each other: backbones that differ, with contacts that two
+  components do not tell apart. Mdm2's peptide has no pose it comes back to, so poses are no groups to tell apart there; with
+  the states of the contacts as groups the count is 65 %, but those are made of the same contacts.
+- The count moves by a few points with the size of a cell (19 % in the figure, 24 % in the check, for Mdm2).
+
+So: the contacts' distances are the descriptor every system has, and their components are a map that can
+always be drawn and read by contact. That the map tells states apart is shown for a small molecule with a few
+poses, and not for a peptide; there the open question is still what a state is.
+
 ## Data
 
 None of it is in the repository.
