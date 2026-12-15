@@ -778,11 +778,12 @@ def touched(d: Data, within: float = 4.5) -> dict:
     return {name: c / n for name, c in zip(names, count)}
 
 
-def book(d: Data, st: States, over: str = "poses", every: int = 50, panels: str = "cd") -> tuple:
+def book(d: Data, st: States, over: str = "poses", every: int = 50, panels: str = "cd", leave: tuple = ()) -> tuple:
     """The library's open book of the frame that is typical of the trajectory, with what the other frames add:
     the pocket coloured by the share of the frames in which a residue touches the ligand, and over panel c either
     the ligand of every 50th frame, in the colour of its state (``over="poses"``), or where the ligand's atoms are
-    as a free energy, -ln of the share of them in each cell (``over="energy"``).
+    as a free energy, -ln of the share of them in each cell (``over="energy"``). ``leave``: the names of states
+    whose frames are not drawn over panel c, for a ligand that is not in the pocket in all of them.
 
     The book is ``Diagram.book()`` itself. Two things it cannot be told yet are told here from outside, by wrapping
     three of its functions for the one call: a colouring by numbers of our own, and something more to draw in panel c.
@@ -821,6 +822,8 @@ def book(d: Data, st: States, over: str = "poses", every: int = 50, panels: str 
         extra = []
         if over == "poses":
             for f in range(0, d.n, every):
+                if st.names[int(st.of_frame[f])] in leave:
+                    continue
                 q = px(xyz[f])
                 shade = STATE_SHADES[int(st.of_frame[f]) % len(STATE_SHADES)]
                 extra.append(f'<path d="{" ".join(f"M{q[i][0]:.1f} {q[i][1]:.1f}L{q[j][0]:.1f} {q[j][1]:.1f}" for i, j in bonds)}" '
@@ -859,7 +862,7 @@ def book(d: Data, st: States, over: str = "poses", every: int = 50, panels: str 
                         9.5, QUIET))
         y += 15
         for i, name in enumerate(st.names):
-            words = f"{name}: {st.words[i]} ({100 * st.share[i]:.0f} %)"
+            words = f"{name}: {st.words[i]} ({100 * st.share[i]:.0f} %)" + (", not drawn" if name in leave else "")
             out += [line(x, y + 6, x + 18, y + 6, STATE_SHADES[i % len(STATE_SHADES)], 2.0), text(x + 24, y + 9, words, 9.5, QUIET)]
             x += 34 + text_width(words, 9.5)
         y += 16

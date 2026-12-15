@@ -204,6 +204,52 @@ What the three sets say:
   states of the wells apart on the peptides (0 to 17 % of their spread lies between the states); distance and
   RMSD do (83 to 93 % on trypsin and sortase), and the buried share on trypsin (92 %).
 
+## A fifth round: states by pose first, for a small molecule
+
+For a small molecule the states are its poses (`variables.poses`, with `free=True` the frames in which it makes
+no contact as a state of their own), and the views of states take them as they are. `make_poses.py` draws them
+for the two small molecules here, trypsin's benzamidine in 52 trajectories and the riboswitch's bis-guanidine in
+three, each of the three alone and the three read as one system, so that a pose is the same pose in all of them.
+
+    python -I make_poses.py <out dir> [trypsin=<testdata/md>,<work dir>] [ribo=<data dir>,<tables dir>] [views=book]
+    python -I check_poses.py [trypsin=<testdata/md>,<work dir>] [ribo=<data dir>,<tables dir>]
+
+| view | with states by pose |
+|---|---|
+| `views.states`, `views.timeline`, `many.matrix`, `many.network`, `many.runs`, `many.order`, `more.film`, `more.playing` | as they are |
+| `more.switching` | the changes into the first pose: what happens when the ligand binds |
+| `views.mobility` | over the frames of the first pose, not over a trajectory that holds several |
+| `more.book` | the frames of the poses in the colours of the states; `leave` keeps those of no pose out of the pocket |
+| `many.switches`, `more.surface`, `more.profile` | not drawn: they are about the contacts that switch. `variables.surface` is the surface |
+
+Number of poses, and by how much the frames are sorted as in the drawing (1 the same, 0 chance):
+
+| | trypsin | riboswitch, three as one | simulation 7 | 4 | 1 |
+|---|---|---|---|---|---|
+| as drawn: within 2 Å, a pose 2 % of the frames or more | 4 | 3 | 2 | 4 | 2 |
+| within 1.5 Å | 4, 0.95 | 4, 0.84 | 3, 0.88 | 5, 0.77 | 5, 0.70 |
+| within 3 Å | 4, 0.79 | 3, 0.66 | 2, 0.96 | 2, 0.86 | 3, 0.42 |
+| within 4 Å | 3, 0.68 | 1, 0.01 | 1, 0.01 | 2, 0.27 | 1, 0.01 |
+| a pose 1 %, 5 % of the frames or more | 5, 2 | 4, 2 | 2, 2 | 4, 2 | 3, 2 |
+| looked for among 1500, 6000 frames | 0.99, 0.98 | 0.98, 0.99 | 0.99, 1.00 | 0.98, 0.99 | 0.92, 0.92 |
+| every other trajectory (of one: its halves) | 4 and 3; 0.98, 0.98 | 3 and 4; 0.98, 0.93 | 2 and 1; 0.97, 0.60 | 2 and 4; 0.90, 0.98 | 2 and 2; 0.93, 0.90 |
+| the states of the contacts sort the frames alike by | 0.54 | 0.78 | 0.96 | 0.72 | 0.00 |
+
+- The distance within which a frame is of a pose is the one setting that matters. The poses of the bis-guanidine
+  are 3 to 5 Å from each other, so at 4 Å they are one. At 1.5 Å the frames are sorted as in the drawing by 0.70
+  to 0.95, at 3 Å by 0.42 to 0.96.
+- Trypsin: four poses, the free ligand (33 %) and 20 % of the frames in contact with the protein in no pose. The
+  first pose is reached 19 times and never left; the other three are reached and left about as often (48 and
+  42, 11 and 9, 43 and 40 times). In the open book the poses lie in a row, 4.5, 7.1 and 8.8 Å from the first.
+  In the five bindings drawn the salt bridge to Asp171 and the H-bonds to Ser172 and Gly196 settle together.
+- The riboswitch as one system: the three simulations have their first pose in common; two of them go on to a
+  second, 4.9 Å from it, with both guanidines held, and stay; simulation 1 begins in a third, for 0.3 µs.
+  Simulation 1, in which the contacts that switch gave one state, has two poses of its own: the salt bridge to
+  A8(A) is what tells them apart.
+- Left as they are: the pose is one of the trajectory's own frames, a structure from outside cannot yet take
+  its place; `views.mobility` does not know the orders of atoms that leave a molecule as it is, so the ring of
+  benzamidine, which turns over, seems to move more than it does; the open book of trypsin takes eight minutes.
+
 ## Data
 
 None of it is in the repository.

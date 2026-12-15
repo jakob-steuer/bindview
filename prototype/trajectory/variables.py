@@ -487,11 +487,14 @@ def surface(d: Data, found: Wells, most: int = 4, few: int = 10) -> tuple:
 
 
 # ----------------------------------------------------------------------------------------- states by pose
-def poses(d: Data, pose: Pose, within: float = WITHIN, least: float = 0.02, sample: int = 3000, most: int = 12) -> States:
+def poses(d: Data, pose: Pose, within: float = WITHIN, least: float = 0.02, sample: int = 3000, most: int = 12,
+          free: bool = False) -> States:
     """The poses the ligand takes, as states (the clustering of Daura et al. 1999, GROMACS' "gromos"): the pose with
     the most frames within ``within`` angstrom of it is a state, with those frames; of the frames left, again;
     until a pose has under ``least`` of the frames. Looked for among ``sample`` frames evenly through the
-    trajectory; then every frame is of the first of these poses it is within ``within`` of, or of none."""
+    trajectory; then every frame is of the first of these poses it is within ``within`` of, or of none.
+    ``free``: of the frames of no pose, those in which the ligand makes no contact at all are a state of their
+    own, "free": for a ligand that leaves."""
     n = len(pose.xyz)
     pick = np.unique(np.linspace(0, n - 1, min(n, sample)).astype(int))
     x = pose.xyz[pick].astype(float)
@@ -514,11 +517,20 @@ def poses(d: Data, pose: Pose, within: float = WITHIN, least: float = 0.02, samp
     place_ = {c: k for k, c in enumerate(order)}
     of_frame = np.array([place_.get(int(c), len(centres)) for c in of])
     centres = [centres[c] for c in order]
-    names = [f"state {k + 1}" for k in range(len(centres))] + (["other"] if (of_frame == len(centres)).any() else [])
-    share = [float((of_frame == k).mean()) for k in range(len(names))]
+    names = [f"state {k + 1}" for k in range(len(centres))]
     apart = [float(rmsd_to(everything[[c]], everything[centres[0]], pose.orders)[0]) for c in centres]
     words = [f"within {within:g} Å of one pose" + ("" if k == 0 else f", which is {apart[k]:.1f} Å from that of state 1") for k in range(len(centres))]
-    return States([], of_frame, names, share, words + (["frames within reach of none of these poses"] if len(names) > len(centres) else []))
+    none = of_frame == len(centres)
+    alone = none & ~d.made.any(axis=1) if free else np.zeros(n, dtype=bool)
+    if alone.any():
+        of_frame[none & ~alone] = len(centres) + 1
+        names.append("free")
+        words.append("the ligand makes no contact")
+    if (none & ~alone).any():
+        names.append("other")
+        words.append("frames within reach of none of these poses" + (", the ligand in contact" if alone.any() else ""))
+    share = [float((of_frame == k).mean()) for k in range(len(names))]
+    return States([], of_frame, names, share, words)
 
 
 def agreement(a: np.ndarray, b: np.ndarray) -> float:
