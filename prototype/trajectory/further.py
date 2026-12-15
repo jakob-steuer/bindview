@@ -1,7 +1,9 @@
-"""Three more depictions of an ensemble, asked for after the four of four.py. To look at and to point at.
+"""Two more depictions of an ensemble, asked for after the four of four.py. To look at and to point at.
 
     network(d, st)               the groups of frames as discs, the changes between them as arrows; a group pointed
                                  at shows its changes and its diagram
+    surface(d, st)               the frames over two axes: the two first components of the contacts' distances, or
+                                 two numbers of one's own. What it is made of:
     apart(st, vx, vy)            how well two numbers that are given for every frame tell the groups apart
     best_two(st, vs)             every pair of some numbers by that, the best first
     over(d, st, vx, vy, ...)     the frames over two numbers: −ln of their share in each cell, how each group is
@@ -266,7 +268,7 @@ def ranking(ranked: list, most: int = 6):
     return draw
 
 
-def over(d: Data, st: States, vx: Variable, vy: Variable, what: str, sub: str, side=None, said: "list | None" = None,
+def over(d: Data, st: States, vx: Variable, vy: Variable, what: str = "", sub: str = "", side=None, said: "list | None" = None,
          name: str = "f6", few: int = 10) -> tuple:
     """The frames over two numbers. A cell is as dark as it is full: −ln of the share of the frames in it, in kT
     above the fullest. Along each number, how every group's frames are spread. Pointing at a group (its name above,
@@ -288,7 +290,8 @@ def over(d: Data, st: States, vx: Variable, vy: Variable, what: str, sub: str, s
     sx, sy = min(22.0, max(6.0, 420.0 / nx)), min(22.0, max(6.0, 300.0 / ny))
     left, top, tall = 78.0, 92.0, 40.0                        # the spread along the first number lies over the surface
     y0, w, h = top + tall + 6, sx * nx, sy * ny
-    out = views.head(d, what, sub)
+    out = views.head(d, what or "its frames over two numbers",
+                     sub or f"−ln of the share of the {d.of} in each cell; across, the {vx.name}; up, the {vy.name}")
     picks, chips_end = chips(st, 18.0, 54.0)
     out += picks
     out.append(rect(left, y0, w, h, "#fbfbfc", stroke=RULE))
@@ -425,10 +428,13 @@ def distances(d: Data, far: float = 9.0) -> list:
                      "{} Å") for k in d.rows()]
 
 
-def over_components(d: Data, st: States, vs: list, best: "float | None" = None, of: str = "numbers measured for every frame",
-                    what: str = "what was measured") -> tuple:
-    """``over`` with the two first principal components of the numbers in place of two of them. ``best``: how well
-    the best two of the numbers themselves tell the groups apart, to be said beside it."""
+def over_components(d: Data, st: States, vs: "list | None" = None, best: "float | None" = None,
+                    of: str = "numbers measured for every frame", what: str = "what was measured") -> tuple:
+    """``over`` with the two first principal components of some numbers in place of two numbers: of ``vs``, or,
+    with none given, of the contacts' distances. ``best``: how well the best two of some numbers themselves tell
+    the groups apart, to be said beside it."""
+    if vs is None:
+        vs, of, what = distances(d), "distances, one for each contact of the diagram", "the contacts' distances"
     kept, at, weight, share = components(vs)
 
     def as_number(c: int, word: str) -> Variable:
@@ -448,3 +454,14 @@ def over_components(d: Data, st: States, vs: list, best: "float | None" = None, 
                 said=["A component: the numbers, each brought to a mean of 0 and a spread of 1, added with the weights shown. "
                       "The first is the direction in which the frames differ most; it knows nothing of the groups."],
                 name="f7")
+
+
+def surface(d: Data, st: States, vx: "Variable | None" = None, vy: "Variable | None" = None, **more) -> tuple:
+    """The frames over two axes: one figure, whatever the axes. With none given they are the two first principal
+    components of the contacts' distances: what every system has, with nothing to measure and nothing to choose.
+    That is where the frames differ most; it is no promise that the groups lie apart there (they do for a small
+    molecule with a few poses, they do not for a peptide: ``check_further.py``), and the figure says how far they
+    do. With ``vx`` and ``vy`` given, two numbers of one's own take their place."""
+    if vx is None or vy is None:
+        return over_components(d, st, **more)
+    return over(d, st, vx, vy, **more)

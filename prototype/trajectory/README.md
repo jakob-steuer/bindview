@@ -351,6 +351,29 @@ So: the contacts' distances are the descriptor every system has, and their compo
 always be drawn and read by contact. That the map tells states apart is shown for a small molecule with a few
 poses, and not for a peptide; there the open question is still what a state is.
 
+## Decided: the axes of the surface
+
+The user, 2026-12-15: the two first components of the contacts' distances are the axes of the surface where
+none are given, with no claim that they tell states apart. `further.surface(d, st)` is that figure;
+`surface(d, st, vx, vy)` takes two numbers of one's own in their place, and `surface(d, st, vs=...)` the
+components of other numbers. The page of `make_further.py` now has two depictions, 5 (the network) and 6 (the
+surface, then its two other forms); the figures are the files of the rounds before under new names
+(`*_6_surface.svg` was `*_7_over_components_of_contacts.svg`).
+
+Where the depictions stand:
+
+| | depiction | the user's word |
+|---|---|---|
+| 1 | the diagram of the frames, with how much the ligand moves | good |
+| 2 | contact rows beside the diagram, against time | good; against a number in place of time: not said |
+| 3 | one diagram that shows a group at a time | good; a diagram for each group: perhaps for print |
+| 4 | the diagram played through the frames, and its stills | good |
+| 5 | the changes between the groups, as a network | asked for; shown, not yet answered |
+| 6 | the frames over two axes | asked for; the default axes decided, the rest shown and not yet answered |
+
+Not decided: what a state is for a peptide; whether the components of other numbers stay as a form of 6.
+Nothing of this is in `src/bindview`.
+
 ## Data
 
 None of it is in the repository.

@@ -1,4 +1,4 @@
-"""The three depictions of further.py on the examples of make_four.py, to look at and to point at:
+"""The depictions of further.py on the examples of make_four.py, to look at and to point at:
 
     python -I make_further.py <out dir> [ribo=<data dir>,<tables dir>] [trypsin=<md dir>,<work dir>]
                                         [sortase=<md dir>,<work dir>] [mdm2=<md dir>,<work dir>]
@@ -57,27 +57,25 @@ def draw(key: str, d, pose, vs: list, out: Path, st=None, only: "tuple | None" =
          "It needs frames in the order of time, and a rule for when a change counts: here, the new group lasts 10 ns.",
          "point at a group to see its changes and its diagram, click to keep it; point at an arrow or at a line of the table.",
          lambda: further.network(d, st)),
-        ("6_over_two", "6. The frames over the two numbers that tell the groups apart best",
-         "A table of how many frames lie where, over two numbers measured for every frame, as −ln of the share: where the "
-         "trajectories are in equilibrium, a free energy. Of the numbers at hand the two are taken that tell the groups "
-         "apart best; the list beside the surface says how much better they are than the other pairs.",
+        ("6_surface", "6. The frames over two axes",
+         "A table of how many frames lie where, as −ln of the share: where the trajectories are in equilibrium, a free "
+         "energy. With no axes given they are the two first principal components of the contacts' distances, which every "
+         "system has, with nothing to measure and nothing to choose. They are where the frames differ most; whether the "
+         "groups lie apart there is another matter, and the figure says how far they do.",
          "point at a group, by its name above or its mark on the surface; click to keep it.",
-         lambda: further.over(d, st, vx, vy, "its frames over the two numbers that tell its groups apart best",
-                              f"−ln of the share of the {d.of} in each cell; across, the {vx.name}; up, the {vy.name}",
-                              side=further.ranking(ranked),
-                              said=["Tell apart: of a group's frames, the share in cells where that group has the most frames; the mean "
-                                    "over the groups, counted on stretches of the frames that the cells were not made from."])),
-        ("7_over_components", "7. The frames over the two first principal components",
-         "The same figure, with the two directions in which the frames differ most in place of two of the numbers. "
-         "Beside it, what each component is made of, and how well the two tell the groups apart next to the best two numbers.",
+         lambda: further.surface(d, st, best=score)),
+        ("6_surface_of_two_numbers", "6, over two numbers of one's own",
+         "The same figure with two numbers in place of the components: here, of the numbers the sketch measures, the two "
+         "that tell the groups apart best. The list beside the surface says how much better they are than the other pairs.",
          "as above.",
-         lambda: further.over_components(d, st, vs, best=score)),
-        ("7_over_components_of_contacts", "7, of the contacts' distances",
-         "The same, of numbers that need no measuring: the distance of each contact of the diagram in every frame, "
-         "which the tables of a trajectory hold anyway. The weights then name contacts.",
+         lambda: further.surface(d, st, vx, vy, what="its frames over the two numbers that tell its groups apart best",
+                                 side=further.ranking(ranked),
+                                 said=["Tell apart: of a group's frames, the share in cells where that group has the most frames; the "
+                                       "mean over the groups, counted on stretches of the frames that the cells were not made from."])),
+        ("6_surface_of_other_components", "6, over the components of other numbers",
+         "The same again with the components of the numbers the sketch measures, in place of those of the contacts' distances.",
          "as above.",
-         lambda: further.over_components(d, st, further.distances(d), best=score, of="distances, one for each contact of the diagram",
-                                         what="the contacts' distances")),
+         lambda: further.surface(d, st, vs=vs, best=score)),
     ]
     body = []
     for name, title, words, hint, make in todo:
@@ -90,7 +88,7 @@ def draw(key: str, d, pose, vs: list, out: Path, st=None, only: "tuple | None" =
         body.append(f"<h2>{title}</h2>\n<p>{words}</p>\n" + f'<p class="try">Try: {hint}</p>\n' + f'<div class="figure">{svg}</div>')
     lead = ("Sketches, not yet in the package, after the four of the first page. Each figure is one SVG file with a style sheet "
             f"and no script. The groups are {by}; the numbers are the ones the sketches measure themselves.")
-    (out / f"{key}_further{tag}.html").write_text(PAGE.format(title=f"{d.name}: three more depictions of an ensemble", lead=lead, body="\n".join(body)))
+    (out / f"{key}_further{tag}.html").write_text(PAGE.format(title=f"{d.name}: two more depictions of an ensemble", lead=lead, body="\n".join(body)))
     print(f"  {key}_further{tag}.html")
 
 
@@ -103,7 +101,7 @@ if __name__ == "__main__":
         if key in where:
             print(f"{key}: {d.n:,} frames")
             draw(key, d, pose, variables.load(d, where[key])[0], out)
-    surfaces = ("6_over_two", "7_over_components", "7_over_components_of_contacts")
+    surfaces = ("6_surface", "6_surface_of_two_numbers", "6_surface_of_other_components")
     for a in sys.argv[2:]:
         key, _, places = a.partition("=")
         if key in ("sortase", "mdm2"):
@@ -112,4 +110,4 @@ if __name__ == "__main__":
             draw(key, d, pose, vs, out, only=surfaces)
             if key == "mdm2":
                 draw(key, d, pose, vs, out, st=views.find_states(d, window_ns=make_many.WINDOW_NS, opposed=True),
-                     only=surfaces[2:], tag="_by_contacts", by="the states of the contacts")
+                     only=surfaces[:1], tag="_by_contacts", by="the states of the contacts")
