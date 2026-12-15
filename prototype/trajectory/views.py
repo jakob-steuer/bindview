@@ -662,10 +662,11 @@ def wrapped(s: str, width: float, size: float, most: int) -> list:
     return lines
 
 
-def states(d: Data, st: States, most: int = 8, wide: float = 1500.0, scale: float = 0.8) -> tuple:
+def states(d: Data, st: States, most: int = 8, wide: float = 1500.0, scale: float = 0.8, by: str = "") -> tuple:
     """The ribbon of the states over time, and the library's diagram of a typical frame of each: of the ``most``
-    largest states, in rows no wider than ``wide``."""
-    out = head(d, "its states", "frames sorted by the contacts that are made and broken together; each state drawn on its most typical frame")
+    largest states, in rows no wider than ``wide``. ``by``: what the frames are sorted by, where it is not the
+    contacts that are made and broken together."""
+    out = head(d, "its states", f"frames sorted by {by or 'the contacts that are made and broken together'}; each state drawn on its most typical frame")
     left, w = 110.0, 600.0
     y = 58.0
     kept = [i for i, n in enumerate(st.names) if n != "other"]

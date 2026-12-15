@@ -135,9 +135,74 @@ on the two peptides a figure of states shows the rule as much as the simulation.
 nothing of a bias in them: the share of trypsin's frames with the ligand in the pocket gives a standard free
 energy of binding of -3.1 kcal/mol within 0.2, the same from either half of the trajectories, where the
 experiment gives -6.2 (Buch et al. 2011, who got -5.2 from a Markov model of short trajectories). 44 of the 52
-trajectories begin with the ligand more than 10 Å from the pocket, and it passes from the pocket to more than
-20 Å away 11 times in 100 µs. And the state without any of the switching contacts is not the free ligand alone:
-in 22 % of its frames the ligand is within 20 Å of the pocket.
+trajectories begin with the ligand more than 10 Å from the pocket. The ligand passes from within 2 Å of the
+middle of that state to more than 20 Å away 11 times in 100 µs; from the pose in the pocket itself it never
+leaves (the next section). And the state without any of the switching contacts is not the free ligand alone: in
+22 % of its frames the ligand is within 20 Å of the pocket.
+
+## A fourth round: variables, and states from them
+
+A variable is one number for every frame. `variables.py` measures those that bindview can measure itself, about
+the ligand and its site, in one more reading of the trajectory (4.5 to 11 minutes for the three sets), and
+draws from them; a view takes any such column, wherever it comes from.
+
+| variable | how |
+|---|---|
+| distance of the ligand from where it mostly is | between the middle of its heavy atoms and that of the pose taken most often; drawn up to 20 Å |
+| distance from that pose (RMSD) | the frames put on each other by the protein alone (Cα); a small molecule's heavy atoms, the least over the orders of its atoms that leave it as it is; a peptide's backbone |
+| buried share of the ligand's surface | `bindview.exposure.ligand_burial`, as the library has it for one structure |
+| share of that pose's contacts | of the contacts that half or more of the frames within 2 Å of the pose make |
+| contacts made; H-bonds and salt bridges made | counted in the tables |
+| the pocket against its own shape in that pose (RMSD) | the heavy atoms of the residues drawn, put on each other first |
+| a peptide's radius of gyration and helical share | from its own atoms |
+
+The pose taken most often is the frame with the most others within 2 Å of it; a structure given from outside
+(a crystal structure) would take its place.
+
+| view | what it is |
+|---|---|
+| `against_time` | a row for each variable: the median of every stretch of time as a line, its 10th to 90th percentile as a band, and how the values are spread over all frames |
+| `surface` | −ln of the share of the frames over two variables, a diagram for each well. A cell that under ten frames fill, or one trajectory alone, is grey; each well says how many times it is reached and left, and that its depth is no free energy where one of the two is never |
+| `wells` | the wells of that surface as states: cells from the fullest down, a well of its own where its top is 1 kT or more above the cell at which it meets a fuller one |
+| `poses` | states by pose, with no variable chosen: the pose with the most frames within 2 Å, then of the frames left again (Daura et al. 1999) |
+
+The states of either kind go into the views of states as they are (`views.states`, `many.matrix`, `many.runs`,
+the ribbon of `views.timeline`).
+
+    python -I make_variables.py <testdata/md> <work dir> <out dir> [sortase] [mdm2] [trypsin]
+    python -I check_variables.py <testdata/md> <work dir> [sortase] [mdm2] [trypsin]
+
+Number of states (the states of the contacts: `check_many.py`, above):
+
+| | trypsin | Mdm2 | sortase |
+|---|---|---|---|
+| contacts, as drawn; over all settings tried | 3; 2 to 6 | 6; 2 to 18 | 11; 1 to 15 |
+| wells, as drawn (trypsin: distance × buried share; the peptides: RMSD × buried share) | 3 | 2 | 2 |
+| cells half, twice as wide | 4, 2 | 3, 2 | 2, 2 |
+| a rise of 0.5, 2 kT between wells | 5, 3 | 3, 1 | 2, 2 |
+| half of the trajectories (sortase: each alone) | 4 and 4 | 3 and 2 | 2, 1, 1 |
+| another two variables | 4 | 2 | 2 |
+| poses within 2 Å, and the share of the frames in them | 4, 46 % | 4, 9 % | 7, 82 % |
+| within 1.5, 3, 4 Å | 4, 4, 3 | 0, 10, 12 | 8, 5, 2 |
+| half of the trajectories: the frames sorted alike by | 0.97, 0.95 | 0.47, 0.51 | 0.56, 0.64, 0.51 |
+
+What the three sets say:
+
+- Trypsin. The surface has the free ligand, a place half in the pocket (3.8 Å from the pose, 90 % buried) and
+  the pose itself. The pose is reached 19 times from 20 Å or more away and never left: binding goes one way in
+  these trajectories, which is why counting bound frames gives no free energy of binding. The states of the
+  contacts had the pose and the place beside it as one state, and 330 of its 368 changes had one the other way.
+  The states by pose are the steadiest of the three kinds here. The pocket's own shape differs in five
+  trajectories (15, 19, 29, 30, 31: a median of 2.0 to 2.7 Å from its shape in the pose, 1.1 to 1.9 Å in the
+  others), which no contact of the ligand shows.
+- Sortase. One pose in 88 % of the frames and one departure, in the first trajectory, that does not return. The
+  eleven states of the contacts lie within that one pose (the two sort the frames alike by 0.06).
+- Mdm2. No pose holds more than 3 % of the frames, so the distance from one pose is at its cap in a third of
+  them and the wells say little more than "near that pose or not". A peptide that takes many poses needs a
+  description that one reference pose does not give.
+- The count of contacts or of H-bonds, a peptide's radius of gyration and its helical share do not tell the
+  states of the wells apart on the peptides (0 to 17 % of their spread lies between the states); distance and
+  RMSD do (83 to 93 % on trypsin and sortase), and the buried share on trypsin (92 %).
 
 ## Data
 
