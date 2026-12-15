@@ -461,9 +461,9 @@ _TOP: dict = {}
 
 def frame_diagram(d: Data, frame: int, which: "np.ndarray | None" = None, of: str = "", **options):
     """The library's diagram of one frame, each contact with the share of ``which`` frames that make it."""
-    if d.topology not in _TOP:
-        _TOP[d.topology] = (read_structure(d.topology), own_readers.open_trajectory(d.trajectory))
-    top, reader = _TOP[d.topology]
+    if (d.topology, d.trajectory) not in _TOP:                # by both: runs of one system share a topology
+        _TOP[(d.topology, d.trajectory)] = (read_structure(d.topology), own_readers.open_trajectory(d.trajectory))
+    top, reader = _TOP[(d.topology, d.trajectory)]
     st = with_coords(top, reader.frame(frame))
     lig = Diagram.from_structure(top, d.ligand, smiles=d.smiles, interactions=[]).ligand
     classes = symmetry_classes(lig)

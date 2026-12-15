@@ -40,6 +40,33 @@ what is around it is drawn here. The rules, as `views.py` states them where they
   switches are on. This needs many frames: 20 samples of a generative model gave 18 switches and no state;
 * a ligand atom's halo is its spread over the frames after every frame's pocket is put on that of the drawn frame.
 
+## A second round: free energy, changes of state, an open book
+
+| file | what it is |
+|---|---|
+| `more.py` | eight more figures from the same tables: `energies`, `profile`, `surface`, `changes`, `switching`, `playing` (with `film`), `book`, `torsions` |
+| `make_more.py` | draws them for the riboswitch trajectories |
+
+    python make_more.py <data dir> <out dir>
+
+Their rules, as `more.py` states them where they are applied:
+
+* a free energy is counted: -kT ln of a share of the frames, in kT. It is one only where the frames sample the
+  equilibrium, so every figure says how often its trajectory went there and back;
+* a whisker is the 5th to 95th percentile over frames drawn again in ten blocks of consecutive frames;
+* a change of state counts where the new state then lasts 10 frames (`changes`), and the frames around a change run
+  from the last stay of 100 frames in the old state to the first in the new one (`switching`);
+* a contact settles at the first frame from which it is made in 8 of the next 10 frames;
+* `surface` takes the switch as one coordinate and, as the other, the contact outside it whose distance spreads most
+  without following it; a basin is the cells whose steepest way up the counts ends on one top;
+* `playing` is an animation inside the SVG file (SMIL, no script): the opacity of every line of the library's diagram
+  follows the share of each hundredth of the trajectory that makes its contact. `film` is the same as still frames;
+* `book` is `Diagram.book()` itself. Two things it cannot be told yet are told from outside, by wrapping three
+  functions of `bindview.openbook.ligand` for the one call: a colouring by numbers of our own (the share of the
+  frames in which a residue is within 4.5 Å of the ligand), and something more to draw in panel c (the ligand of
+  every 50th frame, or where its atoms are as a free energy);
+* `torsions` takes a bond as one the ligand can turn about if it is in no ring and has a heavy atom at both ends.
+
 ## Data
 
 Neither is in the repository.
