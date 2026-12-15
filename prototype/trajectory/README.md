@@ -111,6 +111,34 @@ What had to change for them, each asked for and none the default:
 * **no contact that most frames make**: the frame "that makes the contacts most frames make" then makes none. It
   is replaced by a frame that makes as many of the contacts drawn as frames usually do, and the most common ones.
 
+### How steady the states are, how far the energies go
+
+`check_many.py` finds the states of the three sets again with another window, other thresholds, frames further
+apart and part of the trajectories, and takes the free energies of the figures from two halves of the
+trajectories. Nothing is drawn.
+
+    python -I check_many.py <testdata/md> <work dir> [sortase] [mdm2] [trypsin]
+
+| | trypsin | Mdm2 | sortase |
+|---|---|---|---|
+| states of the figures (window of 10 ns) | 3 | 6 | 11 |
+| window of 2, 5, 20, 50 ns | 3, 3, 3, 3 | 6, 6, 15, 16 | 5, 8, 11, 11 |
+| contacts alike by 0.4, 0.6, 0.7 instead of 0.5 | 3, 3, 3 | 16, 6, 4 | 11, 5, 2 |
+| contacts made in 5 to 95 %, in 20 to 80 % of the frames instead of 10 to 90 % | 6, 2 | 18, 2 | 14, 4 |
+| half of the trajectories (sortase: each alone) | 3 and 2 | 11 and 10, of other switches | 4, 12, 15 |
+| a state's free energy, 5 to 95 % of trajectories drawn again | within 0.4 kT | 1 kT and more | a state entered once |
+| the surface from two halves, cells up to 4 kT | 0.3 to 0.6 kT apart | 0.5 to 2.7 kT | 1.4 to 1.7 kT |
+| a contact's free energy from two halves (rms) | 0.4 kT | 1.0 kT | 1.9 kT |
+
+The states hold where they are few, far apart and entered often (trypsin), and follow the settings elsewhere:
+on the two peptides a figure of states shows the rule as much as the simulation. An error from the frames says
+nothing of a bias in them: the share of trypsin's frames with the ligand in the pocket gives a standard free
+energy of binding of -3.1 kcal/mol within 0.2, the same from either half of the trajectories, where the
+experiment gives -6.2 (Buch et al. 2011, who got -5.2 from a Markov model of short trajectories). 44 of the 52
+trajectories begin with the ligand more than 10 Å from the pocket, and it passes from the pocket to more than
+20 Å away 11 times in 100 µs. And the state without any of the switching contacts is not the free ligand alone:
+in 22 % of its frames the ligand is within 20 Å of the pocket.
+
 ## Data
 
 None of it is in the repository.
