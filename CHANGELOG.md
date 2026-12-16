@@ -4,6 +4,13 @@
 
 ### Added
 
+- `scripts/compare_detection.py` and `tests/test_detection_gap.py`: what the plain distance table finds, measured
+  against the tables PLIP wrote for the same thirteen models and held in `tests/data/detection-gap.json`. 106 of
+  167 contacts (a kind on a residue) are in both tables, 63 %; the script prints the table of
+  [reference.md](docs/reference.md), `--check` exits 1 where a number has moved. It runs PLIP not at all. Nothing
+  bindview draws changes: this is a measurement, and the first step of deciding whether the plain table should
+  judge geometry rather than distance alone.
+
 - **ipSAE of a ligand** (`Diagram.from_structure(..., pae=..., ipsae=True)`, `bindview render --ipsae`): how well a
   co-folding model places the ligand as a whole against the protein, from 0 to 1, beside the ipTM the model states.
   It is the rule its author defines for a ligand (Dunbrack 2026, bioRxiv 10.64898/2026.11.02.763449), not the score

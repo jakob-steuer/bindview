@@ -206,32 +206,43 @@ print(sorted({r.method for r in plip.interactions}))              # how PLIP's r
 * The thresholds for rings, cations, halogens and metals are PLIP's published defaults (Salentin et al., *Nucleic
   Acids Res.* 2015); the code is not PLIP's.
 
-**Against PLIP on the seven single cases.** A contact is its kind and its residue; PLIP's are the committed
-`interactions.tsv`, the plain table is `ligand_contacts` with the case's SMILES (`kit_imatinib`,
-`ar_bicalutamide`, `ar_r1881`, `dhfr_methotrexate`, `ca2_celecoxib`, `hb_carbon_monoxide`,
-`egfr_osimertinib`; 0.3 s of CPU for all seven):
+**Against PLIP on the thirteen single cases.** `python scripts/compare_detection.py` prints this table,
+`tests/data/detection-gap.json` holds it and `tests/test_detection_gap.py` keeps it: a change to the plain table
+moves these numbers, which is what they are for. PLIP's side is the committed `interactions.tsv` of every case
+that has one; the plain table's side is `ligand_contacts` with the case's SMILES (0.7 s of CPU for the thirteen,
+both sides read and compared). A contact is counted twice over, as a row and as the pair of its kind and its
+residue, which is what a figure draws of it:
 
-| kind | PLIP has | the plain table has | both |
-|---|---|---|---|
-| hydrogen bond | 18 | 21 | 14 |
-| salt bridge | 4 | 3 | 3 |
-| hydrophobic | 32 | 42 | 32 |
-| π-stacking | 2 | 2 | 2 |
-| π–cation | 2 | 2 | 2 |
-| halogen bond | 1 | 2 | 1 |
-| metal | 0 | 1 | 0 |
-| water bridge | 5 | 0 | 0 |
+| kind | PLIP's rows | the table's rows | the pair in both | PLIP's alone | the table's alone |
+|---|---|---|---|---|---|
+| hydrogen bond | 41 | 52 | 32 | 8 | 10 |
+| hydrophobic | 71 | 91 | 62 | 0 | 29 |
+| water bridge | 10 | 0 | 0 | 9 | 0 |
+| π-stacking | 9 | 7 | 4 | 2 | 0 |
+| salt bridge | 5 | 3 | 3 | 1 | 0 |
+| halogen bond | 3 | 4 | 3 | 0 | 1 |
+| π–cation | 2 | 2 | 2 | 0 | 0 |
+| metal | 0 | 2 | 0 | 0 | 1 |
 
-* The 4 hydrogen bonds that PLIP has and the table lacks are 3.67 to 4.03 Å long, beyond the table's 3.5 Å. The 7
-  that only the table has are 2.54 to 3.33 Å long: five because PLIP places hydrogens and checks angles, and the
-  table does not; two from imatinib's N-methylpiperazine to Ile789 and His790, which the table takes as protonated
-  and PLIP leaves neutral.
+106 of the 167 pairs are in both tables, 63 %. PLIP is the reference here and not the truth.
+
+* **The hydrogen bonds PLIP has and the table lacks are beyond its reach, not misjudged within it.** All 8 are
+  3.67 to 4.03 Å long, past the table's 3.5 Å, where PLIP's own cut-off is 4.1 Å. The 12 rows only the table has
+  are 2.54 to 3.48 Å: PLIP places hydrogens and checks angles and the table does not; two of them, from imatinib's
+  N-methylpiperazine to Ile789 and His790, the table takes as protonated and PLIP leaves neutral.
+* **Every hydrophobic contact of PLIP's is in the table**, which has 29 residues more, 22 of them residues PLIP
+  reports with no kind at all. The table bars a carbon bonded to N or O, PLIP one bonded to anything but carbon
+  and hydrogen: 21 of those 22 have a carbon next to sulfur, fluorine or chlorine, 19 of them on the residue's
+  side, the CB and CG of methionines and cysteines. The table prunes nothing.
+* **The two π-stacking rows only PLIP has are a difference of perception, not of geometry**: Phe623 on budesonide
+  and on desisobutyryl-ciclesonide, 5.3 Å centre to centre and so within the table's 5.5 Å. Neither steroid has an
+  aromatic ring in its SMILES, so the table can report no stacking there at all; PLIP takes the cross-conjugated
+  dienone of the A ring as aromatic.
 * PLIP's salt bridge in `kit_imatinib` (Asp810 to the piperazine, 5.3 Å from centre to centre) is not in the
   table, which measures from atom to atom: the nearest oxygen is 4.7 Å from the nitrogens. The table's extra
   halogen bond (Val746 to a fluorine of bicalutamide) and metal row (the zinc of carbonic anhydrase on
   celecoxib's sulfonamide) are not in PLIP's tables.
-* Every hydrophobic contact of PLIP's is in the table, with 10 more: the table prunes nothing.
-* Seven cases are a small sample, all crystal structures of drug-like ligands.
+* Thirteen cases are a small sample, all crystal structures of drug-like ligands.
 
 ## The ligand
 
@@ -949,6 +960,7 @@ python -m pytest tests/test_golden.py --update-golden   # store the figures agai
 mypy                                              # the type check, configured in pyproject.toml
 python scripts/fetch_structures.py                # what is on disk against the lists and checksums
 python scripts/fetch_structures.py --download     # fetch what is missing from the RCSB PDB
+python scripts/compare_detection.py               # the plain distance table against PLIP's tables
 ```
 
 PLIP is optional: a test that runs it is skipped where it is not installed. A test that reads a fetched structure is
@@ -957,7 +969,9 @@ into `testdata/astex/`, `testdata/waters/manifest.json`, and the `fetch` of each
 `testdata/ensemble/*/manifest.json`), fetches only with `--download` (`--only astex|waters|ensemble` for one set),
 and puts a file in place only where it is whole and has the checksum that `testdata/structures.sha256` records
 (`--revised` takes one whose checksum differs, `--record` writes the checksums of what is on disk).
-`scripts/build_api.py` writes [api.md](api.md) from the docstrings.
+`scripts/build_api.py` writes [api.md](api.md) from the docstrings. `scripts/compare_detection.py` measures the
+plain distance table against the tables PLIP wrote for the same models, and needs PLIP for none of it
+(`--record` writes `tests/data/detection-gap.json` again, `--check` exits 1 where the numbers have moved).
 
 **The test systems.** Every committed system is a folder of `testdata/` with its model and a `meta.json` that says
 what it is, where it is from and under which terms; the single cases also have PLIP's `interactions.tsv`.
