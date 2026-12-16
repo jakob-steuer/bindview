@@ -156,13 +156,12 @@ def several(diagrams, comparison: bool = True, residues: bool = False) -> openbo
         for key in touched(cx):
             count[key] = count.get(key, 0) + 1
 
-    def share_of(cx: book.Complex) -> "dict[int, float]":
-        return {r.index: count[(r.chain, r.number, r.icode)] / n for r in cx.residues
+    def count_of(cx: book.Complex) -> "dict[int, int]":
+        return {r.index: count[(r.chain, r.number, r.icode)] for r in cx.residues
                 if r.side == 0 and len(r.near) and (r.chain, r.number, r.icode) in count}
 
-    all_.shared, all_.models = share_of(all_), n
-    all_.shared_says = f"in contact with how many of the {n} ligands"
-    metric = openbook.metric_of(all_, "ensemble")
+    with_ = count_of(all_)
+    metric = openbook.metric_of(all_, openbook.counted(with_, n, f"in contact with how many of the {n} ligands"))
 
     shut = all_.closed()
     lower = np.stack([-shut[:, 2], shut[:, 1], shut[:, 0]], axis=1)
@@ -187,7 +186,7 @@ def several(diagrams, comparison: bool = True, residues: bool = False) -> openbo
         return tuple(np.concatenate([g[j] for g in got]) for j in range(3))
 
     # Row 0: every ligand in the pocket of the first model.
-    names_all = [r.index for r in all_.residues if r.side == 0 and all_.shared.get(r.index) == 1.0]
+    names_all = [r.index for r in all_.residues if r.side == 0 and with_.get(r.index) == n]
     fills_all = {i: openbook.blend(openbook.SURE, 1.0) for i in names_all}
     origin, tallest = 0.0, 0.0
     for low, words in ((True, "all the ligands in the pocket of the first model: one half, from the cut"),
@@ -215,9 +214,9 @@ def several(diagrams, comparison: bool = True, residues: bool = False) -> openbo
     # A row for each ligand, in its own model.
     for k, cx in enumerate(each):
         mine = sorted({c.a for c in cx.contacts if c.kind in KINDS})
-        shares = share_of(cx)
-        fills = {i: openbook.blend(openbook.SURE, (shares.get(i, 1.0 / n) * n - 1.0) / max(1.0, n - 1.0)) for i in mine}
-        every = sum(1 for i in mine if shares.get(i) == 1.0)
+        many = count_of(cx)
+        fills = {i: openbook.blend(openbook.SURE, (many.get(i, 1) - 1.0) / max(1.0, n - 1.0)) for i in mine}
+        every = sum(1 for i in mine if many.get(i) == n)
         fit = "" if not k else f"; its model fitted on the first with {fits[k]:.1f} Å over the backbone around the ligands"
         parts.append(f'<line x1="0" y1="{top + 8}" x2="22" y2="{top + 8}" stroke="{openbook.as_hex(np.array(CARBONS[k]))}" '
                      f'stroke-width="4.5" stroke-linecap="round"/>'

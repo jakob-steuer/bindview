@@ -46,6 +46,12 @@ __all__ = ["Sketch", "panels", "faces", "table", "unrolled", "colours_of", "COLO
            "LINES"]
 
 
+def counted(count: "dict[int, int]", n: int, says: str) -> Categories:
+    """Residues coloured by how many of ``n`` models, or ligands, they are counted in (by a residue's index)."""
+    return Categories({i: str(c) for i, c in count.items()},
+                      tuple((str(k), as_hex(blend(SURE, (k - 1.0) / max(1.0, n - 1.0)))) for k in range(1, n + 1)), says)
+
+
 def ramp(f: float) -> np.ndarray:
     f = min(1.0, max(0.0, f)) * (len(RAMP) - 1)
     i = min(int(f), len(RAMP) - 2)

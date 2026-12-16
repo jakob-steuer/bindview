@@ -506,7 +506,7 @@ def test_the_lists_the_command_line_writes_out_are_the_librarys():
     assert bindview.cli._STICK_KINDS == tuple(pocket.KINDS)
     assert bindview.cli._RESOLUTIONS == figure.RESOLUTIONS
     assert bindview.cli._BOOK_NAMES == figure.NAMES
-    assert bindview.cli._INTERFACE_COLOURS == figure.COLOURS + tuple(c for c in figure.MODEL_COLOURS if c != "ensemble")
+    assert bindview.cli._INTERFACE_COLOURS == figure.COLOURS + figure.MODEL_COLOURS
 
 
 def test_the_interface_from_the_plain_table_marks_what_another_protein_lacks(tmp_path, capsys):

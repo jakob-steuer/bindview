@@ -237,12 +237,15 @@ class Case:
     what: str
     cx: book.Complex
     wraps: bool = False          # also drawn cut and opened, and unrolled
-    colours: "tuple[str, ...]" = ()     # also drawn as two faces in each of these colourings
+    colours: "tuple[str | openbook.Categories, ...]" = ()     # also drawn as two faces in each of these colourings
 
 
 def cases() -> "list[Case]":
     root = book.ROOT / "testdata"
     trimer, tectb = root / "interface_multimer/tnfa_trimer", root / "interface_pae/afdb_tectb"
+    tnf = book.load(trimer / "hTNFA_canonical_trimer_model_0.cif", ["A"], ["B", "C"], ("TNF protomer A", "protomers B and C"),
+                    pae=trimer / "pae_hTNFA_canonical_trimer_model_0.npz")
+    count, n = book.ensemble(tnf, sorted(trimer.glob("hTNFA_canonical_trimer_model_[1-9].cif")), ["A"], ["B", "C"])
     return [
         Case("groove", "A peptide in a groove (3MRE)", "The first of the two easy cases, as the reference.",
              book.load(root / "mhc_peptide/model.cif.gz", ["A"], ["P"], ("HLA-A2", "peptide GLCTLVAML"))),
@@ -252,11 +255,7 @@ def cases() -> "list[Case]":
              "Three participants around an axis: one protomer is a wedge between the other two, so its "
              "interface has two faces at an angle. A prediction of Boltz, of which two draws are in the "
              "repository: below the four panels it is coloured by what the model says of itself.",
-             book.ensemble(book.load(trimer / "hTNFA_canonical_trimer_model_0.cif", ["A"], ["B", "C"],
-                                     ("TNF protomer A", "protomers B and C"),
-                                     pae=trimer / "pae_hTNFA_canonical_trimer_model_0.npz"),
-                           sorted(trimer.glob("hTNFA_canonical_trimer_model_[1-9].cif")), ["A"], ["B", "C"]),
-             colours=("ensemble", "ipsae")),
+             tnf, colours=(openbook.counted(count, n, f"at the interface in how many of the {n} models"), "ipsae")),
         Case("hirudin", "Thrombin and the tail of hirudin (2UUF)",
              "Ten residues along a groove on the surface, away from the active site.",
              book.load(root / "thrombin_hirudin/model.cif.gz", ["A", "B"], ["H"], ("thrombin", "hirudin peptide"))),
@@ -299,7 +298,7 @@ def row(case: Case, n: dict) -> str:
     return "<tr>" + "".join(cells) + "</tr>"
 
 
-COLOUR_SAYS = {"ensemble": "how many of the models have the residue at the interface",
+COLOUR_SAYS = {"counted": "how many of the models have the residue at the interface",
                "ipsae": "the residue's term of ipSAE", "pae": "predicted aligned error to the residues it touches",
                "plddt": "pLDDT, in AlphaFold's bands and colours"}
 
@@ -337,7 +336,7 @@ def main() -> int:
                         f"that path {percent(n['rolled'])} % of what {names[1]} covers is in sight.</figcaption></figure>")
         for colour in case.colours:
             body.append(f"<figure>{openbook.faces(case.cx, colour=colour).svg}<figcaption><b>The two "
-                        f"faces by {COLOUR_SAYS[colour]}.</b></figcaption></figure>")
+                        f"faces by {COLOUR_SAYS[colour if isinstance(colour, str) else 'counted']}.</b></figcaption></figure>")
         print(f"{case.slug:12s} {n['residues'][0]:3d}+{n['residues'][1]:<3d} off {n['off_plane']:4.1f}  "
               + "  ".join(f"{p.area:5.0f} Å² seen {percent(p.seen):>3s} behind {percent(p.behind):>3s} "
                           f"away {percent(p.away):>3s} sides {p.sides:.2f}" for p in n["pages"])

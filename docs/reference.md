@@ -815,7 +815,7 @@ c-Kit (`kit_imatinib`).
     residues, which `kinds` counts by kind (`"near"`: a touch without a contact); `lines`, those drawn as lines;
     `regions` and `between_regions`; `colours`, what this book can be coloured by; `ipsae`, `ipsae_cutoff` and
     `pae_draws`, of a model given its PAE (`pae_draws` is how many draws, or null for one, not the column of the
-    same name in a table of contacts); `models`, of an ensemble; `surfaces`. Where asked for: `panels`, `absent`
+    same name in a table of contacts); `models`, always 0 (nothing fills it); `surfaces`. Where asked for: `panels`, `absent`
     and `categories` (for each kind, the residues at the interface of each participant).
   * `data["book"]` of `Diagram.book()`: `names`; `pocket`, the residues at the pocket; `named`, those that make a
     contact, `named_in_c` of them in panel c; `contacts` and `kinds`; `free`, the share of the ligand's surface the
