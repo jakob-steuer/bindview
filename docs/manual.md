@@ -580,7 +580,9 @@ traj.render_svg("surface.svg", "surface", states=states, x=rmsd, y=distance, lab
 
 Without `x` and `y` the axes of the surface are the two first principal components of the contacts' distances. That
 is where the frames differ most, which need not be where your states lie apart: `result.data["apart"]` says how far
-they do. The numbers of every figure are in `result.data`. Each view takes the options of every figure (`title`,
+they do. A surface can look like more than it is, so a line under it, and `result.warnings`, says where it is: too few
+frames for its cells (`cells=` takes fewer), states these axes do not tell apart, and states that no single trajectory
+links. How deep those lie against each other says how the runs were started, not which is more stable. The numbers of every figure are in `result.data`. Each view takes the options of every figure (`title`,
 `caption`, `legend`, `colors`, the theme) and a few of its own: `help(Trajectory.render)`.
 
 ## In three dimensions

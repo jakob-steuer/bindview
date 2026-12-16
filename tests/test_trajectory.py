@@ -234,7 +234,7 @@ def test_samples_without_an_order_are_called_models():
     for traj in (samples, bare):
         for view in ("movement", "states", "surface"):
             for interactive in (True, False):
-                res = traj.render(view, states=states, interactive=interactive)
+                res = traj.render(view, states=states, interactive=interactive, **({"few": 1} if view == "surface" else {}))
                 assert "frame" not in "".join(words(res.svg)) and "kT" not in "".join(words(res.svg)), view
                 assert any("models" in w for w in words(res.svg)), view
                 assert not any("frame" in note for note in res.notes), view
@@ -242,7 +242,7 @@ def test_samples_without_an_order_are_called_models():
     assert f"Structure: model {ms[k].model}." in "".join(words(samples.render("states", states=states).svg))
     assert f"Structure: model {k + 1}." in "".join(words(bare.render("states", states=states).svg))
     assert samples.diagram().ensemble == "20 models" and trajectory().diagram().ensemble == "20 frames"
-    in_time = trajectory().render("surface", states=states)
+    in_time = trajectory().render("surface", states=states, few=1)
     assert "kT" in words(in_time.svg) and any("share of the frames, in kT" in w for w in words(in_time.svg))
 
 
@@ -404,10 +404,56 @@ def test_the_surface_takes_axes_from_outside_or_makes_its_own():
     parts = own.data["components"]
     assert len(parts) == 2 and parts[0]["variance"] >= parts[1]["variance"] > 0
     assert set(parts[0]["weights"]) <= {traj.label(k) for k in traj.shown(0.4, st)}
-    assert "component 1" in own.svg and own.data["cells"] == 8
+    assert "Component 1" in own.svg and own.data["cells"] == 8
     x = np.where(st.of_frame == 0, 0.0, 5.0) + np.linspace(0, 0.5, 20)
     given = traj.render("surface", states=st, least=0.4, cells=8, x=x, y=traj.rmsf().mean() * np.ones(20), labels=("opening", "nothing"))
-    assert "opening" in given.svg and "component 1" not in given.svg and "components" not in given.data
+    assert "opening" in given.svg and "Component 1" not in given.svg and "components" not in given.data
+
+
+def test_both_axes_of_a_surface_are_named_beside_themselves():
+    res = trajectory().render("surface", states=two_states())
+    names = [el for el in ET.fromstring(res.svg).iter() if el.tag.endswith("text") and "Component" in "".join(el.itertext())]
+    assert ["".join(el.itertext()) for el in names] == res.data["axes"] and all("% of the variance" in n for n in res.data["axes"])
+    across, up = names
+    assert across.get("transform") is None and up.get("transform", "").startswith("rotate(-90 ")
+    assert not any(re.fullmatch(r"-[\d.]+", w) for w in words(res.svg))                     # a minus is a minus, not a hyphen
+
+
+def many(runs: "list[list[int]]", each: int = 10) -> Trajectory:
+    """Runs made of some of the samples, each held for a while: enough frames in a cell to speak of one."""
+    return Trajectory(models()[0], [np.repeat(coordinates()[r], each, axis=0) for r in runs], "AP5", AP5A)
+
+
+def test_a_surface_says_where_it_says_little():
+    """Too few frames for its cells, states in the same cells, and depths that no trajectory ties to each other."""
+    few = trajectory().render("surface", states=two_states())
+    assert any(w.startswith("Too few frames for a surface: ") for w in few.warnings)
+    assert any(w.startswith("Too few frames") for w in words(few.svg)) and "kT" not in "".join(words(few.svg))
+    bare = trajectory().render("surface", states=two_states(), caption=False)
+    assert any(w.startswith("Too few") for w in bare.warnings) and not any("Too few" in w for w in words(bare.svg))
+
+    two = many([list(range(8)), list(range(8, 16))])
+    apart_runs = two.render("surface", states=["a"] * 80 + ["b"] * 80).warnings
+    assert apart_runs == ["No trajectory links a and b: their depths do not compare."]
+    mixed = two.render("surface", states=["a", "b"] * 80).warnings                        # both in every cell of both runs
+    assert len(mixed) == 1 and mixed[0].startswith("These axes do not tell ")
+    linked = many([list(range(16)), [*range(8, 16), *range(8)]])                           # each run goes through both
+    assert linked.render("surface", states=["a"] * 80 + ["b"] * 160 + ["a"] * 80).warnings == []             # nothing to say
+
+
+def test_marks_of_states_do_not_cover_each_other():
+    from bindview.trajectory_views import _beside, _groups, in_common
+
+    far = [(50.0, 50.0), (200.0, 80.0)]
+    assert _beside(far, 18.0, (0.0, 0.0, 300.0, 300.0)) == far                              # what is apart stays where it is
+    for at in ([(5.0, 50.0), (5.0, 50.0)], [(10.0, 10.0), (12.0, 10.0), (11.0, 13.0)]):
+        out = _beside(at, 18.0, (0.0, 0.0, 300.0, 300.0))
+        assert min(np.hypot(a[0] - b[0], a[1] - b[1]) for i, a in enumerate(out) for b in out[i + 1:]) > 17.0
+        assert all(0.0 <= x <= 300.0 and 0.0 <= y <= 300.0 for x, y in out)
+    a, b = np.zeros((9, 9)), np.zeros((9, 9))
+    a[2, 2], b[7, 7] = 5, 5
+    assert in_common(a, 3 * a) == pytest.approx(1.0) and in_common(a, b) == 0.0
+    assert _groups(4, [(1, 3)]) == [[0], [1, 3], [2]] and _groups(3, [(0, 1), (1, 2)]) == [[0, 1, 2]]
 
 
 def test_an_axis_has_the_marks_to_read_a_scale_from():

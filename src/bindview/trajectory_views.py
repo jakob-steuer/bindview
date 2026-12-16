@@ -30,18 +30,21 @@ What one of them takes: ``frames`` (movement: some of the frames, or the name of
 (played: stretches, the length of one pass, and how many stills for print); ``columns`` (how many diagrams side by
 side, for print); ``lasting`` (network: how long a state has to last for a change into it to count, in ns where the
 frames have a time, else in frames); ``cells``, ``x``, ``y``, ``labels``, ``few`` (surface: cells along an axis, two
-numbers for every frame in place of the axes, what they are called, and the frames a cell needs to be coloured).
+numbers for every frame in place of the axes, what they are called, and the frames a cell needs to be coloured: 3
+to 10, by how many frames there are).
 
 The axes of the surface, where none are given, are the two first principal components of the distances of the
-contacts drawn. They are where the frames differ most; that the states lie apart there is not said, and
-``result.data["apart"]`` is how far they do.
+contacts drawn. They are where the frames differ most, which need not be where the states lie apart
+(``result.data["apart"]`` is how far they do). Where a surface says less than it seems to, a line under it and
+``result.warnings`` say so: too few frames for its cells, states that share their cells, and states that no
+trajectory links, whose depths do not compare.
 """
 
 from __future__ import annotations
 
 import hashlib
 import math
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any, Sequence
 
 import numpy as np
@@ -337,6 +340,7 @@ class _Figure:
     data: dict[str, Any]
     notes: list[str]
     drawn: "_Drawn | None" = None
+    care: list[str] = field(default_factory=list)            # what the figure does not show although it may look so
 
 
 def _caption(o: dict[str, Any], words: str, y: float, notes: list[str]) -> tuple[list[Item], float]:
@@ -764,6 +768,82 @@ def apart(of_frame: np.ndarray, cell: np.ndarray, n_states: int, blocks: int = 2
     return float(np.mean(scores)) if scores else None
 
 
+def _number(v: float) -> str:
+    """A number at an axis, with a minus sign."""
+    return f"{v:g}".replace("-", "−")
+
+
+def _listed(names: Sequence[str], last: str = "and") -> str:
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} {last} {names[-1]}"
+
+
+def _groups(n: int, pairs: "Sequence[tuple[int, int]]") -> list[list[int]]:
+    """The numbers below ``n``, those that pairs join together in one group."""
+    of = list(range(n))
+    for a, b in pairs:
+        old, new = max(of[a], of[b]), min(of[a], of[b])
+        of = [new if g == old else g for g in of]
+    return [[i for i in range(n) if of[i] == g] for g in sorted(set(of))]
+
+
+def in_common(a: np.ndarray, b: np.ndarray) -> float:
+    """How far two states lie in the same cells of a surface, from the frames each has in every cell: 0 (in no cell
+    together) to 1. A cell counts with the eight around it, so that a few frames are not told apart by their cells."""
+    def spread(m: np.ndarray) -> np.ndarray:
+        p = np.pad(m.astype(float), 1)
+        h, w = p.shape
+        out = sum((p[1 + i:h - 1 + i, 1 + j:w - 1 + j] for i in (-1, 0, 1) for j in (-1, 0, 1)), np.zeros(m.shape))
+        return np.asarray(out / out.sum() if out.sum() else out)
+
+    return float(np.minimum(spread(a), spread(b)).sum())
+
+
+def _care(traj: Trajectory, st: States, per: np.ndarray, count: np.ndarray, score: "float | None") -> list[str]:
+    """What a surface does not show although it may look so, a sentence for each: too few frames for its cells,
+    states that lie on top of each other, depths that no trajectory ties to each other."""
+    n, alone = int(count.sum()), int((count == 1).sum())
+    if 3 * alone > n:                                        # (about the chance that the next frame opens a new cell)
+        return [f"Too few {traj._word} for a surface: {alone:,} of {n:,} lie alone in their cell."]
+    out = []
+    states = [k for k in range(st.n) if per[k].any()]
+    if score is not None and score < 0.5:
+        out.append("These axes do not tell the states apart.")
+    else:
+        same = _groups(len(states), [(i, j) for i in range(len(states)) for j in range(i + 1, len(states))
+                                     if in_common(per[states[i]], per[states[j]]) >= 0.5])
+        for g in same:
+            if len(g) > 1:
+                out.append(f"These axes do not tell {_listed([st.names[states[i]] for i in g])} apart.")
+    if traj.ordered and traj.n_runs > 1 and len(states) > 1:
+        seen = [{int(r) for r in np.unique(traj.runs[st.of_frame == k])} for k in states]
+        tied = _groups(len(states), [(i, j) for i in range(len(states)) for j in range(i + 1, len(states)) if seen[i] & seen[j]])
+        if len(tied) > 1:
+            names = [" + ".join(st.names[states[i]] for i in g) for g in tied]
+            out.append(f"No trajectory links {_listed(names) if len(names) <= 4 else f'{len(names)} groups of the states'}: "
+                       "their depths do not compare.")
+    return out
+
+
+def _beside(at: "list[tuple[float, float]]", gap: float, box: tuple[float, float, float, float]) -> "list[tuple[float, float]]":
+    """Marks that would cover each other, moved apart by as little as keeps them ``gap`` apart inside ``box``."""
+    p = [list(q) for q in at]
+    for _ in range(60):
+        moved = False
+        for i in range(len(p)):
+            for j in range(i + 1, len(p)):
+                dx, dy = p[j][0] - p[i][0], p[j][1] - p[i][1]
+                d = math.hypot(dx, dy)
+                if d < gap - 0.01:
+                    ux, uy = (dx / d, dy / d) if d > 1e-6 else (1.0, 0.0)
+                    by = (gap - d) / 2.0
+                    p[i], p[j] = [p[i][0] - ux * by, p[i][1] - uy * by], [p[j][0] + ux * by, p[j][1] + uy * by]
+                    moved = True
+        p = [[min(max(x, box[0]), box[2]), min(max(y, box[1]), box[3])] for x, y in p]
+        if not moved:
+            break
+    return [(x, y) for x, y in p]
+
+
 def _surface(traj: Trajectory, st: States, o: dict[str, Any], m: "Metrics | None") -> _Figure:
     shown = traj.shown(o["least"], st)
     frame = traj._fullest(shown) if o["frame"] is None else int(o["frame"])
@@ -772,7 +852,7 @@ def _surface(traj: Trajectory, st: States, o: dict[str, Any], m: "Metrics | None
     if o["x"] is None and o["y"] is None:
         at, weight, held, cols = _components(traj, shown)
         vx, vy = at[:, 0], at[:, 1]
-        names = [f"component 1  ({100 * held[0]:.0f} % of the variance)", f"component 2  ({100 * held[1]:.0f} %)"]
+        names = [f"Component {c + 1} ({100 * held[c]:.0f} % of the variance)" for c in range(2)]
     else:
         if o["x"] is None or o["y"] is None:
             raise ValueError("a surface takes two numbers for every frame: give x and y, or neither")
@@ -781,7 +861,7 @@ def _surface(traj: Trajectory, st: States, o: dict[str, Any], m: "Metrics | None
             raise ValueError(f"x and y hold {len(vx)} and {len(vy)} numbers, and the trajectory has {traj.n} frames")
         names = list(o["labels"] or ("x", "y"))
     cells = max(4, int(o["cells"]))
-    few = int(o["few"]) if o["few"] is not None else (10 if traj.n >= 2000 else 1)
+    few = int(o["few"]) if o["few"] is not None else max(3, min(10, round(traj.n / 300)))
     ok = np.isfinite(vx) & np.isfinite(vy)
 
     def edges(v: np.ndarray) -> np.ndarray:
@@ -801,9 +881,10 @@ def _surface(traj: Trajectory, st: States, o: dict[str, Any], m: "Metrics | None
     level = np.minimum(energy.astype(int), 5)
     side = 300.0
     cw = side / cells
-    x0, y0 = 58.0, 18.0
+    across, up = _ticks(float(ex[0]), float(ex[-1]), 4), _ticks(float(ey[0]), float(ey[-1]), 4)
+    x0 = 18.0 + 14.0 + 8.0 + max(text_width(_number(v), 9.5) for v in up) + 8.0      # the axis' name, its numbers
     chips, bottom = _chips(parts, 18.0, 12.0, x0 + side + 60.0)
-    y0 = bottom + 30.0
+    y0 = bottom + 16.0
     surface: list[Item] = [Rect(x0, y0, side, side, Paint(fill="background", stroke="panel_border", width=0.8))]
     for i, p in enumerate(parts):
         mine: list[Item] = []
@@ -818,37 +899,44 @@ def _surface(traj: Trajectory, st: States, o: dict[str, Any], m: "Metrics | None
                     a = c
         surface.append(Group(f"tv-cells tv-m{p.key}", mine))
     marks: list[Group] = []
-    for i, p in enumerate(parts):
-        if p.key == "x" or not per[i].any():
-            continue
-        across, up = (int(v) for v in np.unravel_index(int(per[i].argmax()), per[i].shape))
-        mx, my = x0 + (across + 0.5) * cw, y0 + side - (up + 0.5) * cw
+    marked = [i for i, p in enumerate(parts) if p.key != "x" and per[i].any()]
+    spots = [(int(a), int(b)) for a, b in (np.unravel_index(int(per[i].argmax()), per[i].shape) for i in marked)]
+    centres = _beside([(x0 + (a + 0.5) * cw, y0 + side - (b + 0.5) * cw) for a, b in spots], 18.5,
+                      (x0 + 10.0, y0 + 10.0, x0 + side - 10.0, y0 + side - 10.0))
+    for i, (mx, my) in zip(marked, centres):
+        p = parts[i]
         marks.append(Group(f"tv-pick tv-mark tv-s{p.key}", [Circle(mx, my, 8.0, Paint(fill="background", stroke=p.colour, width=2.2)),
                                                            _t(mx, my + 3.3, str(i + 1), 9.0, anchor="middle", bold=True)]))
     axes: list[Group] = []
     ticks: list[Item] = []
-    for v in _ticks(float(ex[0]), float(ex[-1]), 4):
+    edge = Paint(stroke="text_muted", width=1.0)
+    for v in across:
         tx = x0 + side * (v - ex[0]) / (ex[-1] - ex[0])
-        ticks += [Line(tx, y0 + side, tx, y0 + side + 3.5, Paint(stroke="panel_border", width=0.8)),
-                  _t(tx, y0 + side + 14, f"{v:g}", 9.0, "text_muted", "middle")]
-    for v in _ticks(float(ey[0]), float(ey[-1]), 4):
+        ticks += [Line(tx, y0 + side, tx, y0 + side + 4.0, edge), _t(tx, y0 + side + 15, _number(v), 9.5, "text_muted", "middle")]
+    for v in up:
         ty = y0 + side - side * (v - ey[0]) / (ey[-1] - ey[0])
-        ticks += [Line(x0 - 3.5, ty, x0, ty, Paint(stroke="panel_border", width=0.8)),
-                  _t(x0 - 6, ty + 3.2, f"{v:g}", 9.0, "text_muted", "end")]
-    wide = [text_width(s, 10.0) for s in names]
-    axes.append(Group("tv-axis tv-ax0", [Rect(x0 + side / 2 - wide[0] / 2 - 6, y0 + side + 20, wide[0] + 12, 16, Paint(fill="background", opacity=0.0)),
-                                         _t(x0 + side / 2, y0 + side + 32, names[0], 10.0, anchor="middle")]))
-    axes.append(Group("tv-axis tv-ax1", [Rect(x0, y0 - 18, wide[1] + 12, 16, Paint(fill="background", opacity=0.0)),
-                                         _t(x0, y0 - 6, names[1], 10.0)]))
+        ticks += [Line(x0 - 4.0, ty, x0, ty, edge), _t(x0 - 7, ty + 3.4, _number(v), 9.5, "text_muted", "end")]
+    ticks += [Line(x0, y0, x0, y0 + side, edge), Line(x0, y0 + side, x0 + side, y0 + side, edge)]
+    wide = [text_width(s, 11.0) for s in names]
+    middle = (x0 + side / 2, y0 + side / 2)
+    axes.append(Group("tv-axis tv-ax0", [Rect(middle[0] - wide[0] / 2 - 6, y0 + side + 21, wide[0] + 12, 18, Paint(fill="background", opacity=0.0)),
+                                         _t(middle[0], y0 + side + 34, names[0], 11.0, anchor="middle")]))
+    axes.append(Group("tv-axis tv-ax1", [Rect(14.0, middle[1] - wide[1] / 2 - 6, 18, wide[1] + 12, Paint(fill="background", opacity=0.0)),
+                                         replace(_t(27.0, middle[1], names[1], 11.0, anchor="middle"), turn=-90.0)]))
     xl = x0 + side + 14.0
     # Of frames in time the share is a population, and its logarithm an energy; samples need not be one.
-    key: list[Item] = [_t(xl, y0 + 9, "kT" if traj.ordered else "−ln", 9.5, "text_muted")]
-    for i in range(6):
-        key += [Rect(xl, y0 + 16 + 13 * i, 12, 13.05, Paint(fill=f"depth_{i}")), _t(xl + 17, y0 + 19.5 + 13 * i, str(i), 9.0, "text_muted")]
-    key.append(_t(xl + 17, y0 + 19.5 + 13 * 6, "6", 9.0, "text_muted"))
+    key: list[Item] = []
+    yk = y0
+    if (count >= few).any():                                 # (a surface all of thin cells has no depth to read)
+        key.append(_t(xl, y0 + 9, "kT" if traj.ordered else "−ln", 9.5, "text_muted"))
+        for i in range(6):
+            key += [Rect(xl, y0 + 16 + 13 * i, 12, 13.05, Paint(fill=f"depth_{i}")), _t(xl + 17, y0 + 19.5 + 13 * i, str(i), 9.5, "text_muted")]
+        key.append(_t(xl + 17, y0 + 19.5 + 13 * 6, "6", 9.5, "text_muted"))
+        yk = y0 + 112.0
+    thin = f"< {few} {traj._word}"
     if (count[count > 0] < few).any():
-        key += [Rect(xl, y0 + 112, 12, 12, Paint(fill="thin")), _t(xl + 17, y0 + 121.5, f"< {few}", 9.0, "text_muted")]
-    left = xl + 54.0
+        key += [Rect(xl, yk, 12, 12, Paint(fill="thin")), _t(xl + 17, yk + 9.5, thin, 9.5, "text_muted")]
+    left = xl + 17.0 + text_width(thin, 9.5) + 16.0
     shares = {p.key: traj.made[p.mask].mean(axis=0) for p in parts}
     d = _draw(traj, frame, shown, None, o, m)
     _strong(d, strength(traj.made.mean(axis=0)))
@@ -863,7 +951,8 @@ def _surface(traj: Trajectory, st: States, o: dict[str, Any], m: "Metrics | None
     score = apart(st.of_frame, ix * cells + iy, st.n)
     data: dict[str, Any] = {"frame": frame, "cells": cells, "few": few, "apart": score, "axes": names}
     notes: list[str] = []
-    said = f"Cells: −ln of the share of the {traj._word}" + (", in kT" if traj.ordered else "")
+    said = f"Cells: −ln of the share of the {traj._word}" + (", in kT" if traj.ordered else "") if (count >= few).any() else \
+        f"Cells: where the {traj._word} lie"
     if weight is not None and cols is not None and held is not None:
         rules.append(f"{_R} .tv-axis{{cursor:help}}")
         for c in range(2):                                    # an axis pointed at: the contacts it is made of
@@ -874,8 +963,13 @@ def _surface(traj: Trajectory, st: States, o: dict[str, Any], m: "Metrics | None
         data["components"] = [{"variance": round(float(held[c]), 4),
                                "weights": {traj.label(k): round(float(wt), 4) for k, wt in zip(cols, weight[c])}} for c in range(2)]
         said += f". Axes: principal components of the distances of {len(cols)} contacts"
-    cap, h = _caption(o, said + ".", max(y0 + side + 40, y0 - 18 + d.h), notes)
-    return _Figure(items + cap, left + d.w, h, rules, [*chips, *marks], [], data, notes, d)
+    cap, h = _caption(o, said + ".", max(y0 + side + 42, y0 - 18 + d.h), notes)
+    care = _care(traj, st, per, count, score)
+    if o["caption"]:                                         # said in the figure too: it goes where the result does not
+        for words in care:
+            cap.append(_t(18.0, h + 10, words, 9.5, "text", bold=True))
+            h += 15.0
+    return _Figure(items + cap, left + d.w, h, rules, [*chips, *marks], [], data, notes, d, care)
 
 
 _VIEW = {"movement": _movement, "rows": _rows, "states": _states, "played": _played, "network": _network,
@@ -911,10 +1005,7 @@ def render(traj: Trajectory, view: str, theme: "str | Palette", metrics: "Metric
     light, dark = scheme(o["colors"])
     palette = _with_extras(light if css_vars else get_palette(theme, o["colors"]))
     fig = _VIEW[view](traj, st, o, metrics)                   # type: ignore[arg-type]
-    score = fig.data.get("apart")
-    if score is not None and score < 0.5:                     # said where it is true, and not drawn into the figure
-        warnings.append(f"the states do not lie apart on these axes: a cell of the surface tells the state of "
-                        f"{100 * score:.0f} % of the {traj._word} (result.data['apart'])")
+    warnings += fig.care
     items, w, h = fig.items, fig.w, fig.h
     box = items_bounds(items)
     if box is not None:                                       # nothing is cut off at the right or at the bottom
