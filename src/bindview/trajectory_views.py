@@ -244,14 +244,20 @@ def _span(ns: float) -> str:
 
 
 def _ticks(lo: float, hi: float, most: int = 5) -> list[float]:
-    """A few round numbers between two."""
+    """A few round numbers between two: about ``most``, and three or more, since fewer do not give a scale."""
     if not hi > lo:
         return [lo]
     rough = (hi - lo) / most
     mag = 10.0 ** math.floor(math.log10(rough))
-    step = next(s * mag for s in (1.0, 2.0, 5.0, 10.0) if s * mag >= rough)
-    first = math.ceil(lo / step - 1e-9) * step
-    return [round(first + i * step, 10) for i in range(int((hi - first) / step + 1e-9) + 1)]
+    steps = (0.5, 1.0, 2.0, 5.0, 10.0)
+    k = next(i for i, s in enumerate(steps) if i and s * mag >= rough)
+    marks: list[float] = []
+    for step in (steps[k] * mag, steps[k - 1] * mag):         # the next finer one always gives three
+        first = math.ceil(lo / step - 1e-9) * step
+        marks = [round(first + i * step, 10) for i in range(int((hi - first) / step + 1e-9) + 1)]
+        if len(marks) >= 3:
+            break
+    return marks
 
 
 def _bins_of(traj: Trajectory, bins: int) -> np.ndarray:

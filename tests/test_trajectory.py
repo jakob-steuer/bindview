@@ -410,6 +410,18 @@ def test_the_surface_takes_axes_from_outside_or_makes_its_own():
     assert "opening" in given.svg and "component 1" not in given.svg and "components" not in given.data
 
 
+def test_an_axis_has_the_marks_to_read_a_scale_from():
+    from bindview.trajectory_views import _ticks
+
+    assert _ticks(-4.9, 4.4, 4) == [-4.0, -2.0, 0.0, 2.0, 4.0]                          # steps of 5 would leave the 0 alone
+    assert _ticks(-4.2, 3.1, 4) == [-4.0, -2.0, 0.0, 2.0] and _ticks(0.0, 1.0, 4) == [0.0, 0.5, 1.0]
+    rng = np.random.default_rng(3)
+    for lo, span in zip(rng.uniform(-50, 50, 2000), 10.0 ** rng.uniform(-2, 4, 2000)):
+        for most in (4, 5):
+            marks = _ticks(lo, lo + span, most)
+            assert 3 <= len(marks) <= 8 and lo - 1e-6 <= marks[0] and marks[-1] <= lo + span + 1e-6, (lo, span)
+
+
 def test_apart_says_how_well_the_cells_tell_the_states():
     of_frame = np.array(([0] * 5 + [1] * 5) * 8)
     assert apart(of_frame, of_frame.copy(), 2) == 1.0                            # a cell for each state
