@@ -200,7 +200,8 @@ print(sorted({r.method for r in plip.interactions}))              # how PLIP's r
   the antifolates' sites (methotrexate in DHFR, its salt bridge to Glu30), is a cation; a 2-aminopyrimidine, barely
   basic (imatinib's, which stacks on Phe811), is not.
 * **What it lacks.** No hydrogen is placed, and a hydrogen bond carries no angle in the table; `geometry=True`
-  checks the angles of the heavy atoms around it all the same. No water bridge. Partners of `ligand_contacts` are residues within 8 Å that have a template (the twenty amino acids and
+  checks the angles of the heavy atoms around it all the same. No water bridge, and that one was measured
+  before it was left out (below). Partners of `ligand_contacts` are residues within 8 Å that have a template (the twenty amino acids and
   the eight nucleotides) and metal ions: a cofactor, a modified residue or another ligand beside the ligand is
   no partner. The chain table has no π–cation, halogen or metal rows; a metal only takes hydrogen bonds away.
 * The thresholds for rings, cations, halogens and metals are PLIP's published defaults (Salentin et al., *Nucleic
@@ -282,6 +283,17 @@ are the ones that stack. The sixth is Leu704 in the androgen receptor, which PLI
 
 Barring the sulfur alone would leave 8 instead of 6, and 29 if nothing but N and O is barred; no variant of the
 rule loses any of the 62 both tables share.
+
+**A water bridge was tried and left out, on the numbers.** The rule tested was of the same kind: a water oxygen
+between 2.5 and 4.1 Å of an N or O of each side, the two of them 75° to 140° apart as seen from the water, and
+each leg judged as a hydrogen bond of its own. It finds all 9 of PLIP's water bridges — and 18 more that are the
+table's alone, 11 of them on residues PLIP reports with another kind of contact and 7 on residues it never names.
+Agreement over every kind then falls from 78 % to 74.5 %. Tightened to 100°–125° and 3.8 Å it has only 6 of its
+own, but finds 5 of the 9: 77.8 %. **No setting of the three numbers is better than having no rule at all**, so
+the table still has none. A water has two hydrogens and two lone pairs and they decide which of its neighbours it
+bridges; PLIP places them, bindview does not, and without them nearly any N and O at bridging distance around a
+water look bridged. A water bridge counted elsewhere still reaches a figure as a row of a table, as it always
+has.
 
 The angles were picked by measuring, not by custom. At 4.1 Å without them the table finds all 8 and its own rows
 go from 10 to 20; at 70° it finds all 8 and its own rows go to 13; at 80° one of the 32 both tables agree on falls

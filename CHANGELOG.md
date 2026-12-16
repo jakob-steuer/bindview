@@ -4,6 +4,10 @@
 
 ### Added
 
+- Water bridges were measured for the plain table and left out of it: a rule on the heavy atoms finds all 9 of
+  PLIP's and 18 more of its own, and no setting of its three numbers beats having no rule at all
+  ([reference.md](docs/reference.md) has them). Nothing changes; the limit is now a measured one.
+
 - `ligand_contacts(..., geometry=True)`: the two rules that separate the plain table from PLIP, asked for
   together. **A hydrogen bond** is judged by the angles as well as by the distance, and reaches 4.1 Å instead
   of 3.5 Å. No hydrogen is placed: the acceptor must lie 70° or more from every
