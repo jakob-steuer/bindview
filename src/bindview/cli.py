@@ -153,7 +153,7 @@ def build_parser() -> argparse.ArgumentParser:
     k.add_argument("--solvent-mark", choices=SOLVENT_MARKS, default="glow",
                    help="a predicted water on a glow, in a filled box with a heavy border, or in a thin broken "
                         "outline")
-    _confidence_arguments(r)
+    _confidence_arguments(r, ligand_ipsae=True)
     d = r.add_argument_group("what is drawn")
     d.add_argument("--style", choices=STYLES, default="detailed",
                    help="residues with the atoms that make the contacts (default), or as bubbles")
@@ -741,7 +741,7 @@ def _output_arguments(o: Any) -> None:
                    help="also write the figure as a graph of nodes and contacts (docs/graph-schema.md)")
 
 
-def _confidence_arguments(r: argparse.ArgumentParser) -> None:
+def _confidence_arguments(r: argparse.ArgumentParser, ligand_ipsae: bool = False) -> None:
     c = r.add_argument_group(
         "model confidence",
         "For predicted models. pLDDT is read from the B-factor column only where the file declares it\n"
@@ -753,6 +753,11 @@ def _confidence_arguments(r: argparse.ArgumentParser) -> None:
                    help="ipTM and pTM: AlphaFold 3's summary_confidences.json (found beside <job>_model.cif)")
     c.add_argument("--untrusted", action="store_true", help="mark the figure as from a model not to be read as a result")
     c.add_argument("--flag", metavar="TEXT", help="your verdict on the model, printed on the figure (e.g. 'grade C')")
+    if ligand_ipsae:
+        c.add_argument("--ipsae", action="store_true",
+                       help="work out ipSAE of the ligand from --pae: how well the model places the ligand as a "
+                            "whole, from 0 to 1, aligned on the protein and scored over every heavy atom of the "
+                            "ligand (d0 2 angstrom, no cut-off). Not ipTM, and not the score between two chains")
 
 
 def _confidence_kwargs(args: argparse.Namespace) -> dict[str, Any]:
@@ -855,12 +860,13 @@ def _render(args: argparse.Namespace) -> int:
     smiles = args.smiles
     if args.smiles_from:
         smiles = _smiles_from(args.smiles_from, structure)
+    _ipsae_has_pae(args)
     records = _interactions(args, structure, say)
     dia = Diagram.from_structure(structure, args.ligand, smiles=smiles, interactions=records,
                                  ionize_acids=not args.no_ionize, ensemble=args.ensemble,
                                  ligand_as=args.ligand_as, detail=args.detail, covalent=args.covalent, ions=args.ions,
                                  pae=None if not args.pae else args.pae[0] if len(args.pae) == 1 else args.pae,
-                                 **_confidence_kwargs(args))
+                                 ipsae=args.ipsae, **_confidence_kwargs(args))
     out = Path(args.output) if args.output else structure.with_name(f"{_stem(structure)}.{args.style}.svg")
     options: dict[str, Any] = dict(
         title=args.title, subtitle=args.subtitle, legend=not args.no_legend, notes=not args.no_notes,
@@ -1062,7 +1068,7 @@ def _interface(args: argparse.Namespace) -> int:
 
 def _ipsae_has_pae(args: argparse.Namespace) -> None:
     """``--ipsae`` is worked out from ``--pae``: said in the words of the command line, before anything is read."""
-    if args.ipsae not in (None, False) and not args.pae:
+    if getattr(args, "ipsae", None) not in (None, False) and not args.pae:
         raise BindviewError("--ipsae is worked out from the predicted aligned error: give it with --pae")
 
 

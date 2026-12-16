@@ -535,6 +535,35 @@ enters by its alpha carbon (a modified residue by the row of its CA), so a ligan
 several chains of a participant are one side; draws give the score of each and their median. No threshold and no
 verdict is attached.
 
+**ipSAE of a ligand** (`Diagram.from_structure(pae=..., ipsae=True)`, `render --ipsae`): the same idea for the
+partner the score above cannot take, and a rule of its own (Dunbrack 2026, bioRxiv
+[10.64898/2026.11.02.763449](https://doi.org/10.64898/2026.11.02.763449)). The model is aligned on one residue of
+the protein and **every heavy atom** of the ligand is scored as 1 / (1 + (PAE / d0)²); the value is the largest such
+mean over the protein's residues. Three things differ from the score between two chains: it is **one direction**,
+the protein's, and the reverse is neither reported nor compared (a ligand of a few atoms is a poor frame, and the
+larger of the two directions is what ipTM takes); there is **no cut-off**, so the whole ligand is scored; and
+**d0 is fixed at 2 Å**, where the other takes it from how many residues are below the cut-off. Its author chose
+2 Å on twenty complexes as the value that separated accurate from inaccurate models best. Every protein residue
+enters as a frame by its alpha carbon, so a water, an ion and a nucleotide are none; where a model has several
+protein chains they are pooled, which gives the best frame in any of them. A ligand that the model takes as a
+residue of a polymer is refused, with the score of an interface named instead. The reference program
+(`DunbrackLab/IPSAE2` 0.1.13, MIT, installed outside this repository) gives the same number to the six decimals it
+prints, on the prediction in the repository (`tests/test_ipsae.py`).
+
+| the ligand of a prediction | ligand ipTM, as the model states it | ipSAE of the ligand | aligned on | d0 |
+|---|---|---|---|---|
+| imatinib in c-Kit, Boltz-2 sample 0 (`kit_imatinib_boltz2`) | 0.99 | 0.93 | Ile669 of 313 residues | 2 Å |
+
+That prediction is a good one (imatinib lands 0.45 Å from the crystal), so the two numbers agree about it; what
+the table shows is the compression its author argues about, not a disagreement. Across the five samples of that
+prediction ipTM stays at 0.990 to 0.991 while ipSAE spreads over 0.927 to 0.939, because ipTM's d0 there is 6.5 Å,
+set by the 313 residues of the protein and not by the 37 atoms of the ligand. The preprint is not peer-reviewed and
+IPSAE2 is an alpha release whose numbers have moved between versions (the minimum d0 of the protein path went from
+1 to 2 Å in 0.1.13); its author writes that the parameterisation and the thresholds may depend on the system and
+the program, and that ions, pairs of ligands and nucleic acids are not yet systematically validated. bindview
+pins what it tests against, prints the score beside ipTM rather than in its place, and attaches **no threshold**:
+the ones published (0.5 for AlphaFold 3, 0.8 for Boltz-2) are per program.
+
 | open interface (plain table) | contacts | PAE of the contacts | pairs tagged, bold | ipSAE |
 |---|---|---|---|---|
 | `afdb_fah`, two domains of one chain | 13 | 1 Å | 0, 0 of 12 | 0.89 / 0.92 |

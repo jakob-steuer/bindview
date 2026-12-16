@@ -218,6 +218,20 @@ two = Interface(model, ["N-terminal domain=N", "catalytic domain=C"], interface_
 two.book(colour="pae")                                        # or "ipsae", or "plddt"
 ```
 
+ipTM is what the model says of its own interface, and for a prediction of one protein and one ligand it is the
+ligand's. `Diagram.from_structure(..., pae=..., ipsae=True)` (`bindview render --ipsae`) works out **ipSAE of the
+ligand** beside it, from 0 to 1: the model is aligned on one residue of the protein and every heavy atom of the
+ligand is scored by the predicted aligned error between the two. It stands under the title as `ligand ipSAE`, in
+`result.confidence["ligand_ipsae"]`, and the figure says in a footnote what it is. It is a rule of its own
+(Dunbrack 2026), not the score between two protein chains with a ligand put in: one direction, no PAE cut-off, and
+d0 fixed at 2 Å, where the length of the whole system would otherwise set it. bindview attaches no threshold to it.
+
+```python
+boltz = Diagram.from_structure("model.cif", "B:STI:1", interactions="distances",
+                               pae="pae_model_0.npz", ipsae=True)
+print(boltz.render().confidence["ligand_ipsae"]["value"])      # 0.927
+```
+
 `colour="ipsae"` and `colour="plddt"` colour the same figure by ipSAE or pLDDT. [Interfaces](#interfaces-pae-and-ipsae)
 writes the PAE on each contact and scores the whole interface with ipSAE; [Opened like a
 book](#opened-like-a-book-and-in-three-dimensions) explains the four panels.
@@ -227,6 +241,7 @@ book](#opened-like-a-book-and-in-three-dimensions) explains the four panels.
 | pLDDT | the file, only where it declares it (as AlphaFold's mmCIF does); or values you give: `plddt="bfactor"`, `Confidence.from_values` |
 | ipTM, pTM | AlphaFold 3's `summary_confidences.json` or `<job>_summary_confidences.json` beside the model; AlphaFold Server's numbered `<job>_summary_confidences_<n>.json` with `model_confidence=` (only the report pairs it by its number) |
 | PAE | `pae=`: a file of AlphaFold 3, Boltz or the AlphaFold database |
+| ipSAE | computed, where it is asked for: `Interface(..., ipsae=True)` between chains, `Diagram.from_structure(..., ipsae=True)` for a ligand |
 | your own verdict | `trusted=False` or `flag="grade C"`: a banner across the figure |
 
 ```python

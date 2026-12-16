@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Added
+
+- **ipSAE of a ligand** (`Diagram.from_structure(..., pae=..., ipsae=True)`, `bindview render --ipsae`): how well a
+  co-folding model places the ligand as a whole against the protein, from 0 to 1, beside the ipTM the model states.
+  It is the rule its author defines for a ligand (Dunbrack 2026, bioRxiv 10.64898/2026.11.02.763449), not the score
+  between two protein chains with a ligand put in: the model is aligned on one residue of the protein, every heavy
+  atom of the ligand is scored, there is no PAE cut-off, and d0 is fixed at 2 Å. One direction only. The number
+  stands under the title as `ligand ipSAE`, in `result.confidence["ligand_ipsae"]` and on the figure as
+  `data-ligand-ipsae`; a footnote says what it is. Off by default, and no figure changes without it. bindview
+  attaches no threshold: the published ones are per program. Checked against the reference program
+  (`DunbrackLab/IPSAE2` 0.1.13, MIT) on the prediction in the repository, to the six decimals it prints.
+- `testdata/kit_imatinib_boltz2/boltz/pae_input_model_0.npz`: the PAE matrix of that sample, rounded to 0.01 Å
+  (218 KB instead of 435 KB), so a ligand's PAE and its ipSAE have a real prediction to be tested on.
+
 - `Trajectory`: many frames of one complex, a simulation or more samples than an `Ensemble` can compare one by one. It finds the contacts of every frame once, keeps them as tables (`made`, `distance`, `contacts`, where the ligand lies in its pocket), and draws six figures from them with the diagram of one frame: `traj.render("movement")`, `"rows"`, `"states"`, `"played"`, `"network"` and `"surface"`. Each is one SVG that answers the pointer with a style sheet and no script; `interactive=False` is the figure for print. Which frame is in which state comes from outside (`States.read`, `States.from_labels`); `traj.poses()` is a first look where there are none. bindview reads no trajectory file: the frames come as an array, a `.npy` file, or a reader that gives one frame at a time (an MDAnalysis trajectory as it is), and the manual has the lines for MDAnalysis and mdtraj ("Many frames: a trajectory"). Nothing that existed changes.
 - `bindview book`, `bindview pocket` and `bindview sticks`: the figures in three dimensions from the command line, where they had been Python only (`Diagram.book()`, `Interface.book()`, `Diagram.pocket()`, `Diagram.sticks()`). A book is of a ligand with `--ligand` and of an interface with `--between`; the contacts are found as `bindview render` and `bindview interface` find them. Each keyword is a flag of the same name and default (`--colour`, `--panels`, `--frame-label` or `--no-frame-label`, `--resolution`, `--pictures`, `--surfaces`, `--show-chain`, `--absent`, `--lean`, `--kinds`, `--backdrop`, and so on; `--no-interactive`, since a book answers the pointer by default), and the file is the figure the Python call draws. An option of the other kind of book (`--frame-label` with `--between`) is refused, not ignored. Colours of your own, `colour={residue: kind}`, stay Python only. `--json` prints what the figure holds.
 - `bindview interface --distances-only`: the plain table of the heavy atoms between neighbouring participants, as `bindview.distance_table.interface_contacts()` gives it, so that an interface is drawn from the command line without PLIP, as every interface of the README is drawn in Python. `--absent`, `--absent-label` and `--absent-style` on `bindview interface`, as on `bindview render`. No figure changes.

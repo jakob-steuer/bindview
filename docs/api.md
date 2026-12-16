@@ -6,7 +6,7 @@ Written by `python scripts/build_api.py` from the library itself. In Python: `bi
 
 ## What goes in
 
-`Diagram.from_structure(structure, ligand, smiles=None, interactions=None, *, name=None, ionize_acids=True, plddt='auto', model_confidence='auto', trusted=None, flag=None, ensemble=None, ligand_as='auto', detail=None, covalent=False, pae=None, ions=False)`
+`Diagram.from_structure(structure, ligand, smiles=None, interactions=None, *, name=None, ionize_acids=True, plddt='auto', model_confidence='auto', trusted=None, flag=None, ensemble=None, ligand_as='auto', detail=None, covalent=False, pae=None, ipsae=False, ions=False)`
 
 | | |
 |---|---|
@@ -22,6 +22,7 @@ Written by `python scripts/build_api.py` from the library itself. In Python: `bi
 | `detail` | How much of a residue is drawn where it is drawn with atoms: `"box"` (no atoms: its name), `"backbone"`, `"sidechain"` or `"atoms"`. One level for both sides, or a mapping with one for the `"ligand"` (where it is drawn as a chain) and one for the `"protein"`. Only a residue that makes a directional contact is drawn with atoms: the part that makes the contact, and what the level adds to it. `None` (default) asks for no level: a residue of a ligand drawn as a chain is its box, and a residue of the protein is drawn as the style draws it. Not `ligand_as`, which says how the ligand is read. |
 | `covalent` | Look for covalent bonds between the ligand and a residue, as the file declares them and by distance, and draw them (`bindview.covalent`). Off unless asked for; a row of the kind `"covalent"` in `interactions` is drawn either way. |
 | `pae` | The model's matrix of predicted aligned errors (`bindview.pae`), as an `bindview.interface.Interface` takes it: AlphaFold 3's `confidences.json`, Boltz's `pae_*.npz`, or several. Each contact then has the PAE between its residue and the atoms of the ligand that make it (of a ligand that is a chain, the residue of it), drawn as a glow behind its line (`render(pae_colors=...)`). |
+| `ipsae` | Work out ipSAE of the ligand from `pae`: how well the model places *the ligand as a whole* against the protein, from 0 to 1 (`bindview.pae.ligand_ipsae`). Off unless asked for, and it needs `pae=`. It is a rule of its own, not the score of two protein chains with a ligand put in, and not ipTM: one direction, every heavy atom of the ligand, no PAE cut-off, d0 fixed at 2 Å. The figure has it under the title and says what it is; bindview gives no threshold for it. |
 | `ions` | Draw an ion that the model has between the ligand and the protein as the bridge it is, with the atoms of either that hold it (`bindview.ions`). Off unless asked for; where the model has none, none is predicted. |
 
 ## Options of render
@@ -109,7 +110,7 @@ A ligand, its named atoms, and the interactions resolved onto them.
 
 | | |
 |---|---|
-| `Diagram.from_structure(structure, ligand, smiles=None, interactions=None, *, name=None, ionize_acids=True, plddt='auto', model_confidence='auto', trusted=None, flag=None, ensemble=None, ligand_as='auto', detail=None, covalent=False, pae=None, ions=False)` | Build a diagram from a structure file. |
+| `Diagram.from_structure(structure, ligand, smiles=None, interactions=None, *, name=None, ionize_acids=True, plddt='auto', model_confidence='auto', trusted=None, flag=None, ensemble=None, ligand_as='auto', detail=None, covalent=False, pae=None, ipsae=False, ions=False)` | Build a diagram from a structure file. |
 | `.n_interactions` | How many contacts the diagram has. |
 | `.fingerprint(name=None)` | The per-(residue, interaction type) fingerprint of this complex (see `bindview.fingerprint`). |
 | `.unresolved` | The contacts that could not be attached to the ligand: they are not drawn, and the result says so. |

@@ -347,6 +347,19 @@ MULTIMER_KEPT = 2
 _trimer: dict[tuple, Any] = {}
 
 
+#: The ligand of a co-folding model, with the matrix of the sample the README draws: one protein chain
+#: (313 residues) and imatinib, whose 37 heavy atoms are 37 tokens of the matrix.
+BOLTZ_LIGAND = TESTDATA / "kit_imatinib_boltz2"
+
+
+def boltz_ligand(**kwargs):
+    """The Boltz-2 prediction of imatinib in c-Kit, with its PAE matrix (``testdata/kit_imatinib_boltz2``)."""
+    from bindview import Diagram
+
+    return Diagram.from_structure(BOLTZ_LIGAND / "model.cif.gz", "B:STI:1", interactions="distances",
+                                  pae=kwargs.pop("pae", BOLTZ_LIGAND / "boltz" / "pae_input_model_0.npz"), **kwargs)
+
+
 def trimer_file(kind: str, draw: int = 0) -> Path:
     """A file of the prediction as Boltz names it: ``model`` (the CIF), ``pae``, ``plddt``, ``pde``, ``confidence``."""
     if kind == "model":

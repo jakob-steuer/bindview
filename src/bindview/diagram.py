@@ -48,7 +48,7 @@ from .ions import bridges, holders, seat, with_ions, without_the_bridge
 from .layout import LayoutParams, LayoutResult, LigandField, audit_layout, layout_bodies, layout_key
 from .layout import engine as _engine
 from .ligand import Ligand, build_ligand
-from .pae import Pae, PaeDraws, pae_key, read_pae
+from .pae import (LIGAND_D0, LigandIpsae, Pae, PaeDraws, ligand_ipsae_of, pae_key, read_pae)
 from .residues import format_residue_label
 from .resolve import ResolvedInteraction, resolve_interactions
 from .scene import Group, Item, Paint, Rect, Scene, Span, Text, items_bounds
@@ -304,6 +304,9 @@ class Diagram:
         self._sites: list[SolventSite] | None = None
         #: The matrix of predicted aligned errors the contacts' values are from, where one was given.
         self.pae: "Pae | PaeDraws | None" = None
+        #: ipSAE of the ligand, where it was asked for (``ipsae=True``): one score per draw of the model
+        #: (:func:`bindview.pae.ligand_ipsae`). Empty where it was not asked for.
+        self.ipsae: "tuple[LigandIpsae, ...]" = ()
         #: What was drawn, each figure under its options and what the diagram was when it was drawn
         #: (:meth:`_drawn_from`), and under keys of their own the layouts it was drawn from (:meth:`_laid_out`).
         self._composed: dict[tuple, Any] = {}
@@ -319,7 +322,7 @@ class Diagram:
                        trusted: bool | None = None, flag: str | None = None,
                        ensemble: str | None = None, ligand_as: str = "auto",
                        detail: "str | Mapping[str, str | None] | None" = None, covalent: bool = False,
-                       pae: Any = None, ions: bool = False) -> "Diagram":
+                       pae: Any = None, ipsae: bool = False, ions: bool = False) -> "Diagram":
         """Build a diagram from a structure file.
 
         Parameters
@@ -397,6 +400,12 @@ class Diagram:
             ``pae_*.npz``, or several. Each contact then has the PAE between its residue and the atoms of the
             ligand that make it (of a ligand that is a chain, the residue of it), drawn as a glow behind its
             line (``render(pae_colors=...)``).
+        ipsae:
+            Work out ipSAE of the ligand from ``pae``: how well the model places *the ligand as a whole*
+            against the protein, from 0 to 1 (:func:`bindview.pae.ligand_ipsae`). Off unless asked for, and
+            it needs ``pae=``. It is a rule of its own, not the score of two protein chains with a ligand put
+            in, and not ipTM: one direction, every heavy atom of the ligand, no PAE cut-off, d0 fixed at 2 Å.
+            The figure has it under the title and says what it is; bindview gives no threshold for it.
         ions:
             Draw an ion that the model has between the ligand and the protein as the bridge it is, with the
             atoms of either that hold it (:mod:`bindview.ions`). Off unless asked for; where the model has
@@ -426,7 +435,7 @@ class Diagram:
         return cls._assemble(st, key, given, notes, smiles, interactions, name=name, ionize_acids=ionize_acids,
                              plddt=plddt, model_confidence=model_confidence, trusted=trusted, flag=flag,
                              ensemble=ensemble, ligand_as=ligand_as, source=source, detail=detail, covalent=covalent,
-                             pae=read_pae(pae, whole), ions=ions)
+                             pae=read_pae(pae, whole), ipsae=ipsae, ions=ions, matrix_of=whole)
 
     @classmethod
     def _assemble(cls, st: Structure, key: ResidueKey, given: tuple, notes: "Sequence[str]", smiles: "str | None",
@@ -435,7 +444,8 @@ class Diagram:
                   trusted: "bool | None" = None, flag: "str | None" = None, ensemble: "str | None" = None,
                   ligand_as: str = "auto", source: "str | None" = None,
                   detail: "str | Mapping[str, str | None] | None" = None, covalent: bool = False,
-                  pae: "Pae | PaeDraws | None" = None, ions: bool = False) -> "Diagram":
+                  pae: "Pae | PaeDraws | None" = None, ipsae: bool = False, ions: bool = False,
+                  matrix_of: "Structure | None" = None) -> "Diagram":
         """The second half of :meth:`from_structure`: from a structure in which the ligand is one
         residue (``key``), whether the file had it so or a chain, or the residues of one side of an
         interface, were merged into one (``given`` then holds what the file said of them)."""
@@ -504,6 +514,7 @@ class Diagram:
         out = cls(lig, resolved, structure=st, ligand_key=key, name=name, source=source, warnings=warnings,
                   confidence=confidence, ensemble=ensemble, ligand_as=ligand_as, detail=detail)
         out.pae = pae
+        out.ipsae = _ligand_ipsae(ipsae, pae, matrix_of if matrix_of is not None else st, key, bool(given))
         return out
 
     # ------------------------------------------------------------------ queries
@@ -755,6 +766,9 @@ class Diagram:
         if self.interactions:                            # never on a figure that says "nothing was found"
             drawable = drawable + [r for r in self.elsewhere if r.ligand is not None]
         extra_data: dict[str, Any] = {}
+        if conf is None and self._ipsae_data():
+            # Where there is no confidence record to carry it, the score is still what the figure says.
+            extra_data["ligand_ipsae"] = self._ipsae_data()
         if self.backend.decision.longest_run >= 2:
             # There is a chain of amino-acid residues in the ligand: say how it is drawn, and why.
             extra_data["ligand"] = describe_backend(self.backend)
@@ -1210,7 +1224,7 @@ class Diagram:
                           tuple(r.notes), r.absent) for r in contacts)
 
         backend = self.backend
-        held = (self.ligand, self.structure, self.confidence, self.pae, self.shares, backend,
+        held = (self.ligand, self.structure, self.confidence, self.pae, self.ipsae, self.shares, backend,
                 getattr(backend, "peptide", None), getattr(backend, "interface", None),
                 getattr(backend, "arrangement", None))
         return (rows(self.interactions), rows(self.elsewhere), self.name, self.ensemble, self.ligand_key,
@@ -1408,6 +1422,74 @@ class Diagram:
             sides = piece_sides([res.position for res in pep.residues if res.position in shown], partners)
         self.backend.shown, self.backend.sides = shown, sides
 
+    def _ipsae_said(self) -> "tuple[tuple[tuple[str, str], ...], dict[str, str]]":
+        """The ligand's ipSAE as it stands under the title: the number, and what the figure carries as data.
+
+        Nothing for an interface figure, which has a score of its own
+        (:meth:`bindview.interface.Interface.book`), and nothing where it was not asked for.
+        """
+        if not self.ipsae or self._interface is not None:
+            return (), {}
+        value = float(np.median([s.value for s in self.ipsae]))
+        data = {"ligand-ipsae": f"{value:.3f}", "ligand-ipsae-d0": f"{LIGAND_D0:g}"}
+        if len(self.ipsae) > 1:
+            data["ligand-ipsae-draws"] = str(len(self.ipsae))
+        return ((("ligand ipSAE", f"{value:.2f}"),), data)
+
+    def _ipsae_sentence(self) -> str:
+        """What the ligand's ipSAE is, in words: said on every figure that has the number, because the
+        number alone would be read as ipTM or as the score between two chains of protein. No threshold:
+        the ones published are per program, and bindview does not judge a model."""
+        if not self.ipsae or self._interface is not None:
+            return ""
+        value = float(np.median([s.value for s in self.ipsae]))
+        one = self.ipsae[0]
+        where = self._named(one.aligned) or "a residue of the protein"
+        said = (f"ipSAE of the ligand (Dunbrack 2026) is {value:.2f} of 1: how well the model places the ligand "
+                f"as a whole against the protein. The model is aligned on one residue of the protein and every "
+                f"one of the ligand's {one.atoms} heavy atoms is scored by the predicted aligned error between "
+                f"the two, with d0 fixed at {LIGAND_D0:g} \u00c5 and no cut-off; of the {one.residues} residues "
+                f"the best is {where}"
+                + (", in the first draw" if len(self.ipsae) > 1 else "")
+                + ". It is one direction, the protein's: it is neither ipTM, which the model states, nor the "
+                  "ipSAE of two chains of protein, which is scored both ways and takes its d0 from the number "
+                  "of residues.")
+        if len(self.ipsae) > 1:
+            each = ", ".join(f"{s.value:.2f}" for s in self.ipsae)
+            said += f" The value is the median of {len(self.ipsae)} draws of the model (draw by draw: {each})."
+        return said
+
+    def _named(self, aligned: "tuple[str, int] | None") -> str:
+        """A residue of the matrix as the figure names residues (``Ile669``), where the structure has it
+        under that chain and number; as ``A:669`` where it has not."""
+        if aligned is None:
+            return ""
+        chain, number = aligned
+        st = self.structure
+        key = next((k for k in st.residues() if (k.chain, k.number) == (chain, number)), None) if st else None
+        if st is None or key is None:
+            return f"{chain}:{number}"
+        return format_residue_label(st.residue_name(key), number, key.icode)
+
+    def _ipsae_data(self) -> dict[str, Any]:
+        """The ligand's ipSAE as plain data, with the rule it was worked out by."""
+        if not self.ipsae or self._interface is not None:
+            return {}
+        out: dict[str, Any] = {
+            "value": round(float(np.median([s.value for s in self.ipsae])), 3),
+            "aligned_on": self._named(self.ipsae[0].aligned) or None,
+            "aligned_on_in_the_matrix": (f"{self.ipsae[0].aligned[0]}:{self.ipsae[0].aligned[1]}"
+                                         if self.ipsae[0].aligned else None),
+            "ligand_atoms": self.ipsae[0].atoms, "frames": self.ipsae[0].residues,
+            "d0": LIGAND_D0, "cutoff": None,
+            "rule": "aligned on a residue of the protein and scored over every heavy atom of the ligand, "
+                    "one direction (Dunbrack 2026)",
+        }
+        if len(self.ipsae) > 1:
+            out.update({"draws": len(self.ipsae), "over_draws": "median",
+                        "by_draw": [round(s.value, 3) for s in self.ipsae]})
+        return out
+
     def _confidence_report(self, conf: Confidence, basis: "str | None" = None) -> dict[str, Any]:
         """Figure-level confidence as plain data, plus how the contacts fall into bands, each by the
         number it is drawn at (the one its record carries, else the lower of its two ends); and, where
@@ -1433,6 +1515,9 @@ class Diagram:
                 bands[band] = bands.get(band, 0) + 1
         report["contacts_by_band"] = {k: bands[k] for k in ("very_high", "confident", "low", "very_low") if k in bands}
         report["contact_plddt_range"] = [round(min(values), 1), round(max(values), 1)] if values else None
+        mine = self._ipsae_data()
+        if mine:
+            report["ligand_ipsae"] = mine
         return report
 
     def _footnotes(self, opts: RenderOptions, has_distances: bool, levels: "set[int] | None" = None,
@@ -1450,6 +1535,11 @@ class Diagram:
             ends = ("the two residues" if isinstance(self.backend, Polymer) else "the residue and the ligand")
             out.append(f"A contact stands on a glow in the colour of its PAE (predicted aligned error): how far off, in "
                        f"\u00e5ngstr\u00f6m, the model expects {ends} to be placed against each other. It is not pLDDT.")
+        ipsae_said = self._ipsae_sentence()
+        if ipsae_said:
+            # Not a note that can be switched off: it says what a number under the title means, and without
+            # it that number reads as ipTM, or as the score between two chains of protein.
+            out.append(ipsae_said)
         if by_colour:
             # What is coloured depends on what the figure is of: an interface has no ligand.
             what = ("a residue has the colour of its own value, on either side"
@@ -1570,10 +1660,13 @@ class Diagram:
         spine = isinstance(self.backend, Polymer) and self.backend.interface is not None
         more = (tuple(self.backend.interface.strip)
                 if isinstance(self.backend, Polymer) and self.backend.interface is not None else ())
+        mine, mine_data = self._ipsae_said()
+        more = more + mine
         strip = (_confidence_strip(conf, m.caption_font + 1.0, shown,
                                    names=(("residues around", "boxes" if self._interface.shape == "plane" else "column")
                                           if spine else ("pocket", "ligand")), more=more,
-                                   more_data=self._interface.strip_data if self._interface is not None else None)
+                                   more_data=(self._interface.strip_data if self._interface is not None
+                                              else mine_data or None))
                  if (conf is not None or shown is not None or more) else None)
         if strip is not None:
             said.append(" ".join("".join(s.text for s in strip[0]).split()))
@@ -1652,8 +1745,8 @@ class Diagram:
             frame = Rect(1.5, 1.5, width - 3.0, height - 3.0, Paint(stroke="warning", width=3.0, join="miter"))
             scene.items = [flag] + scene.items + [Group("model-flag-frame", [frame])]
         interface = self.backend.interface if isinstance(self.backend, Polymer) else None
-        if conf is not None or (interface is not None and interface.strip):
-            scene.description = _confidence_sentence(conf, interface)
+        if conf is not None or (interface is not None and interface.strip) or mine:
+            scene.description = _confidence_sentence(conf, interface, mine)
         return scene
 
     def _quality(self, scene: Scene, m: Metrics, opts: RenderOptions, layout: LayoutResult,
@@ -1743,6 +1836,32 @@ class Diagram:
 
 _SUB = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
 _SUP = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
+def _ligand_ipsae(asked: bool, pae: "Pae | PaeDraws | None", st: Structure, key: ResidueKey,
+                  is_chain: bool) -> "tuple[LigandIpsae, ...]":
+    """ipSAE of the ligand, where it was asked for: one score per draw of the model.
+
+    The frames are every residue of the model beside the ligand that has an alpha carbon, so a water, an
+    ion and a nucleotide are none, and the ligand is scored atom by atom (:func:`bindview.pae.ligand_ipsae`).
+    """
+    from .errors import BindviewError
+    from .exposure import WATER_NAMES
+
+    if asked is False or asked is None:
+        return ()
+    if not isinstance(asked, bool):
+        raise BindviewError(f"ipsae={asked!r}: the ipSAE of a ligand is asked for with True, and has no PAE cut-off "
+                            f"to give it; its d0 is fixed at {LIGAND_D0:g} \u00c5 (bindview.pae.LIGAND_D0)")
+    if pae is None:
+        raise BindviewError("the ipSAE of a ligand is computed from the model's matrix of predicted aligned errors, "
+                            "and none was given: hand it in with pae=")
+    if is_chain:
+        raise BindviewError("the ligand of this figure is a chain, and the ipSAE of a ligand is worked out over the "
+                            "atoms of one molecule: for two chains it is the score of an interface that is defined "
+                            "(Interface(..., ipsae=True))")
+    protein = [k for k in st.residues() if k != key and st.residue_name(k).upper() not in WATER_NAMES]
+    return ligand_ipsae_of(pae, protein, key, st)
 
 
 def _give_pae(resolved: "Sequence[ResolvedInteraction]", pae: "Pae | PaeDraws", lig: Ligand, st: Structure,
@@ -1916,12 +2035,14 @@ def _confidence_strip(conf: "Confidence | None", size: float, burial: "Burial | 
     return tuple(spans), size, width, data
 
 
-def _confidence_sentence(conf: "Confidence | None", interface: Any = None) -> str:
+def _confidence_sentence(conf: "Confidence | None", interface: Any = None,
+                         more: "Sequence[tuple[str, str]]" = ()) -> str:
     """The same evidence as one plain sentence, for the SVG description.
 
     ``interface`` is what an interface figure says about itself: it has
     neither pocket nor ligand, and its predicted aligned error and what that
     means for the figure belong in the sentence as much as under the title.
+    ``more`` is what else stands under the title (the ligand's ipSAE).
     """
     bits = []
     m = conf.model if conf is not None else None
@@ -1936,6 +2057,7 @@ def _confidence_sentence(conf: "Confidence | None", interface: Any = None) -> st
                     else f"mean pLDDT {conf.ligand_plddt:.0f} of {whole}")
     if interface is not None:
         bits.extend(f"{label} {value}" for label, value in interface.strip)
+    bits.extend(f"{label} {value}" for label, value in more)
     text = "Predicted model: " + ", ".join(bits) + "." if bits else ""
     if conf is not None and conf.marked:
         verdict = f" ({m.flag})" if m is not None and m.flag else ""

@@ -40,9 +40,12 @@ expected rather than taken for one. The predicted distance error (PDE, Boltz's
 it has no frame of reference, and is not a second opinion on PAE. pLDDT
 (``plddt_*.npz``) is about one residue.
 
-One number is worked out from the matrix here and is not a model's own: **ipSAE**
-(:func:`ipsae`), a score of how well two sides of a complex are placed against
-each other. It is computed only where a caller asks for it.
+Two numbers are worked out from the matrix here and are not a model's own, each
+only where a caller asks for it. **ipSAE** (:func:`ipsae`) is a score of how well
+two chains of protein are placed against each other. **ipSAE of a ligand**
+(:func:`ligand_ipsae`) is the score its author defines for a partner the first
+cannot take, and is not the same rule: one direction, every heavy atom of the
+ligand, no cut-off, and a fixed d0.
 """
 
 from __future__ import annotations
@@ -66,7 +69,7 @@ if TYPE_CHECKING:  # pragma: no cover
 __all__ = ["Pae", "PaeDraws", "PAE_SHOWN", "PAE_STRONG", "PAE_BANDS", "pae_band", "pae_tag", "pae_shown", "tokens_of",
            "read_pae",
            "match_chains", "model_beside", "SAME_FIT", "Ipsae", "OneWay", "IPSAE_CUTOFF", "ipsae", "ipsae_d0",
-           "ipsae_of"]
+           "ipsae_of", "LigandIpsae", "LIGAND_D0", "ligand_ipsae", "ligand_ipsae_of"]
 
 #: A contact whose PAE, rounded to a whole ångström, is below this carries no tag: below it the
 #: relative placement of two residues is customarily read as confident.
@@ -988,4 +991,112 @@ def ipsae_of(pae: "Pae | PaeDraws", first: "Iterable[ResidueKey]", second: "Iter
     if isinstance(pae, Pae):
         return (_ipsae(pae, first, second, cutoff, structure),)
     return tuple(_ipsae(draw, first, second, cutoff, structure, names)
+                 for draw, names in zip(pae.draws, pae.assignments))
+
+
+# ---------------------------------------------------------------------------
+# ipSAE of a ligand: another rule, for a partner the protein score cannot take
+# ---------------------------------------------------------------------------
+
+#: The length scale (d0) of the ipSAE of a ligand, in ångström. It is **fixed**, where the score between
+#: two chains of protein takes it from how many residues are below the cut-off: a ligand of 8 to 70 atoms
+#: would otherwise be scored on the length of the whole system. Dunbrack (2026) chose 2 Å on twenty
+#: complexes, as the value that separated accurate from inaccurate models best for AlphaFold 3 and still
+#: separated them for Boltz-2.
+LIGAND_D0 = 2.0
+
+
+@dataclass(frozen=True)
+class LigandIpsae:
+    """ipSAE between a protein and a ligand in one predicted model (:func:`ligand_ipsae`)."""
+
+    value: float
+    #: The protein residue the model is aligned on for that value, as chain and number in the matrix.
+    aligned: "tuple[str, int] | None" = None
+    #: Heavy atoms of the ligand that were scored: all of them.
+    atoms: int = 0
+    #: Protein residues that were tried as the frame of the model.
+    residues: int = 0
+    #: The mean PAE, in ångström, from that residue to the ligand's atoms (the score's own iPAE).
+    pae: "float | None" = None
+    d0: float = LIGAND_D0
+
+
+def _ligand_rows(pae: Pae, ligand: ResidueKey, structure: "Structure | None" = None,
+                 names: "dict[str, str] | None" = None) -> list[int]:
+    """The rows of the matrix that stand for the ligand's heavy atoms, one each, in the order of the file."""
+    index: dict[tuple[str, int, str], list[int]] = {}
+    for i, (chain, number) in enumerate(zip(pae.chains, pae.numbers)):
+        index.setdefault((chain, number, pae.icodes[i] if pae.icodes else ""), []).append(i)
+    chain = names.get(ligand.chain, ligand.chain) if names else ligand.chain
+    icode = ligand.icode if pae.icodes else ""
+    found = index.get((chain, ligand.number, icode)) or []
+    if not found and pae._number_alone:
+        found = next((rows for (_, number, code), rows in index.items()
+                      if (number, code) == (ligand.number, icode)), [])
+    where = pae.source or "the PAE matrix"
+    if not found:
+        raise BindviewError(f"{where} has no row for the ligand {ligand.chain}:{ligand.number}{ligand.icode}: its "
+                            f"rows are of chains {', '.join(repr(n) for n in sorted(set(pae.chains)))}, residue "
+                            f"numbers {min(pae.numbers)} to {max(pae.numbers)}")
+    heavy = [a for a in structure.residue_atoms(ligand) if a.element not in ("H", "D")] if structure else []
+    if len(found) < 2 or (heavy and len(heavy) != len(found)):
+        raise BindviewError(f"the ipSAE of a ligand is worked out over the ligand's atoms, and {where} has "
+                            f"{len(found)} row{'s' if len(found) != 1 else ''} for this one"
+                            + (f", not the {len(heavy)} of its heavy atoms" if heavy and len(found) >= 2 else "")
+                            + ": the model takes it as a residue of a polymer, not atom by atom. Between chains "
+                              "the score of an interface is the one to ask for (Interface(..., ipsae=True))")
+    return found
+
+
+def ligand_ipsae(pae: Pae, protein: "Iterable[ResidueKey]", ligand: ResidueKey,
+                 structure: "Structure | None" = None, names: "dict[str, str] | None" = None) -> LigandIpsae:
+    """ipSAE between the residues ``protein`` and the ligand ``ligand``, from one PAE matrix.
+
+    This is the score Dunbrack defines for a ligand (2026, "Rēs ipSAE adhūc loquuntur"), which is **not**
+    the rule of :func:`ipsae` with a ligand put in. The model is aligned on a protein residue i, and the
+    terms ``1 / (1 + (PAE[i][j] / d0)**2)`` of every heavy atom j of the ligand are averaged; the score is
+    the largest such average over the residues i, and runs from 0 to 1. Three things differ from the score
+    between two chains of protein:
+
+    * **One direction.** The model is aligned on the protein and the ligand is scored, never the reverse,
+      and the two are not compared: a ligand of a few atoms makes a poor frame, and the other direction
+      lets one well-placed atom carry the score, which is what ipTM does.
+    * **No cut-off.** Every atom of the ligand is scored, where the protein score keeps the pairs below
+      10 Å. The whole ligand is the thing placed.
+    * **d0 is fixed** at :data:`LIGAND_D0`, where the protein score takes it from how many residues are
+      below the cut-off.
+
+    Every protein residue enters as a frame by its alpha carbon, as in :func:`ipsae`; ``structure`` is the
+    model the matrix belongs to. Where the model has several protein chains they are pooled, so the score
+    is the best frame in any of them: the reference program scores each chain against the ligand on its own,
+    and the largest of its numbers is this one. The ligand must be what a co-folding model takes atom by
+    atom; a chain is refused, and belongs to :class:`~bindview.interface.Interface`.
+    """
+    rows, _, _ = _residue_rows(pae, protein, structure, names)
+    cols = _ligand_rows(pae, ligand, structure, names)
+    where = pae.source or "the PAE matrix"
+    if not rows:
+        raise BindviewError(f"{where} has no row for a residue with an alpha carbon beside the ligand: the ipSAE of "
+                            f"a ligand is the model aligned on a residue of the protein and scored over the ligand")
+    if set(rows) & set(cols):
+        raise BindviewError("the ligand is among the residues the model would be aligned on: it is scored, not a frame")
+    block = np.asarray(pae.matrix[np.ix_(rows, cols)], dtype=float)
+    if not np.isfinite(block).all():
+        raise BindviewError(f"{where} has no value for every atom of the ligand, and the whole ligand is what this "
+                            f"score is of: it cannot be worked out from part of one")
+    values = (1.0 / (1.0 + (block / LIGAND_D0) ** 2)).mean(axis=1)
+    best = int(np.argmax(values))
+    row = rows[best]
+    return LigandIpsae(float(values[best]), (pae.chains[row], pae.numbers[row]), len(cols), len(rows),
+                       float(block[best].mean()))
+
+
+def ligand_ipsae_of(pae: "Pae | PaeDraws", protein: "Iterable[ResidueKey]", ligand: ResidueKey,
+                    structure: "Structure | None" = None) -> tuple[LigandIpsae, ...]:
+    """:func:`ligand_ipsae` of one matrix, or of every draw of a model in the order the draws were given."""
+    protein = list(protein)
+    if isinstance(pae, Pae):
+        return (ligand_ipsae(pae, protein, ligand, structure),)
+    return tuple(ligand_ipsae(draw, protein, ligand, structure, names)
                  for draw, names in zip(pae.draws, pae.assignments))
