@@ -4,16 +4,21 @@
 
 ### Added
 
-- `ligand_contacts(..., geometry=True)`: a hydrogen bond judged by the angles as well as by the distance, and
-  reaching 4.1 Å for it instead of 3.5 Å. No hydrogen is placed: the acceptor must lie 70° or more from every
+- `ligand_contacts(..., geometry=True)`: the two rules that separate the plain table from PLIP, asked for
+  together. **A hydrogen bond** is judged by the angles as well as by the distance, and reaches 4.1 Å instead
+  of 3.5 Å. No hydrogen is placed: the acceptor must lie 70° or more from every
   bond of the donor and the donor as far from every bond of the acceptor, so that a hydrogen could point from
   the one at the other, with bonds taken as the heavy atoms within 1.75 Å in a residue and 1.65 Å across one. A
   ligand without a SMILES is judged too. Measured on the thirteen cases: it finds all 8 hydrogen bonds PLIP has
   and the distance alone misses, loses none of the 32 both tables agree on, and the rows only the table has go
-  from 10 to 13; agreement on hydrogen bonds goes from 64 % to 76 %, and over every kind from 63 % to 67 %. The
-  two angles were chosen on those numbers. Off by default, no other kind of contact moves with it, and every
-  figure drawn so far is drawn the same. `contact_table` and `interface_contacts` do not take it yet: the
-  repository holds no table of PLIP's for an interface to choose angles against.
+  from 10 to 13. **A hydrophobic contact** needs a carbon with nothing but carbon and hydrogen bonded to it,
+  which is PLIP's rule, where the plain table bars only a carbon bonded to N or O and so counts the carbons
+  beside a methionine's or a cysteine's sulfur: of the 29 hydrophobic contacts that were the table's alone, 23
+  go, all 62 the two tables shared stay, and barring the sulfur alone would leave 8 instead of 6. Together the
+  two lift the agreement with PLIP from 63 % to 78 %, and nothing the two tables agreed on is lost on the way.
+  The angles and the rule were chosen on those numbers. Off by default, no other kind of contact moves with it,
+  and every figure drawn so far is drawn the same. `contact_table` and `interface_contacts` do not take it yet:
+  the repository holds no table of PLIP's for an interface to choose anything against.
 
 - `scripts/compare_detection.py` and `tests/test_detection_gap.py`: what the plain distance table finds, measured
   against the tables PLIP wrote for the same thirteen models and held in `tests/data/detection-gap.json`. 106 of

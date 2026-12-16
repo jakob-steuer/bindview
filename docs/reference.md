@@ -206,15 +206,24 @@ print(sorted({r.method for r in plip.interactions}))              # how PLIP's r
 * The thresholds for rings, cations, halogens and metals are PLIP's published defaults (Salentin et al., *Nucleic
   Acids Res.* 2015); the code is not PLIP's.
 
-**Angles instead of distance alone: `ligand_contacts(..., geometry=True)`.** Off by default, and it moves no kind
-of contact but the hydrogen bond. It reaches `GEOMETRY_HBOND` (4.1 Å, PLIP's own cut-off) in place of `HBOND`
+**The sharper rules: `ligand_contacts(..., geometry=True)`.** Off by default. It moves two kinds of contact, the
+hydrogen bond and the hydrophobic one, and leaves every other where it was.
+
+*The hydrogen bond* reaches `GEOMETRY_HBOND` (4.1 Å, PLIP's own cut-off) in place of `HBOND`
 (3.5 Å), and asks that the heavy atoms leave room for the hydrogen nobody placed: the acceptor must lie
 `AT_DONOR` (70°) or more from every bond of the donor, and the donor `AT_ACCEPTOR` (70°) or more from every bond
 of the acceptor. Where either atom may donate, one direction that holds is enough. A bond is a heavy atom within
 `BONDED` (1.75 Å) in the same residue or within `LINKED` (1.65 Å) in another, which is the peptide bond and the
-nucleotide's; no bond orders are needed, so a ligand without a SMILES is judged too. The two angles were chosen
-on the numbers below and on nothing else. `contact_table` and `interface_contacts` do not take it: there is no
-table of PLIP's for an interface in the repository to choose them against.
+nucleotide's; no bond orders are needed, so a ligand without a SMILES is judged too.
+
+*The hydrophobic contact* then asks for a carbon with nothing but carbon and hydrogen bonded to it
+(`GREASY_BARS_SHARP`, within `GREASY_BOND`, 2.2 Å), which is PLIP's rule. The plain table bars only a carbon
+bonded to N or O (`GREASY_BARS`), and so counts the carbons beside a methionine's or a cysteine's sulfur, which
+is where the two tables differ most.
+
+The angles and the rule were chosen on the numbers below and on nothing else. `contact_table` and
+`interface_contacts` do not take the keyword: there is no table of PLIP's for an interface in the repository to
+choose anything against.
 
 **Against PLIP on the thirteen single cases.** `python scripts/compare_detection.py` prints this table,
 `tests/data/detection-gap.json` holds it and `tests/test_detection_gap.py` keeps it: a change to the plain table
@@ -254,15 +263,25 @@ residue, which is what a figure draws of it:
   celecoxib's sulfonamide) are not in PLIP's tables.
 * Thirteen cases are a small sample, all crystal structures of drug-like ligands.
 
-**The same with `geometry=True`.** Only the hydrogen bonds move, and every one of PLIP's is then found:
+**The same with `geometry=True`.** Two kinds move; every hydrogen bond of PLIP's is then found, and the
+hydrophobic contacts that were the table's alone nearly all go:
 
 | kind | PLIP's rows | the table's rows | the pair in both | PLIP's alone | the table's alone |
 |---|---|---|---|---|---|
 | hydrogen bond | 41 | 68 | 40 | 0 | 13 |
+| hydrophobic | 71 | 68 | 62 | 0 | 6 |
 
-114 of the 170 pairs are in both tables, 67 %, where the distance alone gives 106 of 167, 63 %. On hydrogen bonds
-alone the agreement goes from 64 % to 76 %. What is left to PLIP is 9 water bridges, 2 π-stacking rows and 1 salt
-bridge, none of which an angle can reach.
+114 of the 147 pairs are in both tables, **78 %**, where the distance alone gives 106 of 167, 63 %. Nothing that
+the two tables agreed on is lost on the way. What is left to PLIP is 9 water bridges, 2 π-stacking rows and 1
+salt bridge, which no angle and no carbon rule can reach.
+
+Five of the 6 hydrophobic contacts still the table's own are on a phenylalanine that **both** tables also report
+as π-stacking (Phe131 of carbonic anhydrase, Phe623 of the glucocorticoid receptor three times, Phe811 of c-Kit):
+PLIP drops a hydrophobic contact where it has found a stacking, and bindview drops it only where the two rings
+are the ones that stack. The sixth is Leu704 in the androgen receptor, which PLIP does not report at all.
+
+Barring the sulfur alone would leave 8 instead of 6, and 29 if nothing but N and O is barred; no variant of the
+rule loses any of the 62 both tables share.
 
 The angles were picked by measuring, not by custom. At 4.1 Å without them the table finds all 8 and its own rows
 go from 10 to 20; at 70° it finds all 8 and its own rows go to 13; at 80° one of the 32 both tables agree on falls

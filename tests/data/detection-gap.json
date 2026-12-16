@@ -114,7 +114,7 @@
     "apart": {
       "hbond_beyond_reach": 0,
       "hbond_cutoff": 4.1,
-      "hydrophobic_on_untouched": 22
+      "hydrophobic_on_untouched": 1
     },
     "cases": [
       {
@@ -122,24 +122,24 @@
         "case": "ar_bicalutamide",
         "plip": 11,
         "plip_only": 1,
-        "table": 18,
-        "table_only": 6
+        "table": 14,
+        "table_only": 2
       },
       {
         "both": 8,
         "case": "ar_r1881",
         "plip": 10,
         "plip_only": 1,
-        "table": 11,
-        "table_only": 3
+        "table": 10,
+        "table_only": 2
       },
       {
         "both": 5,
         "case": "ca2_celecoxib",
         "plip": 5,
         "plip_only": 0,
-        "table": 11,
-        "table_only": 3
+        "table": 10,
+        "table_only": 2
       },
       {
         "both": 10,
@@ -154,56 +154,56 @@
         "case": "egfr_osimertinib",
         "plip": 10,
         "plip_only": 0,
-        "table": 9,
-        "table_only": 1
+        "table": 8,
+        "table_only": 0
       },
       {
         "both": 11,
         "case": "gr_azd5423",
         "plip": 13,
         "plip_only": 0,
-        "table": 17,
-        "table_only": 4
+        "table": 14,
+        "table_only": 1
       },
       {
         "both": 11,
         "case": "gr_azd9567",
         "plip": 15,
         "plip_only": 1,
-        "table": 16,
-        "table_only": 4
+        "table": 14,
+        "table_only": 2
       },
       {
         "both": 7,
         "case": "gr_budesonide",
         "plip": 10,
         "plip_only": 2,
-        "table": 16,
-        "table_only": 6
+        "table": 13,
+        "table_only": 3
       },
       {
         "both": 7,
         "case": "gr_desciclesonide",
         "plip": 10,
         "plip_only": 2,
-        "table": 14,
-        "table_only": 3
+        "table": 12,
+        "table_only": 1
       },
       {
         "both": 10,
         "case": "gr_dexamethasone",
         "plip": 10,
         "plip_only": 0,
-        "table": 15,
-        "table_only": 3
+        "table": 13,
+        "table_only": 1
       },
       {
         "both": 10,
         "case": "gr_mometasone",
         "plip": 11,
         "plip_only": 1,
-        "table": 15,
-        "table_only": 5
+        "table": 11,
+        "table_only": 1
       },
       {
         "both": 1,
@@ -236,7 +236,7 @@
       "hydrophobic": {
         "both": 62,
         "plip_only": 0,
-        "table_only": 29
+        "table_only": 6
       },
       "metal": {
         "both": 0,
@@ -275,7 +275,7 @@
       },
       "hydrophobic": {
         "plip": 71,
-        "table": 91
+        "table": 68
       },
       "metal": {
         "plip": 0,
@@ -302,8 +302,8 @@
       "both": 114,
       "plip": 141,
       "plip_only": 12,
-      "table": 177,
-      "table_only": 44
+      "table": 154,
+      "table_only": 21
     }
   },
   "kinds": {

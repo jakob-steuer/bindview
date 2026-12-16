@@ -119,11 +119,14 @@ Path("imatinib.plain.tsv").write_text(as_tsv(ligand_contacts(kit, "STI", meta["s
 with_angles = ligand_contacts(kit, "STI", meta["smiles"], geometry=True)      # 4.1 A and the angles
 ```
 
-`geometry=True` judges a hydrogen bond by the angles as well as by the distance, and reaches 4.1 Å for it instead
-of 3.5. No hydrogen is placed even then: the test is whether the heavy atoms leave room for one to point from the
-donor at the acceptor. On the thirteen cases of the repository it finds every hydrogen bond PLIP finds, loses none
-that both tables had, and has three more of its own ([reference.md](reference.md) has the numbers and the angles).
-It changes no other kind of contact and is off by default, so nothing drawn before it is drawn differently.
+`geometry=True` asks the two sharper rules. A hydrogen bond is then judged by the angles as well as by the
+distance and reaches 4.1 Å instead of 3.5: no hydrogen is placed even then, the test being whether the heavy atoms
+leave room for one to point from the donor at the acceptor. A hydrophobic contact then needs a carbon with nothing
+but carbon and hydrogen bonded to it, where the plain table bars only a carbon bonded to N or O and so counts the
+ones beside a methionine's sulfur. On the thirteen cases of the repository the two together find every hydrogen
+bond PLIP finds, drop 23 of the 29 hydrophobic contacts that were the table's alone, keep every contact the two
+tables shared, and lift the agreement from 63 % to 78 % ([reference.md](reference.md) has the numbers). No other
+kind of contact moves, and it is off by default, so nothing drawn before it is drawn differently.
 
 ```bash
 bindview render testdata/kit_imatinib/model.cif.gz --ligand STI --smiles-from meta.json --distances-only -o plain.svg

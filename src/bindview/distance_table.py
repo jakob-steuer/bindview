@@ -36,8 +36,9 @@ A ligand atom is named as bindview names it in a chain ligand: ``63/OE1`` is ato
 ion. It goes by the positions of the heavy atoms and by what the ligand is (its rings, its charged
 groups, which of its atoms carry a hydrogen), and so has what the chain table leaves out: a cation over a
 ring, a halogen bond, a metal, and stacking without being asked. It places no hydrogen and knows no water
-bridge; with ``geometry=True`` it reaches 4.1 A for a hydrogen bond and asks that the heavy atoms leave room
-for the hydrogen it did not place, which is off by default. As in the chain table, two atoms that hold one
+bridge; with ``geometry=True``, which is off by default, it reaches 4.1 A for a hydrogen bond and asks that the
+heavy atoms leave room for the hydrogen it did not place, and counts a carbon as hydrophobic only where nothing
+but carbon and hydrogen is bonded to it. As in the chain table, two atoms that hold one
 metal (a sulfonamide's nitrogen and a histidine's on one zinc) have no hydrogen bond between them. It is cruder than PLIP, whose
 tables it was measured against, and is there for when PLIP is not: its numbers are in docs/reference.md.
 
@@ -68,6 +69,10 @@ HBOND, SALT, GREASY = 3.5, 4.0, 4.0
 # nobody placed. A bond of the heavy atoms is 1.75 A within a residue and 1.65 A across one (the peptide bond).
 GEOMETRY_HBOND, AT_DONOR, AT_ACCEPTOR = 4.1, 70.0, 70.0
 BONDED, LINKED = 1.75, 1.65
+# A carbon is no longer a hydrophobic one once it is bonded to one of these. The plain table bars N and O;
+# with ``geometry=True`` it bars every atom but carbon and hydrogen, as PLIP does. ``GREASY_BOND`` is a bond
+# from a carbon to a heavier atom, the longest of them C-I.
+GREASY_BARS, GREASY_BARS_SHARP, GREASY_BOND = ("N", "O"), ("N", "O", "S", "P", "SE", "F", "CL", "BR", "I"), 2.2
 COLUMNS = ("interaction_type", "residue_number", "residue_name", "chain", "insertion_code", "protein_atom",
            "ligand_atom", "distance", "angle", "ligand_is_donor", "protein_atoms", "ligand_atoms")
 
@@ -417,19 +422,24 @@ def ligand_contacts(structure: Structure, ligand: "str | ResidueKey | tuple[str,
     have no hydrogen bond between them, however near they are: both hold that metal, be it an ion beside the
     ligand, an atom of another residue (a haem's iron) or an atom of the ligand itself.
 
-    ``geometry=True`` judges a **hydrogen bond** by angles as well as by distance, and no other kind of contact
-    changes with it. It reaches ``GEOMETRY_HBOND`` (4.1 A, which is PLIP's own cut-off) instead of ``HBOND``
-    (3.5 A), and asks that a hydrogen nobody placed could still point from the donor to the acceptor: the
-    acceptor must lie ``AT_DONOR`` (70 degrees) or more from every bond of the donor, and the donor as far
-    from every bond of the acceptor. Where either atom may donate, one direction that holds is enough. Bonds
-    are the heavy atoms within ``BONDED`` (1.75 A) of it in its own residue and within ``LINKED`` (1.65 A) in
-    another, which is the peptide bond and the nucleotide's.
+    ``geometry=True`` sharpens two kinds of contact and leaves every other one where it was.
 
-    Measured on the thirteen cases of the repository (``scripts/compare_detection.py``): it finds all 8 of the
-    hydrogen bonds PLIP has and the distance alone misses, loses none of the 32 both tables agree on, and the
-    rows only the table has go from 10 to 13. Agreement with PLIP on hydrogen bonds, residue by residue, goes
-    from 64 % to 76 %. The angles were chosen on those numbers and on nothing else; the default is the table
-    as it was.
+    A **hydrogen bond** is then judged by angles as well as by distance, and reaches ``GEOMETRY_HBOND`` (4.1 A,
+    which is PLIP's own cut-off) instead of ``HBOND`` (3.5 A): a hydrogen nobody placed must still be able to
+    point from the donor to the acceptor, so the acceptor lies ``AT_DONOR`` (70 degrees) or more from every
+    bond of the donor and the donor as far from every bond of the acceptor. Where either atom may donate, one
+    direction that holds is enough. Bonds are the heavy atoms within ``BONDED`` (1.75 A) of it in its own
+    residue and within ``LINKED`` (1.65 A) in another, which is the peptide bond and the nucleotide's.
+
+    A **hydrophobic contact** then needs a carbon with nothing but carbon and hydrogen bonded to it
+    (``GREASY_BARS_SHARP``, within ``GREASY_BOND``), which is PLIP's rule, where the plain table bars only a
+    carbon bonded to N or O (``GREASY_BARS``) and so counts the ones beside a methionine's sulfur.
+
+    Measured on the thirteen cases of the repository (``scripts/compare_detection.py``): every hydrogen bond
+    PLIP has is found, where the distance alone misses 8 of them, and the hydrogen bonds only the table has go
+    from 10 to 13; the hydrophobic contacts only the table has go from 29 to 6, and all 62 that both tables
+    had are kept. Agreement over every kind goes from 63 % to 78 %. The angles and the rule were chosen on
+    those numbers and on nothing else; the default is the table as it was.
     """
     from rdkit import Chem
 
@@ -464,9 +474,14 @@ def ligand_contacts(structure: Structure, ligand: "str | ResidueKey | tuple[str,
         if np.linalg.norm(at[:, None, :] - xyz[None, :, :], axis=2).min() <= _REACH:
             partners.append((k, name, heavy))
     polar = np.array([a.xyz for a in structure.atoms if a.element in ("N", "O")], dtype=float).reshape(-1, 3)
+    # With ``geometry=True`` a carbon counts only where nothing but carbon and hydrogen is bonded to it.
+    barred = np.array([a.xyz for a in structure.atoms if a.element.upper() in GREASY_BARS_SHARP],
+                      dtype=float).reshape(-1, 3) if geometry else polar
+    away = GREASY_BOND if geometry else 1.7
 
     def greasy(atom: Any) -> bool:
-        return atom.element == "C" and not (len(polar) and (np.linalg.norm(polar - np.array(atom.xyz), axis=1) < 1.7).any())
+        return atom.element == "C" and not (len(barred) and
+                                            (np.linalg.norm(barred - np.array(atom.xyz), axis=1) < away).any())
 
     def row(kind: str, k: ResidueKey, name: str, distance: float, **more: object) -> dict[str, object]:
         out: dict[str, object] = {
@@ -623,8 +638,9 @@ def ligand_contacts(structure: Structure, ligand: "str | ResidueKey | tuple[str,
             rows.extend(row("metal", k, name, float(dist[i, j]), protein_atom=b.name, ligand_atom=lig.names[i])
                         for j, b in enumerate(heavy) if b.element in ("N", "O", "S") and dist[i, j] <= METAL)
         # 3: carbon to carbon, the closest pair of a residue
+        bars = GREASY_BARS_SHARP if geometry else GREASY_BARS
         mine = [i for i in range(len(xyz)) if symbol[i] == "C"
-                and not any(n.GetSymbol() in ("N", "O") for n in mol.GetAtomWithIdx(i).GetNeighbors())]
+                and not any(n.GetSymbol().upper() in bars for n in mol.GetAtomWithIdx(i).GetNeighbors())]
         theirs = [j for j, b in enumerate(heavy) if greasy(b)]
         if mine and theirs:
             sub = dist[np.ix_(mine, theirs)]

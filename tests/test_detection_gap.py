@@ -102,14 +102,41 @@ def test_geometry_loses_nothing_the_two_tables_agreed_on():
         assert {k for k in plip & plain if k[0] == "hbond"} <= geometry
 
 
+MOVED = ("hbond", "hydrophobic")
+
+
 def test_geometry_moves_no_other_kind_of_contact():
-    """It is a rule for hydrogen bonds: every other row stays as it was, in the same order."""
+    """It is a rule for hydrogen bonds and for which carbons are hydrophobic: every other row stays as it
+    was, in the same order."""
     for case in compare_detection.cases():
         ligand = json.loads((case / "meta.json").read_text())["ligand"]
         structure = _structure(case)
-        plain = [r for r in _rows(structure, ligand) if r["interaction_type"] != "hbond"]
-        geometry = [r for r in _rows(structure, ligand, geometry=True) if r["interaction_type"] != "hbond"]
+        plain = [r for r in _rows(structure, ligand) if r["interaction_type"] not in MOVED]
+        geometry = [r for r in _rows(structure, ligand, geometry=True) if r["interaction_type"] not in MOVED]
         assert plain == geometry, case.name
+
+
+def test_geometry_counts_a_carbon_only_among_carbons():
+    """PLIP's rule for a hydrophobic carbon: a methionine's sulfur and a cysteine's take their neighbours out."""
+    case = ROOT / "testdata" / "gr_mometasone"
+    ligand = json.loads((case / "meta.json").read_text())["ligand"]
+    structure = _structure(case)
+
+    def carbons(geometry: bool) -> set:
+        return {(r["residue_name"], int(r["residue_number"]), r["protein_atom"])
+                for r in _rows(structure, ligand, geometry=geometry) if r["interaction_type"] == "hydrophobic"}
+
+    assert carbons(False) - carbons(True) == {("CYS", 736, "CB"), ("MET", 560, "CG"),
+                                              ("MET", 601, "CE"), ("MET", 646, "CE")}
+    assert not carbons(True) - carbons(False), "the rule only ever takes a carbon away"
+
+
+def test_the_stricter_carbon_loses_nothing_the_two_tables_agreed_on():
+    """29 of the table's own hydrophobic contacts go and 6 are left, with all 62 of the agreed ones kept."""
+    assert RECORDED["geometry"]["kinds"]["hydrophobic"]["both"] == 62
+    assert RECORDED["kinds"]["hydrophobic"]["both"] == 62
+    assert RECORDED["kinds"]["hydrophobic"]["table_only"] == 29
+    assert RECORDED["geometry"]["kinds"]["hydrophobic"]["table_only"] == 6
 
 
 def test_the_default_is_the_table_as_it_was():
