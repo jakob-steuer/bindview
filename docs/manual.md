@@ -528,7 +528,7 @@ traj = Trajectory("system.pdb", t.xyz * 10, "LIG", smiles, step_ns=1.0)
 | `step_ns` | the time between two frames as they are given, in ns (or `times`, one for each frame); left out, the frames are numbered. Say it yourself: the times written in a trajectory file are often wrong |
 | `stride` | take every so many frames: finding the contacts takes about 6 ms a frame for a small ligand and 16 ms for a peptide |
 | `partners` | for a ligand that is a chain, `Trajectory(top, frames, "B", partners=["A"])`: its contacts are counted residue by residue |
-| `ordered=False` | for samples without an order in time; `rows`, `played` and `network` are then refused |
+| `ordered=False` | for samples without an order in time, such as the models of an NMR entry or the draws of a generative model: the figures say models in place of frames, and `rows`, `played` and `network` are refused |
 
 **Frames must be whole.** A molecule that the periodic box cuts makes contacts that are not there. Put the molecules
 together before: with GROMACS `gmx trjconv -pbc mol -center`, with cpptraj `autoimage`, or in mdtraj, naming the
@@ -560,7 +560,7 @@ with a style sheet and no script: pointing shows, a click keeps.
 | `"states"` | every line as strong as the share of the frames that make its contact, of all frames or of the state pointed at | states |
 | `"played"` | the diagram played through the trajectory | frames in order |
 | `"network"` | the states as discs and the changes between them as arrows | states, frames in order |
-| `"surface"` | where the frames lie over two axes, as a free energy | states |
+| `"surface"` | where the frames lie over two axes, as a free energy; with `ordered=False` only how the models are spread, without kT | states |
 
 ```python
 traj.render_svg("rows.svg", "rows", states=states, bins=200)

@@ -11,8 +11,8 @@ pointer with a style sheet and no script (``interactive=False``: the same figure
               of all frames or of the state that is pointed at. For print: a diagram for each state.
 ``played``    the diagram played through the trajectory, stretch after stretch. For print: stills.
 ``network``   the states as discs and the changes between them as arrows; a state pointed at shows in the diagram.
-``surface``   where the frames lie over two axes, as a free energy; a state pointed at shows on the surface and
-              in the diagram.
+``surface``   where the frames lie over two axes, as a free energy (of samples without an order: how they are
+              spread); a state pointed at shows on the surface and in the diagram.
 
 What all of them take:
 
@@ -133,8 +133,9 @@ class _Part:
         return float(self.mask.mean())
 
 
-def _parts(st: States, everything: bool = False) -> list[_Part]:
-    out = [_Part("all", "all frames", np.ones(len(st.of_frame), dtype=bool), "text")] if everything else []
+def _parts(st: States, everything: str = "") -> list[_Part]:
+    """The states, and the frames of none; ``everything``: what all of them together are called, if they are a part."""
+    out = [_Part("all", everything, np.ones(len(st.of_frame), dtype=bool), "text")] if everything else []
     out += [_Part(str(i), name, st.of_frame == i, f"state_{i % _STATES}") for i, name in enumerate(st.names)]
     if (st.of_frame < 0).any():
         out.append(_Part("x", "other", st.of_frame < 0, "state_other"))
@@ -179,19 +180,19 @@ class _Drawn:
 
 
 def _draw(traj: Trajectory, frame: int, shown: Sequence[int], shares: "np.ndarray | None", o: dict[str, Any],
-          metrics: "Metrics | None", legend: "bool | None" = None) -> _Drawn:
+          metrics: "Metrics | None", legend: "bool | None" = None, of: str = "") -> _Drawn:
     """The diagram of ``frame`` with the contacts ``shown``; with ``shares`` each is drawn as the library draws a
-    contact of an ensemble, without them as a plain line."""
+    contact of an ensemble, ``of`` being what it is a share of, without them as a plain line."""
     options: dict[str, Any] = {"caption": False, "burial": False, "on_unreadable": "render",
                                "legend": o["legend"] if legend is None else legend}
     if shares is None:                                       # a line that stands for many frames has no one length
         options["distance_labels"] = "none"
     options.update(o["diagram"] or {})
-    key = (frame, tuple(shown), None if shares is None else tuple(np.round(shares, 3).tolist()), o["style"],
+    key = (frame, of, tuple(shown), None if shares is None else tuple(np.round(shares, 3).tolist()), o["style"],
            repr(sorted(options.items(), key=lambda kv: kv[0])), repr(metrics))
     if key not in traj._drawn:
         pairs = traj._frame_rows(frame, shares, shown)
-        dia = traj._diagram_of(frame, [row for row, _ in pairs], ensemble=f"{traj.n:,} frames")
+        dia = traj._diagram_of(frame, [row for row, _ in pairs], ensemble=of or None)
         traj._drawn[key] = (dia.render(o["style"], "light", metrics=metrics, **options), pairs)
     result, pairs = traj._drawn[key]
     if result.scene is None:
@@ -348,7 +349,7 @@ def _movement(traj: Trajectory, st: "States | None", o: dict[str, Any], m: "Metr
     shown = [k for k in traj.shown(o["least"]) if share[k] >= o["least"]] if which.all() else \
         [int(k) for k in np.flatnonzero(share >= o["least"])]
     frame = traj.typical(which) if o["frame"] is None else int(o["frame"])
-    d = _draw(traj, frame, shown, share, o, m)
+    d = _draw(traj, frame, shown, share, o, m, of=traj._some(which, o["frames"], st))
     rmsf = traj.rmsf(which)
     bond = d.result.graph.bond_length if d.result.graph is not None else (m or Metrics()).bond_length
     spots: list[tuple[tuple[float, float], float, str]] = []
@@ -390,7 +391,7 @@ def _movement(traj: Trajectory, st: "States | None", o: dict[str, Any], m: "Metr
                                             _t(x0 + 2 * r + 6, y0 + 3.5, f"moves {mark:g} Å", 9.5, "text_muted")]))
         data["scale"] = {"angstrom": mark, "px": r}
         notes.append(f"A halo is as wide as the {'residue' if traj.chain_ligand else 'atom'} moves in its pocket "
-                     f"(RMSF over {int(which.sum()):,} frames): between {min(r for _, r, _ in spots):.1f} and {largest:.1f} Å.")
+                     f"(RMSF over {traj._some(which)}): between {min(r for _, r, _ in spots):.1f} and {largest:.1f} Å.")
     return _Figure(items, d.w, h, [], [], [], data, notes, d)
 
 
@@ -508,13 +509,13 @@ def _states(traj: Trajectory, st: States, o: dict[str, Any], m: "Metrics | None"
     shown = traj.shown(o["least"], st)
     frame = traj._fullest(shown) if o["frame"] is None else int(o["frame"])
     notes: list[str] = []
-    said = f"Line strength: the share of the frames with the contact. Structure: frame {frame}."
+    said = f"Line strength: the share of the {traj._word} with the contact. Structure: {traj._called(frame)}."
     if not o["interactive"]:
         # (Frames of no state are no state to draw: they are in the figure that answers the pointer, as "other".)
         still, w, h = _panels(traj, [p for p in _parts(st) if p.key != "x"], shown, frame, o, m)
         cap, h = _caption(o, said, h, notes)
         return _Figure(still + cap, w, h, [], [], [], {"frame": frame}, notes)
-    parts = _parts(st, everything=True)
+    parts = _parts(st, everything=f"all {traj._word}")
     shares = {p.key: traj.made[p.mask].mean(axis=0) for p in parts}
     d = _draw(traj, frame, shown, None, o, m)
     _strong(d, strength(shares["all"]))
@@ -834,7 +835,8 @@ def _surface(traj: Trajectory, st: States, o: dict[str, Any], m: "Metrics | None
     axes.append(Group("tv-axis tv-ax1", [Rect(x0, y0 - 18, wide[1] + 12, 16, Paint(fill="background", opacity=0.0)),
                                          _t(x0, y0 - 6, names[1], 10.0)]))
     xl = x0 + side + 14.0
-    key: list[Item] = [_t(xl, y0 + 9, "kT", 9.5, "text_muted")]
+    # Of frames in time the share is a population, and its logarithm an energy; samples need not be one.
+    key: list[Item] = [_t(xl, y0 + 9, "kT" if traj.ordered else "−ln", 9.5, "text_muted")]
     for i in range(6):
         key += [Rect(xl, y0 + 16 + 13 * i, 12, 13.05, Paint(fill=f"depth_{i}")), _t(xl + 17, y0 + 19.5 + 13 * i, str(i), 9.0, "text_muted")]
     key.append(_t(xl + 17, y0 + 19.5 + 13 * 6, "6", 9.0, "text_muted"))
@@ -855,7 +857,7 @@ def _surface(traj: Trajectory, st: States, o: dict[str, Any], m: "Metrics | None
     score = apart(st.of_frame, ix * cells + iy, st.n)
     data: dict[str, Any] = {"frame": frame, "cells": cells, "few": few, "apart": score, "axes": names}
     notes: list[str] = []
-    said = "Cells: −ln of the share of the frames, in kT"
+    said = f"Cells: −ln of the share of the {traj._word}" + (", in kT" if traj.ordered else "")
     if weight is not None and cols is not None and held is not None:
         rules.append(f"{_R} .tv-axis{{cursor:help}}")
         for c in range(2):                                    # an axis pointed at: the contacts it is made of
@@ -890,7 +892,7 @@ def render(traj: Trajectory, view: str, theme: "str | Palette", metrics: "Metric
     if st is None and view in _NEEDS_STATES:
         st = traj.poses()
         warnings.append(f"no states were given: the figure shows the poses the ligand comes back to "
-                        f"({st.n} of them, with {100 * (1 - st.unassigned):.0f} % of the frames)")
+                        f"({st.n} of them, with {100 * (1 - st.unassigned):.0f} % of the {traj._word})")
     if st is not None and st.n == 0:                         # every frame in no state: nothing to tell apart
         if view in _NEEDS_STATES:
             raise ValueError("there are no states to draw: " + ("every frame is in no state" if o["states"] is not None else
@@ -906,7 +908,7 @@ def render(traj: Trajectory, view: str, theme: "str | Palette", metrics: "Metric
     score = fig.data.get("apart")
     if score is not None and score < 0.5:                     # said where it is true, and not drawn into the figure
         warnings.append(f"the states do not lie apart on these axes: a cell of the surface tells the state of "
-                        f"{100 * score:.0f} % of the frames (result.data['apart'])")
+                        f"{100 * score:.0f} % of the {traj._word} (result.data['apart'])")
     items, w, h = fig.items, fig.w, fig.h
     box = items_bounds(items)
     if box is not None:                                       # nothing is cut off at the right or at the bottom

@@ -49,6 +49,11 @@ def coordinates() -> np.ndarray:
     return np.array([[(a.x, a.y, a.z) for a in m.atoms] for m in models()], dtype=np.float32)
 
 
+def words(svg: str) -> list[str]:
+    """What is written in a figure, its titles among it."""
+    return ["".join(el.itertext()) for el in ET.fromstring(svg).iter() if el.tag.rsplit("}", 1)[-1] in ("text", "title", "desc")]
+
+
 def two_states() -> States:
     return States.from_labels(["closed"] * 7 + ["open"] * 9 + [None] * 4)
 
@@ -220,6 +225,32 @@ def test_states_may_be_those_of_every_frame_before_the_stride(tmp_path):
     assert thinned.states(tmp_path / "some.csv").of_frame.tolist() == [0] + [-1] * 8 + [0]         # frames as given
     with pytest.raises(ValueError, match=r"has 10 \(20 before the stride\)"):
         thinned.states(["a"] * 7)
+
+
+def test_samples_without_an_order_are_called_models():
+    """As an ensemble calls them, by the number their file gives them; and their spread is not called an energy."""
+    ms, states = models(), ["a"] * 12 + ["b"] * 8
+    samples, bare = (Trajectory(ms[0], x, "AP5", AP5A, ordered=False) for x in (ms, coordinates()))
+    for traj in (samples, bare):
+        for view in ("movement", "states", "surface"):
+            for interactive in (True, False):
+                res = traj.render(view, states=states, interactive=interactive)
+                assert "frame" not in "".join(words(res.svg)) and "kT" not in "".join(words(res.svg)), view
+                assert any("models" in w for w in words(res.svg)), view
+                assert not any("frame" in note for note in res.notes), view
+    k = samples.render("states", states=states).data["frame"]
+    assert f"Structure: model {ms[k].model}." in "".join(words(samples.render("states", states=states).svg))
+    assert f"Structure: model {k + 1}." in "".join(words(bare.render("states", states=states).svg))
+    assert samples.diagram().ensemble == "20 models" and trajectory().diagram().ensemble == "20 frames"
+    in_time = trajectory().render("surface", states=states)
+    assert "kT" in words(in_time.svg) and any("share of the frames, in kT" in w for w in words(in_time.svg))
+
+
+def test_the_key_says_how_many_frames_a_share_is_of():
+    states = ["a"] * 12 + ["b"] * 8
+    for frames, says in ((None, "share of 20 frames"), ("b", "share of 8 frames of b"), ([0, 1, 2], "share of 3 frames")):
+        res = trajectory().render("movement", frames=frames, states=states)
+        assert any(says + "," in w for w in words(res.svg)), says
 
 
 def test_where_the_complex_lies_in_space_changes_nothing():

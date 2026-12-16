@@ -36,7 +36,7 @@ import numpy as np
 
 from .diagram import Diagram, RenderResult
 from .distance_table import contact_table, ligand_contacts
-from .ensemble import symmetry_classes
+from .ensemble import _default_names, symmetry_classes
 from .errors import EnsembleError, LigandNotFoundError
 from .residues import format_residue_label
 from .structure import Structure, read_structure
@@ -380,8 +380,10 @@ class Trajectory:
     name:
         What the system is called in a title.
     ordered:
-        ``False`` for samples that do not follow each other in time (the draws of a generative model): figures
-        that need an order are then refused.
+        ``False`` for samples that do not follow each other in time (the draws of a generative model, the models
+        of an NMR entry): the figures then say models where they say frames, the surface gives no energy in kT
+        (it holds how the models are spread, which need not be a population), and figures that need an order are
+        refused.
 
     The tables: :attr:`made` (frames by contacts: is it made), :attr:`distance` (how long it is in every
     frame, made or not, in angstrom), :attr:`contacts`, :attr:`ligand_xyz` (the ligand's heavy atoms in every
@@ -405,6 +407,9 @@ class Trajectory:
         if stride < 1:
             raise ValueError("stride is 1 or more")
         self._sources, self._where = self._open(frames, stride)
+        #: What each structure given is called, as an ensemble calls it: by the number its file gives it, or by its file.
+        self._names = _default_names(frames) if isinstance(frames, (list, tuple)) and all(
+            isinstance(s, Structure) for s in frames) else None
         n = len(self._where)
         if n < 2:
             raise ValueError("a trajectory needs at least two frames")
@@ -664,6 +669,28 @@ class Trajectory:
         out[a.astype(int)] = True
         return out
 
+    @property
+    def _word(self) -> str:
+        """What a figure calls the frames: samples without an order are the models of a set, as an ensemble's are."""
+        return "frames" if self.ordered else "models"
+
+    def _called(self, frame: int) -> str:
+        """What a figure calls one of them: a frame by its number, as ``frame=`` takes it; a model as an ensemble
+        calls it, so counted from 1 where its file gives it no number."""
+        if self.ordered:
+            return f"frame {frame}"
+        r, i = self._where[frame]
+        k = sum(len(s) for s in self._sources[:r]) + i
+        return self._names[k] if self._names is not None else f"model {k + 1}"
+
+    def _some(self, which: np.ndarray, frames: Any = None, states: "States | None" = None) -> str:
+        """What a share of some of the frames is a share of: ``8 frames of open``."""
+        n = int(which.sum())
+        of = f"{n:,} {self._word if n != 1 else self._word[:-1]}"
+        if states is not None and isinstance(frames, (str, int)) and not isinstance(frames, bool):
+            of += f" of {states.names[frames] if isinstance(frames, int) else frames}"
+        return of
+
     def states(self, states: Any) -> States:
         """States for this trajectory from what was given: a :class:`States`, a file (:meth:`States.read`), or
         a label for every frame.
@@ -811,10 +838,7 @@ class Trajectory:
         share = self.made[which].mean(axis=0)
         drawn = self.typical(which) if frame is None else int(frame)
         rows = [row for row, _ in self._frame_rows(drawn, share, np.flatnonzero(share >= least).tolist())]
-        of = f"{int(which.sum()):,} frames"
-        if st is not None and isinstance(frames, (str, int)) and not isinstance(frames, bool):
-            of += f" of {st.names[frames] if isinstance(frames, int) else frames}"
-        options.setdefault("ensemble", of)
+        options.setdefault("ensemble", self._some(which, frames, st))
         return self._diagram_of(drawn, rows, **options)
 
     def _diagram_of(self, frame: int, rows: "Sequence[Mapping[str, object]]", **options: Any) -> Diagram:
@@ -833,7 +857,7 @@ class Trajectory:
         it is made), ``"states"`` (every line as strong as the share of the frames that make its contact, of all
         frames or of the state pointed at), ``"played"`` (the diagram played through the trajectory),
         ``"network"`` (the states as discs and the changes between them as arrows) or ``"surface"`` (where the
-        frames lie over two axes, as a free energy). Each is one SVG file that answers the pointer with a style
+        frames lie over two axes, as a free energy; of samples without an order, how they are spread). Each is one SVG file that answers the pointer with a style
         sheet and no script.
 
         Every view takes ``states`` (a :class:`States`, a file of them, or a label for every frame; where a view
