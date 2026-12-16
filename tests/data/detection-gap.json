@@ -110,6 +110,202 @@
       "table_only": 3
     }
   ],
+  "geometry": {
+    "apart": {
+      "hbond_beyond_reach": 0,
+      "hbond_cutoff": 4.1,
+      "hydrophobic_on_untouched": 22
+    },
+    "cases": [
+      {
+        "both": 10,
+        "case": "ar_bicalutamide",
+        "plip": 11,
+        "plip_only": 1,
+        "table": 18,
+        "table_only": 6
+      },
+      {
+        "both": 8,
+        "case": "ar_r1881",
+        "plip": 10,
+        "plip_only": 1,
+        "table": 11,
+        "table_only": 3
+      },
+      {
+        "both": 5,
+        "case": "ca2_celecoxib",
+        "plip": 5,
+        "plip_only": 0,
+        "table": 11,
+        "table_only": 3
+      },
+      {
+        "both": 10,
+        "case": "dhfr_methotrexate",
+        "plip": 12,
+        "plip_only": 2,
+        "table": 14,
+        "table_only": 3
+      },
+      {
+        "both": 7,
+        "case": "egfr_osimertinib",
+        "plip": 10,
+        "plip_only": 0,
+        "table": 9,
+        "table_only": 1
+      },
+      {
+        "both": 11,
+        "case": "gr_azd5423",
+        "plip": 13,
+        "plip_only": 0,
+        "table": 17,
+        "table_only": 4
+      },
+      {
+        "both": 11,
+        "case": "gr_azd9567",
+        "plip": 15,
+        "plip_only": 1,
+        "table": 16,
+        "table_only": 4
+      },
+      {
+        "both": 7,
+        "case": "gr_budesonide",
+        "plip": 10,
+        "plip_only": 2,
+        "table": 16,
+        "table_only": 6
+      },
+      {
+        "both": 7,
+        "case": "gr_desciclesonide",
+        "plip": 10,
+        "plip_only": 2,
+        "table": 14,
+        "table_only": 3
+      },
+      {
+        "both": 10,
+        "case": "gr_dexamethasone",
+        "plip": 10,
+        "plip_only": 0,
+        "table": 15,
+        "table_only": 3
+      },
+      {
+        "both": 10,
+        "case": "gr_mometasone",
+        "plip": 11,
+        "plip_only": 1,
+        "table": 15,
+        "table_only": 5
+      },
+      {
+        "both": 1,
+        "case": "hb_carbon_monoxide",
+        "plip": 1,
+        "plip_only": 0,
+        "table": 1,
+        "table_only": 0
+      },
+      {
+        "both": 17,
+        "case": "kit_imatinib",
+        "plip": 23,
+        "plip_only": 2,
+        "table": 20,
+        "table_only": 3
+      }
+    ],
+    "kinds": {
+      "halogen": {
+        "both": 3,
+        "plip_only": 0,
+        "table_only": 1
+      },
+      "hbond": {
+        "both": 40,
+        "plip_only": 0,
+        "table_only": 13
+      },
+      "hydrophobic": {
+        "both": 62,
+        "plip_only": 0,
+        "table_only": 29
+      },
+      "metal": {
+        "both": 0,
+        "plip_only": 0,
+        "table_only": 1
+      },
+      "pi_cation": {
+        "both": 2,
+        "plip_only": 0,
+        "table_only": 0
+      },
+      "pi_stacking": {
+        "both": 4,
+        "plip_only": 2,
+        "table_only": 0
+      },
+      "saltbridge": {
+        "both": 3,
+        "plip_only": 1,
+        "table_only": 0
+      },
+      "water_bridge": {
+        "both": 0,
+        "plip_only": 9,
+        "table_only": 0
+      }
+    },
+    "rows": {
+      "halogen": {
+        "plip": 3,
+        "table": 4
+      },
+      "hbond": {
+        "plip": 41,
+        "table": 68
+      },
+      "hydrophobic": {
+        "plip": 71,
+        "table": 91
+      },
+      "metal": {
+        "plip": 0,
+        "table": 2
+      },
+      "pi_cation": {
+        "plip": 2,
+        "table": 2
+      },
+      "pi_stacking": {
+        "plip": 9,
+        "table": 7
+      },
+      "saltbridge": {
+        "plip": 5,
+        "table": 3
+      },
+      "water_bridge": {
+        "plip": 10,
+        "table": 0
+      }
+    },
+    "totals": {
+      "both": 114,
+      "plip": 141,
+      "plip_only": 12,
+      "table": 177,
+      "table_only": 44
+    }
+  },
   "kinds": {
     "halogen": {
       "both": 3,

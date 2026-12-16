@@ -55,10 +55,10 @@ def pairs(rows) -> "set[tuple[str, str, int]]":
     return {(str(row.type), row.chain or "", int(row.residue_number)) for row in rows}
 
 
-def compare(root: Path = ROOT) -> dict:
-    """The two tables of every case, counted."""
+def compare(root: Path = ROOT, geometry: bool = False) -> dict:
+    """The two tables of every case, counted. ``geometry`` asks the plain table for angles as well."""
     from bindview import load_interactions, read_structure
-    from bindview.distance_table import HBOND, ligand_contacts
+    from bindview.distance_table import GEOMETRY_HBOND, HBOND, ligand_contacts
     from bindview.interactions import coerce_interactions
 
     per_case: "list[dict]" = []
@@ -77,7 +77,8 @@ def compare(root: Path = ROOT) -> dict:
         ligand = json.loads((case / "meta.json").read_text())["ligand"]
         structure = read_structure(case / "model.cif.gz")
         plip = load_interactions(case / "interactions.tsv")
-        table = coerce_interactions(ligand_contacts(structure, ligand["residue_name_in_cif"], ligand["smiles"]))
+        table = coerce_interactions(ligand_contacts(structure, ligand["residue_name_in_cif"], ligand["smiles"],
+                                                    geometry=geometry))
         theirs, ours = pairs(plip), pairs(table)
         for row in plip:
             count_row(str(row.type), "plip")
@@ -104,14 +105,25 @@ def compare(root: Path = ROOT) -> dict:
 
     totals = {column: sum(row[column] for row in per_case)
               for column in ("plip", "table", "both", "plip_only", "table_only")}
+    beyond = {"hbond_cutoff": GEOMETRY_HBOND if geometry else HBOND,
+              "hbond_beyond_reach": beyond_reach, "hydrophobic_on_untouched": on_untouched}
     return {"cases": per_case, "kinds": dict(sorted(kinds.items())), "rows": dict(sorted(rows_of.items())),
-            "totals": totals,
-            "apart": {"hbond_cutoff": HBOND, "hbond_beyond_reach": beyond_reach,
-                      "hydrophobic_on_untouched": on_untouched}}
+            "totals": totals, "apart": beyond}
+
+
+def both(root: Path = ROOT) -> dict:
+    """The plain table as it is, and the same with ``geometry=True`` beside it."""
+    return {**compare(root), "geometry": compare(root, geometry=True)}
 
 
 def text(numbers: dict) -> str:
-    """The comparison as the tables it is printed in."""
+    """The comparison as the tables it is printed in; with ``geometry`` in it, the two of them."""
+    if "geometry" in numbers:
+        plain = {k: v for k, v in numbers.items() if k != "geometry"}
+        return (f"The plain distance table as it is ({plain['apart']['hbond_cutoff']} A, no angles)\n\n"
+                + text(plain) + "\n\n"
+                + f"The same with geometry=True ({numbers['geometry']['apart']['hbond_cutoff']} A and the angles)"
+                  "\n\n" + text(numbers["geometry"]))
     lines = [f"{'case':<22}{'PLIP':>6}{'table':>7}{'both':>7}{'PLIP only':>11}{'table only':>12}"]
     for row in numbers["cases"]:
         lines.append(f"{row['case']:<22}{row['plip']:>6}{row['table']:>7}{row['both']:>7}"
@@ -137,7 +149,9 @@ def text(numbers: dict) -> str:
 
 def differences(now: dict, before: dict) -> "list[str]":
     """Where two runs of this script disagree, in words."""
-    out = []
+    out: "list[str]" = []
+    if not now or not before:
+        return ["one of the two was not measured"] if now or before else out
     for column, value in now["totals"].items():
         was = before.get("totals", {}).get(column)
         if was != value:
@@ -158,6 +172,9 @@ def differences(now: dict, before: dict) -> "list[str]":
         was = before.get("apart", {}).get(name)
         if was != value:
             out.append(f"{name}: {was} before, {value} now")
+    if "geometry" in now or "geometry" in before:
+        out += [f"with geometry=True, {line}"
+                for line in differences(now.get("geometry", {}), before.get("geometry", {}))]
     for row in now["cases"]:
         was = next((old for old in before.get("cases", []) if old["case"] == row["case"]), None)
         if was != row:
@@ -172,7 +189,7 @@ def main(argv: "list[str] | None" = None) -> int:
     parser.add_argument("--check", action="store_true", help="exit 1 where the numbers have moved")
     args = parser.parse_args(argv)
 
-    numbers = compare()
+    numbers = both()
     if args.record:
         RECORD.parent.mkdir(parents=True, exist_ok=True)
         RECORD.write_text(json.dumps(numbers, indent=2, sort_keys=True) + "\n")

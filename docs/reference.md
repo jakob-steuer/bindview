@@ -199,12 +199,22 @@ print(sorted({r.method for r in plip.interactions}))              # how PLIP's r
   where another carbon of that ring carries an amino group: a 2,4-diaminopyrimidine or pteridine, protonated in
   the antifolates' sites (methotrexate in DHFR, its salt bridge to Glu30), is a cation; a 2-aminopyrimidine, barely
   basic (imatinib's, which stacks on Phe811), is not.
-* **What it lacks.** No hydrogen is placed, so no angle is checked and a hydrogen bond has no angle. No water
-  bridge. Partners of `ligand_contacts` are residues within 8 Å that have a template (the twenty amino acids and
+* **What it lacks.** No hydrogen is placed, and a hydrogen bond carries no angle in the table; `geometry=True`
+  checks the angles of the heavy atoms around it all the same. No water bridge. Partners of `ligand_contacts` are residues within 8 Å that have a template (the twenty amino acids and
   the eight nucleotides) and metal ions: a cofactor, a modified residue or another ligand beside the ligand is
   no partner. The chain table has no π–cation, halogen or metal rows; a metal only takes hydrogen bonds away.
 * The thresholds for rings, cations, halogens and metals are PLIP's published defaults (Salentin et al., *Nucleic
   Acids Res.* 2015); the code is not PLIP's.
+
+**Angles instead of distance alone: `ligand_contacts(..., geometry=True)`.** Off by default, and it moves no kind
+of contact but the hydrogen bond. It reaches `GEOMETRY_HBOND` (4.1 Å, PLIP's own cut-off) in place of `HBOND`
+(3.5 Å), and asks that the heavy atoms leave room for the hydrogen nobody placed: the acceptor must lie
+`AT_DONOR` (70°) or more from every bond of the donor, and the donor `AT_ACCEPTOR` (70°) or more from every bond
+of the acceptor. Where either atom may donate, one direction that holds is enough. A bond is a heavy atom within
+`BONDED` (1.75 Å) in the same residue or within `LINKED` (1.65 Å) in another, which is the peptide bond and the
+nucleotide's; no bond orders are needed, so a ligand without a SMILES is judged too. The two angles were chosen
+on the numbers below and on nothing else. `contact_table` and `interface_contacts` do not take it: there is no
+table of PLIP's for an interface in the repository to choose them against.
 
 **Against PLIP on the thirteen single cases.** `python scripts/compare_detection.py` prints this table,
 `tests/data/detection-gap.json` holds it and `tests/test_detection_gap.py` keeps it: a change to the plain table
@@ -243,6 +253,22 @@ residue, which is what a figure draws of it:
   halogen bond (Val746 to a fluorine of bicalutamide) and metal row (the zinc of carbonic anhydrase on
   celecoxib's sulfonamide) are not in PLIP's tables.
 * Thirteen cases are a small sample, all crystal structures of drug-like ligands.
+
+**The same with `geometry=True`.** Only the hydrogen bonds move, and every one of PLIP's is then found:
+
+| kind | PLIP's rows | the table's rows | the pair in both | PLIP's alone | the table's alone |
+|---|---|---|---|---|---|
+| hydrogen bond | 41 | 68 | 40 | 0 | 13 |
+
+114 of the 170 pairs are in both tables, 67 %, where the distance alone gives 106 of 167, 63 %. On hydrogen bonds
+alone the agreement goes from 64 % to 76 %. What is left to PLIP is 9 water bridges, 2 π-stacking rows and 1 salt
+bridge, none of which an angle can reach.
+
+The angles were picked by measuring, not by custom. At 4.1 Å without them the table finds all 8 and its own rows
+go from 10 to 20; at 70° it finds all 8 and its own rows go to 13; at 80° one of the 32 both tables agree on falls
+out (the carbon monoxide of haemoglobin, whose oxygen lies 61° from its own bond, where PLIP, having placed a
+hydrogen, measures 133° at the donor instead); at 90° a second one goes with it. 70° is as strict as the rule can
+be while losing nothing.
 
 ## The ligand
 

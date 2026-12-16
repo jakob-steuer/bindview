@@ -4,6 +4,17 @@
 
 ### Added
 
+- `ligand_contacts(..., geometry=True)`: a hydrogen bond judged by the angles as well as by the distance, and
+  reaching 4.1 Å for it instead of 3.5 Å. No hydrogen is placed: the acceptor must lie 70° or more from every
+  bond of the donor and the donor as far from every bond of the acceptor, so that a hydrogen could point from
+  the one at the other, with bonds taken as the heavy atoms within 1.75 Å in a residue and 1.65 Å across one. A
+  ligand without a SMILES is judged too. Measured on the thirteen cases: it finds all 8 hydrogen bonds PLIP has
+  and the distance alone misses, loses none of the 32 both tables agree on, and the rows only the table has go
+  from 10 to 13; agreement on hydrogen bonds goes from 64 % to 76 %, and over every kind from 63 % to 67 %. The
+  two angles were chosen on those numbers. Off by default, no other kind of contact moves with it, and every
+  figure drawn so far is drawn the same. `contact_table` and `interface_contacts` do not take it yet: the
+  repository holds no table of PLIP's for an interface to choose angles against.
+
 - `scripts/compare_detection.py` and `tests/test_detection_gap.py`: what the plain distance table finds, measured
   against the tables PLIP wrote for the same thirteen models and held in `tests/data/detection-gap.json`. 106 of
   167 contacts (a kind on a residue) are in both tables, 63 %; the script prints the table of

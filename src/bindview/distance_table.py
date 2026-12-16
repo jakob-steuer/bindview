@@ -35,9 +35,10 @@ A ligand atom is named as bindview names it in a chain ligand: ``63/OE1`` is ato
 :func:`ligand_contacts` is the table for a ligand that is one residue: a small molecule, a cofactor, an
 ion. It goes by the positions of the heavy atoms and by what the ligand is (its rings, its charged
 groups, which of its atoms carry a hydrogen), and so has what the chain table leaves out: a cation over a
-ring, a halogen bond, a metal, and stacking without being asked. It places no hydrogen, so a hydrogen bond has no
-angle, and it knows no water bridge. As in the chain table, two atoms that hold one metal (a sulfonamide's
-nitrogen and a histidine's on one zinc) have no hydrogen bond between them. It is cruder than PLIP, whose
+ring, a halogen bond, a metal, and stacking without being asked. It places no hydrogen and knows no water
+bridge; with ``geometry=True`` it reaches 4.1 A for a hydrogen bond and asks that the heavy atoms leave room
+for the hydrogen it did not place, which is off by default. As in the chain table, two atoms that hold one
+metal (a sulfonamide's nitrogen and a histidine's on one zinc) have no hydrogen bond between them. It is cruder than PLIP, whose
 tables it was measured against, and is there for when PLIP is not: its numbers are in docs/reference.md.
 
     from bindview import Diagram, read_structure
@@ -59,9 +60,14 @@ from .near import distance_matrix, nearest_distance
 from .structure import ResidueKey, Structure
 
 __all__ = ["contact_table", "interface_contacts", "ligand_contacts", "as_tsv", "HBOND", "SALT", "GREASY", "COLUMNS",
-           "STACK", "STACK_ANGLE", "OFF_AXIS", "CATION", "HALOGEN", "HALOGEN_ANGLE", "HALOGEN_AT_ACCEPTOR", "METAL"]
+           "STACK", "STACK_ANGLE", "OFF_AXIS", "CATION", "HALOGEN", "HALOGEN_ANGLE", "HALOGEN_AT_ACCEPTOR", "METAL",
+           "GEOMETRY_HBOND", "AT_DONOR", "AT_ACCEPTOR", "BONDED", "LINKED"]
 
 HBOND, SALT, GREASY = 3.5, 4.0, 4.0
+# With ``geometry=True``: the cut-off PLIP uses, and the angles at the two atoms that stand in for the hydrogen
+# nobody placed. A bond of the heavy atoms is 1.75 A within a residue and 1.65 A across one (the peptide bond).
+GEOMETRY_HBOND, AT_DONOR, AT_ACCEPTOR = 4.1, 70.0, 70.0
+BONDED, LINKED = 1.75, 1.65
 COLUMNS = ("interaction_type", "residue_number", "residue_name", "chain", "insertion_code", "protein_atom",
            "ligand_atom", "distance", "angle", "ligand_is_donor", "protein_atoms", "ligand_atoms")
 
@@ -390,8 +396,16 @@ def _on_one_metal(metals: np.ndarray, first: np.ndarray, second: np.ndarray) -> 
     return pairs
 
 
+def _open_to(donor: np.ndarray, acceptor: np.ndarray, at_donor: np.ndarray, at_acceptor: np.ndarray) -> bool:
+    """Could a hydrogen on the donor point at the acceptor, as the heavy atoms stand? The acceptor must lie
+    at ``AT_DONOR`` or more from every bond of the donor, so that it is not folded back onto one of them, and
+    the donor as far from every bond of the acceptor."""
+    return (all(_angle(acceptor, donor, n) >= AT_DONOR for n in at_donor)
+            and all(_angle(donor, acceptor, n) >= AT_ACCEPTOR for n in at_acceptor))
+
+
 def ligand_contacts(structure: Structure, ligand: "str | ResidueKey | tuple[str, int]", smiles: "str | None" = None,
-                    ionize_acids: bool = True) -> list[dict[str, object]]:
+                    ionize_acids: bool = True, *, geometry: bool = False) -> list[dict[str, object]]:
     """The table for a ligand that is one residue; rows in a fixed order, ready for bindview.
 
     ``smiles`` gives the ligand its bond orders, as it does for the diagram; left out, the file's own
@@ -402,6 +416,20 @@ def ligand_contacts(structure: Structure, ligand: "str | ResidueKey | tuple[str,
     An atom of the ligand and an atom of a residue that both lie within ``METAL`` (3.0 A) of one metal atom
     have no hydrogen bond between them, however near they are: both hold that metal, be it an ion beside the
     ligand, an atom of another residue (a haem's iron) or an atom of the ligand itself.
+
+    ``geometry=True`` judges a **hydrogen bond** by angles as well as by distance, and no other kind of contact
+    changes with it. It reaches ``GEOMETRY_HBOND`` (4.1 A, which is PLIP's own cut-off) instead of ``HBOND``
+    (3.5 A), and asks that a hydrogen nobody placed could still point from the donor to the acceptor: the
+    acceptor must lie ``AT_DONOR`` (70 degrees) or more from every bond of the donor, and the donor as far
+    from every bond of the acceptor. Where either atom may donate, one direction that holds is enough. Bonds
+    are the heavy atoms within ``BONDED`` (1.75 A) of it in its own residue and within ``LINKED`` (1.65 A) in
+    another, which is the peptide bond and the nucleotide's.
+
+    Measured on the thirteen cases of the repository (``scripts/compare_detection.py``): it finds all 8 of the
+    hydrogen bonds PLIP has and the distance alone misses, loses none of the 32 both tables agree on, and the
+    rows only the table has go from 10 to 13. Agreement with PLIP on hydrogen bonds, residue by residue, goes
+    from 64 % to 76 %. The angles were chosen on those numbers and on nothing else; the default is the table
+    as it was.
     """
     from rdkit import Chem
 
@@ -475,6 +503,23 @@ def ligand_contacts(structure: Structure, ligand: "str | ResidueKey | tuple[str,
     rings = [(g.atoms, *_plane(xyz[list(g.atoms)])) for g in perceive_rings(lig) if g.rank == 0] if known else []
     metals = perceive_metals(lig)
     metals_at = _metals_at(structure, xyz)        # the ligand's own and those beside it, where it lies on one
+    reach = GEOMETRY_HBOND if geometry else HBOND
+    # For the angles of ``geometry=True``: the heavy atoms bonded to one, which are those within ``BONDED`` in
+    # its own residue and within ``LINKED`` in another (the peptide bond, the nucleotide's).
+    every = [a for a in structure.atoms if a.element not in ("H", "D")] if geometry else []
+    every_xyz = np.array([a.xyz for a in every], dtype=float) if every else np.zeros((0, 3))
+    every_res = [(a.chain, a.resnum, a.icode) for a in every]
+    held = structure.residue_atoms(key)
+    home = (held[0].chain, held[0].resnum, held[0].icode) if held else ("", 0, "")
+    bonded_to: "dict[tuple, np.ndarray]" = {}
+
+    def around(ident: tuple, point: np.ndarray, residue: tuple) -> np.ndarray:
+        """The heavy atoms bonded to the one at ``point``, kept from one call to the next."""
+        if ident not in bonded_to:
+            apart = np.linalg.norm(every_xyz - point, axis=1)
+            bonded_to[ident] = every_xyz[[n for n in np.flatnonzero(apart <= BONDED)
+                                          if apart[n] > 1e-6 and (every_res[n] == residue or apart[n] <= LINKED)]]
+        return bonded_to[ident]
 
     rows: list[dict[str, object]] = []
     for k, name, heavy in partners:
@@ -512,13 +557,19 @@ def ligand_contacts(structure: Structure, ligand: "str | ResidueKey | tuple[str,
             if symbol[i] not in ("N", "O"):
                 continue
             for j, b in enumerate(heavy):
-                if b.element not in ("N", "O") or dist[i, j] > HBOND or (i, j) in salted or (i, j) in on_one_metal:
+                if b.element not in ("N", "O") or dist[i, j] > reach or (i, j) in salted or (i, j) in on_one_metal:
                     continue
                 gives, takes = can_donate(name, b.name), can_accept(name, b.name, b.element)
                 one = donates(i) and takes is not False                  # the ligand donates
                 other = gives is not False and accepts(i)                # the residue donates
                 if not (one or other):
                     continue
+                if geometry:
+                    lig_bonds = around(("l", i), xyz[i], home)
+                    res_bonds = around(("r", k, j), at[j], (b.chain, b.resnum, b.icode))
+                    if not ((one and _open_to(xyz[i], at[j], lig_bonds, res_bonds))
+                            or (other and _open_to(at[j], xyz[i], res_bonds, lig_bonds))):
+                        continue
                 rows.append(row("hbond", k, name, float(dist[i, j]), protein_atom=b.name, ligand_atom=lig.names[i],
                                 ligand_is_donor="" if one and other else str(bool(one))))
         # 4 and 5: rings

@@ -647,7 +647,7 @@ Models given as one ensemble are not models of one complex: another ligand, or a
 
 ## Functions of modules
 
-### `bindview.distance_table.ligand_contacts(structure, ligand, smiles=None, ionize_acids=True)`
+### `bindview.distance_table.ligand_contacts(structure, ligand, smiles=None, ionize_acids=True, *, geometry=False)`
 
 The table for a ligand that is one residue; rows in a fixed order, ready for bindview.
 
