@@ -86,6 +86,23 @@ def test_a_water_nearer_than_the_residue_does_not_hide_the_bond():
     assert (bond.ligand_atom, bond.resname, bond.atom) == ("C4", "CYS", "SG") and not bond.declared
 
 
+def test_a_nearer_atom_that_is_no_bond_of_its_own_hides_none():
+    """Every atom is tried at the length of its own bond: an oxygen 1.95 Å from the carbon is none (1.67 Å is the
+    most for C-O) and leaves the sulphur 2.00 Å behind it (2.06 Å for C-S), which is one."""
+    key = ResidueKey("B", 1)
+    carbon = ("HETATM", "C1", "LIG", "B", 1, 0.00, 0.00, 0.00)
+    oxygen = ("ATOM", "O", "GLU", "A", 20, 1.95, 0.00, 0.00)
+    sulphur = ("ATOM", "SG", "CYS", "A", 12, -2.00, 0.00, 0.00)
+    (bond,) = covalent_bonds(parse_pdb(pdb([carbon, oxygen, sulphur])), key)
+    assert (bond.ligand_atom, bond.resname, bond.atom) == ("C1", "CYS", "SG") and not bond.declared
+    assert bond.distance == pytest.approx(2.00, abs=0.01)
+    assert covalent_bonds(parse_pdb(pdb([carbon, sulphur])), key) == [bond]     # the oxygen took nothing away
+    assert covalent_bonds(parse_pdb(pdb([carbon, oxygen])), key) == []          # and is no bond by itself
+    # The shortest of those that are bonds, not the first: an oxygen at 1.43 Å is one, and nearer.
+    (closer,) = covalent_bonds(parse_pdb(pdb([carbon, (*oxygen[:5], 1.43, 0.00, 0.00), sulphur])), key)
+    assert (closer.resname, closer.atom) == ("GLU", "O") and closer.distance == pytest.approx(1.43, abs=0.01)
+
+
 def test_the_bonds_of_its_own_chain_are_none_of_a_residue():
     """A residue of a chain is bound to the one before it and the one after it, and that is the chain."""
     rna = read_structure(TESTDATA / "nucleic" / "riboswitch_bisguanidine" / "model.pdb")

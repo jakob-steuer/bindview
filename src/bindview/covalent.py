@@ -117,13 +117,15 @@ def covalent_bonds(structure: Structure, ligand: ResidueKey) -> list[CovalentBon
               and a.resname.upper() not in WATER_NAMES]
     if own and others:
         there = np.array([a.xyz for a in others], dtype=float)
+        radii = np.array([covalent_radius(a.element) for a in others], dtype=float)
         bound = {(b.ligand_atom) for b in out}
         for mine in own.values():
             if mine.name in bound:
                 continue
             d = np.linalg.norm(there - np.array(mine.xyz, dtype=float), axis=1)
-            k = int(np.argmin(d))
-            if d[k] <= covalent_radius(mine.element) + covalent_radius(others[k].element) + TOLERANCE:
+            fits = np.flatnonzero(d <= radii + covalent_radius(mine.element) + TOLERANCE)
+            if fits.size:          # the shortest bond, each atom at its own length: a nearer one hides none
+                k = int(fits[np.argmin(d[fits])])
                 add(mine, others[k], False)
     return out
 
