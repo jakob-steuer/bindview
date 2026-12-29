@@ -15,11 +15,13 @@ import json
 import numpy as np
 import pytest
 
-from conftest import PAE_CASES, TESTDATA, pae_case, trimer, trimer_contacts, trimer_file, trimer_structure
+from conftest import (BOLTZ_LIGAND, PAE_CASES, TESTDATA, boltz_ligand, chain_diagram, pae_case, trimer,
+                      trimer_contacts, trimer_file, trimer_structure)
 from bindview.errors import BindviewError
 from bindview.interface import Interface, InterfaceIpsae
-from bindview.pae import IPSAE_CUTOFF, Pae, PaeDraws, ipsae, ipsae_d0, ipsae_of, read_pae
-from bindview.structure import ResidueKey
+from bindview.pae import (IPSAE_CUTOFF, LIGAND_D0, Pae, PaeDraws, ipsae, ipsae_d0, ipsae_of, ligand_ipsae,
+                          read_pae)
+from bindview.structure import ResidueKey, read_structure
 from scenetools import words
 
 def side(chain: str, n: int) -> list[ResidueKey]:
@@ -558,3 +560,175 @@ def test_the_book_of_one_matrix_says_nothing_of_draws():
     face = trimer(draws=1, ipsae=True)
     book = face.book(colour="pae", surfaces=False)
     assert book.data["book"]["pae_draws"] is None and "median of" not in book.svg
+
+
+# -- ipSAE of a ligand: another rule, for a partner the one above cannot take -----------------------------
+
+#: What the reference program gives for the prediction in the repository. IPSAE2 0.1.13 (MIT,
+#: ``DunbrackLab/IPSAE2``, installed outside this repository from its tag) was run once on the very files
+#: the tests read, ``boltz/input_model_0.cif`` unpacked and ``boltz/pae_input_model_0.npz``:
+#: ``ipsae model.cif pae.npz`` printed ``ipsae 0.927192``, ``ipsae12 0.927192``, ``ipsae21 0.804482``,
+#: ``align_token12 ILE:105:CA``, ``n0_12 37``, ``d0_12 2.000``, ``pae_cutoff12 none``. Boltz numbers the
+#: residues from 1 and ``model.cif.gz`` as 1T46 does, where that residue is Ile669.
+IPSAE2 = {"protein_to_ligand": 0.927192, "ligand_to_protein": 0.804482, "aligned": ("A", 669), "atoms": 37,
+          "d0": 2.0}
+
+
+def ligand_case():
+    """The prediction, its matrix, the protein's residues and the ligand's key."""
+    st = read_structure(BOLTZ_LIGAND / "model.cif.gz")
+    pae = read_pae(BOLTZ_LIGAND / "boltz" / "pae_input_model_0.npz", st)
+    key = next(k for k in st.residues() if st.residue_name(k) == "STI")
+    return st, pae, [k for k in st.residues() if k != key], key
+
+
+def test_the_reference_program_gives_the_same_number():
+    st, pae, protein, key = ligand_case()
+    score = ligand_ipsae(pae, protein, key, st)
+    assert score.value == pytest.approx(IPSAE2["protein_to_ligand"], abs=1e-6)
+    assert score.aligned == IPSAE2["aligned"] and score.atoms == IPSAE2["atoms"] == 37
+    assert score.d0 == IPSAE2["d0"] == LIGAND_D0 and score.residues == 313
+    assert st.residue_name(ResidueKey(*score.aligned)) == "ILE"
+
+
+def test_the_rule_written_out_as_loops_gives_the_same():
+    """Aligned on a protein residue, the mean over every atom of the ligand, the largest such mean."""
+    st, pae, protein, key = ligand_case()
+    cols = [i for i, (c, n) in enumerate(zip(pae.chains, pae.numbers)) if (c, n) == (key.chain, key.number)]
+    rows = [i for i in range(len(pae.chains)) if i not in cols]
+    by_hand = max(sum(1.0 / (1.0 + (float(pae.matrix[i][j]) / 2.0) ** 2) for j in cols) / len(cols) for i in rows)
+    assert len(cols) == 37
+    assert ligand_ipsae(pae, protein, key, st).value == pytest.approx(by_hand, abs=1e-12)
+
+
+def test_it_is_one_direction_and_the_other_is_not_offered():
+    """Aligned on an atom of the ligand instead, the same rule gives another number, which is not this
+    score and cannot be asked for: a ligand of a few atoms is a poor frame to align a protein on."""
+    st, pae, protein, key = ligand_case()
+    rows = [i for i, (c, n) in enumerate(zip(pae.chains, pae.numbers)) if (c, n) == (key.chain, key.number)]
+    cols = [i for i in range(len(pae.chains)) if i not in rows]
+    other = max(sum(1.0 / (1.0 + (float(pae.matrix[i][j]) / 2.0) ** 2) for j in cols) / len(cols) for i in rows)
+    assert other == pytest.approx(0.345729, abs=1e-6) != ligand_ipsae(pae, protein, key, st).value
+
+
+def test_the_score_between_chains_cannot_take_a_ligand():
+    """Why there is a second rule at all: a ligand has no alpha carbon to align the model on."""
+    st, pae, protein, key = ligand_case()
+    with pytest.raises(BindviewError, match="no row for a residue with an alpha carbon"):
+        ipsae(pae, protein, [key], structure=st)
+
+
+def test_every_atom_is_scored_with_a_fixed_d0():
+    """No cut-off and no length: an atom the model places badly tells, where the score between two chains
+    would drop the pair and work out its d0 from how many are left."""
+    matrix = np.full((4, 4), 30.0)
+    matrix[0, 2:] = (1.0, 1.0)                        # residue 1: both atoms placed well
+    matrix[1, 2:] = (1.0, 25.0)                       # residue 2: one atom placed well, one not at all
+    pae = Pae(matrix, ("A", "A", "B", "B"), (1, 2, 1, 1), "made up", resnames=("ALA", "ALA", "LIG", "LIG"))
+    protein = [ResidueKey("A", 1), ResidueKey("A", 2)]
+    score = ligand_ipsae(pae, protein, ResidueKey("B", 1))
+    both = 1.0 / (1.0 + (1.0 / LIGAND_D0) ** 2)
+    one = (both + 1.0 / (1.0 + (25.0 / LIGAND_D0) ** 2)) / 2.0
+    assert score.value == pytest.approx(both) and score.aligned == ("A", 1) and score.atoms == 2
+    assert one < both and score.pae == pytest.approx(1.0)
+    # The rule of two chains cannot be asked the same question: the ligand's atoms are no residues of its.
+    with pytest.raises(BindviewError, match="cannot be computed here"):
+        ipsae(pae, protein, [ResidueKey("B", 1)])
+
+
+def test_a_ligand_the_model_takes_as_a_residue_is_refused():
+    matrix = np.zeros((3, 3))
+    pae = Pae(matrix, ("A", "A", "B"), (1, 2, 1), "made up", resnames=("ALA", "ALA", "GLY"))
+    with pytest.raises(BindviewError, match="not atom by atom"):
+        ligand_ipsae(pae, [ResidueKey("A", 1), ResidueKey("A", 2)], ResidueKey("B", 1))
+
+
+def test_a_missing_value_is_refused_because_the_whole_ligand_is_scored():
+    matrix = np.ones((4, 4))
+    matrix[0, 3] = np.nan
+    pae = Pae(matrix, ("A", "A", "B", "B"), (1, 2, 1, 1), "made up", resnames=("ALA", "ALA", "LIG", "LIG"))
+    with pytest.raises(BindviewError, match="no value for every atom"):
+        ligand_ipsae(pae, [ResidueKey("A", 1), ResidueKey("A", 2)], ResidueKey("B", 1))
+
+
+def test_left_alone_nothing_is_computed_and_nothing_is_said():
+    res = boltz_ligand().render()
+    assert boltz_ligand().ipsae == () and "ipSAE" not in words(res) and "ipsae" not in res.svg
+    assert "ligand_ipsae" not in (res.confidence or {}) and "ligand_ipsae" not in res.data
+
+
+def test_asked_for_it_stands_under_the_title_with_what_it_is():
+    dia = boltz_ligand(ipsae=True)
+    (score,) = dia.ipsae
+    assert score.value == pytest.approx(IPSAE2["protein_to_ligand"], abs=1e-6)
+    res = dia.render()
+    said = words(res)
+    assert "ligand ipSAE 0.93" in said
+    assert "ipSAE of the ligand (Dunbrack 2026) is 0.93 of 1" in said
+    assert "every one of the ligand's 37 heavy atoms" in said and "d0 fixed at 2 Å and no cut-off" in said
+    assert "of the 313 residues the best is Ile669" in said
+    assert "neither ipTM" in said and "nor the ipSAE of two chains of protein" in said
+    assert 'data-ligand-ipsae="0.927"' in res.svg and 'data-ligand-ipsae-d0="2"' in res.svg
+    assert "median" not in said
+    held = res.confidence["ligand_ipsae"]
+    assert held["value"] == 0.927 and held["aligned_on"] == "Ile669" and held["cutoff"] is None
+    assert held["aligned_on_in_the_matrix"] == "A:669"
+    assert held["ligand_atoms"] == 37 and held["frames"] == 313 and held["d0"] == 2.0
+    assert "draws" not in held
+
+
+def test_it_changes_nothing_else_about_the_figure():
+    """The ligand, the contacts and their lines are those of the figure without the score."""
+    from scenetools import tags
+
+    plain, scored = boltz_ligand().render(), boltz_ligand(ipsae=True).render()
+    assert [t.content for t in tags(plain)] == [t.content for t in tags(scored)]
+    assert plain.warnings == scored.warnings and plain.atoms == scored.atoms
+    assert plain.graph.to_dict()["contacts"] == scored.graph.to_dict()["contacts"]
+
+
+def test_of_several_draws_it_is_the_median_and_the_figure_gives_each(tmp_path):
+    """As the PAE of a contact is: the median over the draws of that one quantity."""
+    one = np.load(BOLTZ_LIGAND / "boltz" / "pae_input_model_0.npz")["pae"]
+    files = []
+    for k, shift in enumerate((0.0, 1.0, 4.0)):
+        files.append(tmp_path / f"pae_{k}.npz")
+        np.savez_compressed(files[-1], pae=(one + shift).astype("float32"))
+    dia = boltz_ligand(ipsae=True, pae=[str(f) for f in files])
+    values = [s.value for s in dia.ipsae]
+    assert len(values) == 3 and values[0] > values[1] > values[2]
+    said = words(dia.render())
+    middle = values[1]
+    assert f"ipSAE of the ligand (Dunbrack 2026) is {middle:.2f} of 1" in said
+    assert f"The value is the median of 3 draws of the model (draw by draw: " in said
+    assert "in the first draw" in said
+    assert dia.render().confidence["ligand_ipsae"]["by_draw"] == [round(v, 3) for v in values]
+    assert dia.render().confidence["ligand_ipsae"]["over_draws"] == "median"
+
+
+def test_it_needs_the_matrix_and_is_not_a_cut_off():
+    with pytest.raises(BindviewError, match="none was given"):
+        boltz_ligand(ipsae=True, pae=None)
+    with pytest.raises(BindviewError, match="has no PAE cut-off"):
+        boltz_ligand(ipsae=10.0)
+
+
+def test_a_chain_as_ligand_is_sent_to_the_score_of_an_interface():
+    dia = chain_diagram("mhc_kras_g12d", "C")
+    with pytest.raises(BindviewError, match="Interface"):
+        from bindview.diagram import _ligand_ipsae
+
+        _ligand_ipsae(True, object(), dia.structure, dia.ligand_key, True)
+
+
+def test_the_command_line_asks_for_it(tmp_path):
+    from bindview.cli import main as cli
+
+    out = tmp_path / "out.svg"
+    common = ["render", str(BOLTZ_LIGAND / "model.cif.gz"), "--ligand", "B:STI:1", "--distances-only",
+              "-o", str(out), "-q"]
+    matrix = ["--pae", str(BOLTZ_LIGAND / "boltz" / "pae_input_model_0.npz")]
+    assert cli(common + matrix) == 0 and "ligand-ipsae" not in out.read_text()
+    assert cli(common + matrix + ["--ipsae"]) == 0
+    assert 'data-ligand-ipsae="0.927"' in out.read_text()
+    assert cli(common + ["--ipsae"]) == 2          # and says to give it with --pae

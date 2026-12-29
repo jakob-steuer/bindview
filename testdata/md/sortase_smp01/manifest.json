@@ -1,0 +1,36 @@
+{
+ "what": "Sortase A of Staphylococcus aureus (residues 62 to 206) with the designed macrocyclic peptide SMP01 (12 residues, head to tail): three molecular dynamics simulations of 2 µs, protein and peptide only, a frame every 100 ps (20,001 frames each).",
+ "what_it_is_not": "Not a test case of the library and not in its documentation: fetched to try the sketches of prototype/trajectory on other systems. The files are not kept in the repository (testdata/md/*/trajectory/ is ignored).",
+ "source": "https://zenodo.org/records/21888186 (Zenodo, DOI 10.5281/zenodo.21888186)",
+ "licence": "CC BY 4.0",
+ "authors": "Durojaye OA, Baammi S, Moussaoui M, El Hadad S, Alimoussa L, Benhida R, Daoud R. Replicated 2-μs molecular dynamics trajectory and simulation data for de novo macrocyclic peptide-Sortase A complexes (record of 2026-08-25)",
+ "fetched": "2026-12-15",
+ "topology": "SMP01_replica1_final.gro holds the whole simulated system; its first 2,495 atoms are those of the trajectories. prototype/trajectory/topology.py writes them as a PDB file: chain A is the protein, chain B the peptide.",
+ "note": "The trajectories are cut by the periodic box (a cube of 66.5 Å): prototype/trajectory/prep.py puts every frame back together (whole=True).",
+ "files": [
+  {
+   "file": "trajectory/SMP01_replica1_final.gro",
+   "bytes": 2079093,
+   "sha256": "eb4ffbb0b980fc6c000f108bd9cfd747bd04d035f09a98127cd1fe46e7e527f7",
+   "from": "https://zenodo.org/api/records/21888186/files/SMP01_replica1_final.gro/content"
+  },
+  {
+   "file": "trajectory/SMP01_replica1_2us_protein_100ps.xtc",
+   "bytes": 193247384,
+   "sha256": "4d3a1522356afa269cc9f5b031b2938e32be3431a1c6ae0530e8b9f655e30077",
+   "from": "https://zenodo.org/api/records/21888186/files/SMP01_replica1_2us_protein_100ps.xtc/content"
+  },
+  {
+   "file": "trajectory/SMP01_replica2_2us_protein_100ps.xtc",
+   "bytes": 193266320,
+   "sha256": "dec1ee5c116625d9d2495b80c724469c14ef0cf4ff560081fdfc2eaab116ca7e",
+   "from": "https://zenodo.org/api/records/21888186/files/SMP01_replica2_2us_protein_100ps.xtc/content"
+  },
+  {
+   "file": "trajectory/SMP01_replica3_2us_protein_100ps.xtc",
+   "bytes": 192930536,
+   "sha256": "4ed460fa2eaccec13c5f6cfcbbc60fba2e76c933e03d2ad24a24f5250940f5ff",
+   "from": "https://zenodo.org/api/records/21888186/files/SMP01_replica3_2us_protein_100ps.xtc/content"
+  }
+ ]
+}

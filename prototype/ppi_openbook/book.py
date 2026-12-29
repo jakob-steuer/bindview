@@ -55,9 +55,9 @@ def _near(st: Structure, chains_a, chains_b) -> "set[tuple[int, str, int, str]]"
             | {(1, x.chain, x.resnum, x.icode) for x, close in zip(b, d.min(axis=0) <= NEAR) if close})
 
 
-def ensemble(cx: Complex, models, chains_a, chains_b) -> Complex:
-    """Other models of the same complex (paths or structures): every residue at the interface of ``cx``
-    learns in what share of all the models, ``cx`` among them, it is at the interface."""
+def ensemble(cx: Complex, models, chains_a, chains_b) -> "tuple[dict[int, int], int]":
+    """Other models of the same complex (paths or structures): in how many of all the models, ``cx`` among them, each
+    residue at the interface of ``cx`` is at the interface; and how many models there are."""
     count = {r.index: 1 for r in cx.residues if len(r.near)}
     n = 1
     for m in models:
@@ -66,7 +66,6 @@ def ensemble(cx: Complex, models, chains_a, chains_b) -> Complex:
         for i in count:
             r = cx.residues[i]
             count[i] += (r.side, r.chain, r.number, r.icode) in near
-    cx.shared, cx.models = {i: c / n for i, c in count.items()}, n
-    return cx
+    return count, n
 
 

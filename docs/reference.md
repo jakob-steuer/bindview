@@ -95,12 +95,13 @@ out, all 9 group rows are found again by geometry, within 0.005 Å; 7 on PLIP's 
 same charged group with its carbon counted in.
 
 A hydrogen bond is drawn from donor to acceptor as the row says, except where the donor it names carries no
-hydrogen in the depicted protonation state: then the line has no arrowhead and a warning says why.
+hydrogen in the depicted protonation state: then the line has no arrowhead and a warning says why. A basic amine of
+the ligand counts as carrying one, though it is drawn neutral (see *What the ligand is*, below).
 
 ### The table of an interface
 
 Tab-separated, as `dump_interface_contacts` writes it and `load_interface_contacts` (and `bindview interface
---contacts`) reads it: `interaction_type`, `chain_a`, `residue_number_a`, `insertion_code_a`, `residue_name_a`,
+--contacts` or `bindview book --contacts`) reads it: `interaction_type`, `chain_a`, `residue_number_a`, `insertion_code_a`, `residue_name_a`,
 `atoms_a`, `chain_b`, `residue_number_b`, `insertion_code_b`, `residue_name_b`, `atoms_b`, `distance`, `angle`,
 `a_is_donor`, `confidence`, `pae`, `water`, and `pae_draws` where a contact has them. The seven columns without
 which a row means nothing are required. `interaction_type` is one of the nine kinds as spelled above, atoms
@@ -198,37 +199,107 @@ print(sorted({r.method for r in plip.interactions}))              # how PLIP's r
   where another carbon of that ring carries an amino group: a 2,4-diaminopyrimidine or pteridine, protonated in
   the antifolates' sites (methotrexate in DHFR, its salt bridge to Glu30), is a cation; a 2-aminopyrimidine, barely
   basic (imatinib's, which stacks on Phe811), is not.
-* **What it lacks.** No hydrogen is placed, so no angle is checked and a hydrogen bond has no angle. No water
-  bridge. Partners of `ligand_contacts` are residues within 8 Å that have a template (the twenty amino acids and
+* **What it lacks.** No hydrogen is placed, and a hydrogen bond carries no angle in the table; `geometry=True`
+  checks the angles of the heavy atoms around it all the same. No water bridge, and that one was measured
+  before it was left out (below). Partners of `ligand_contacts` are residues within 8 Å that have a template (the twenty amino acids and
   the eight nucleotides) and metal ions: a cofactor, a modified residue or another ligand beside the ligand is
   no partner. The chain table has no π–cation, halogen or metal rows; a metal only takes hydrogen bonds away.
 * The thresholds for rings, cations, halogens and metals are PLIP's published defaults (Salentin et al., *Nucleic
   Acids Res.* 2015); the code is not PLIP's.
 
-**Against PLIP on the seven single cases.** A contact is its kind and its residue; PLIP's are the committed
-`interactions.tsv`, the plain table is `ligand_contacts` with the case's SMILES (`kit_imatinib`,
-`ar_bicalutamide`, `ar_r1881`, `dhfr_methotrexate`, `ca2_celecoxib`, `hb_carbon_monoxide`,
-`egfr_osimertinib`; 0.3 s of CPU for all seven):
+**The sharper rules: `ligand_contacts(..., geometry=True)`.** Off by default. It moves two kinds of contact, the
+hydrogen bond and the hydrophobic one, and leaves every other where it was.
 
-| kind | PLIP has | the plain table has | both |
-|---|---|---|---|
-| hydrogen bond | 18 | 21 | 14 |
-| salt bridge | 4 | 3 | 3 |
-| hydrophobic | 32 | 42 | 32 |
-| π-stacking | 2 | 2 | 2 |
-| π–cation | 2 | 2 | 2 |
-| halogen bond | 1 | 2 | 1 |
-| metal | 0 | 1 | 0 |
-| water bridge | 5 | 0 | 0 |
+*The hydrogen bond* reaches `GEOMETRY_HBOND` (4.1 Å, PLIP's own cut-off) in place of `HBOND`
+(3.5 Å), and asks that the heavy atoms leave room for the hydrogen nobody placed: the acceptor must lie
+`AT_DONOR` (70°) or more from every bond of the donor, and the donor `AT_ACCEPTOR` (70°) or more from every bond
+of the acceptor. Where either atom may donate, one direction that holds is enough. A bond is a heavy atom within
+`BONDED` (1.75 Å) in the same residue or within `LINKED` (1.65 Å) in another, which is the peptide bond and the
+nucleotide's; no bond orders are needed, so a ligand without a SMILES is judged too.
 
-* The 4 hydrogen bonds that PLIP has and the table lacks are 3.67 to 4.03 Å long, beyond the table's 3.5 Å. The 5
-  that only the table has are 2.54 to 3.33 Å long; PLIP places hydrogens and checks angles, the table does not.
+*The hydrophobic contact* then asks for a carbon with nothing but carbon and hydrogen bonded to it
+(`GREASY_BARS_SHARP`, within `GREASY_BOND`, 2.2 Å), which is PLIP's rule. The plain table bars only a carbon
+bonded to N or O (`GREASY_BARS`), and so counts the carbons beside a methionine's or a cysteine's sulfur, which
+is where the two tables differ most.
+
+The angles and the rule were chosen on the numbers below and on nothing else. `contact_table` and
+`interface_contacts` do not take the keyword: there is no table of PLIP's for an interface in the repository to
+choose anything against.
+
+**Against PLIP on the thirteen single cases.** `python scripts/compare_detection.py` prints this table,
+`tests/data/detection-gap.json` holds it and `tests/test_detection_gap.py` keeps it: a change to the plain table
+moves these numbers, which is what they are for. PLIP's side is the committed `interactions.tsv` of every case
+that has one; the plain table's side is `ligand_contacts` with the case's SMILES (0.7 s of CPU for the thirteen,
+both sides read and compared). A contact is counted twice over, as a row and as the pair of its kind and its
+residue, which is what a figure draws of it:
+
+| kind | PLIP's rows | the table's rows | the pair in both | PLIP's alone | the table's alone |
+|---|---|---|---|---|---|
+| hydrogen bond | 41 | 52 | 32 | 8 | 10 |
+| hydrophobic | 71 | 91 | 62 | 0 | 29 |
+| water bridge | 10 | 0 | 0 | 9 | 0 |
+| π-stacking | 9 | 7 | 4 | 2 | 0 |
+| salt bridge | 5 | 3 | 3 | 1 | 0 |
+| halogen bond | 3 | 4 | 3 | 0 | 1 |
+| π–cation | 2 | 2 | 2 | 0 | 0 |
+| metal | 0 | 2 | 0 | 0 | 1 |
+
+106 of the 167 pairs are in both tables, 63 %. PLIP is the reference here and not the truth.
+
+* **The hydrogen bonds PLIP has and the table lacks are beyond its reach, not misjudged within it.** All 8 are
+  3.67 to 4.03 Å long, past the table's 3.5 Å, where PLIP's own cut-off is 4.1 Å. The 12 rows only the table has
+  are 2.54 to 3.48 Å: PLIP places hydrogens and checks angles and the table does not; two of them, from imatinib's
+  N-methylpiperazine to Ile789 and His790, the table takes as protonated and PLIP leaves neutral.
+* **Every hydrophobic contact of PLIP's is in the table**, which has 29 residues more, 22 of them residues PLIP
+  reports with no kind at all. The table bars a carbon bonded to N or O, PLIP one bonded to anything but carbon
+  and hydrogen: 21 of those 22 have a carbon next to sulfur, fluorine or chlorine, 19 of them on the residue's
+  side, the CB and CG of methionines and cysteines. The table prunes nothing.
+* **The two π-stacking rows only PLIP has are a difference of perception, not of geometry**: Phe623 on budesonide
+  and on desisobutyryl-ciclesonide, 5.3 Å centre to centre and so within the table's 5.5 Å. Neither steroid has an
+  aromatic ring in its SMILES, so the table can report no stacking there at all; PLIP takes the cross-conjugated
+  dienone of the A ring as aromatic.
 * PLIP's salt bridge in `kit_imatinib` (Asp810 to the piperazine, 5.3 Å from centre to centre) is not in the
   table, which measures from atom to atom: the nearest oxygen is 4.7 Å from the nitrogens. The table's extra
   halogen bond (Val746 to a fluorine of bicalutamide) and metal row (the zinc of carbonic anhydrase on
   celecoxib's sulfonamide) are not in PLIP's tables.
-* Every hydrophobic contact of PLIP's is in the table, with 10 more: the table prunes nothing.
-* Seven cases are a small sample, all crystal structures of drug-like ligands.
+* Thirteen cases are a small sample, all crystal structures of drug-like ligands.
+
+**The same with `geometry=True`.** Two kinds move; every hydrogen bond of PLIP's is then found, and the
+hydrophobic contacts that were the table's alone nearly all go:
+
+| kind | PLIP's rows | the table's rows | the pair in both | PLIP's alone | the table's alone |
+|---|---|---|---|---|---|
+| hydrogen bond | 41 | 68 | 40 | 0 | 13 |
+| hydrophobic | 71 | 68 | 62 | 0 | 6 |
+
+114 of the 147 pairs are in both tables, **78 %**, where the distance alone gives 106 of 167, 63 %. Nothing that
+the two tables agreed on is lost on the way. What is left to PLIP is 9 water bridges, 2 π-stacking rows and 1
+salt bridge, which no angle and no carbon rule can reach.
+
+Five of the 6 hydrophobic contacts still the table's own are on a phenylalanine that **both** tables also report
+as π-stacking (Phe131 of carbonic anhydrase, Phe623 of the glucocorticoid receptor three times, Phe811 of c-Kit):
+PLIP drops a hydrophobic contact where it has found a stacking, and bindview drops it only where the two rings
+are the ones that stack. The sixth is Leu704 in the androgen receptor, which PLIP does not report at all.
+
+Barring the sulfur alone would leave 8 instead of 6, and 29 if nothing but N and O is barred; no variant of the
+rule loses any of the 62 both tables share.
+
+**A water bridge was tried and left out, on the numbers.** The rule tested was of the same kind: a water oxygen
+between 2.5 and 4.1 Å of an N or O of each side, the two of them 75° to 140° apart as seen from the water, and
+each leg judged as a hydrogen bond of its own. It finds all 9 of PLIP's water bridges — and 18 more that are the
+table's alone, 11 of them on residues PLIP reports with another kind of contact and 7 on residues it never names.
+Agreement over every kind then falls from 78 % to 74.5 %. Tightened to 100°–125° and 3.8 Å it has only 6 of its
+own, but finds 5 of the 9: 77.8 %. **No setting of the three numbers is better than having no rule at all**, so
+the table still has none. A water has two hydrogens and two lone pairs and they decide which of its neighbours it
+bridges; PLIP places them, bindview does not, and without them nearly any N and O at bridging distance around a
+water look bridged. A water bridge counted elsewhere still reaches a figure as a row of a table, as it always
+has.
+
+The angles were picked by measuring, not by custom. At 4.1 Å without them the table finds all 8 and its own rows
+go from 10 to 20; at 70° it finds all 8 and its own rows go to 13; at 80° one of the 32 both tables agree on falls
+out (the carbon monoxide of haemoglobin, whose oxygen lies 61° from its own bond, where PLIP, having placed a
+hydrogen, measures 133° at the donor instead); at 90° a second one goes with it. 70° is as strict as the rule can
+be while losing nothing.
 
 ## The ligand
 
@@ -532,6 +603,35 @@ enters by its alpha carbon (a modified residue by the row of its CA), so a ligan
 several chains of a participant are one side; draws give the score of each and their median. No threshold and no
 verdict is attached.
 
+**ipSAE of a ligand** (`Diagram.from_structure(pae=..., ipsae=True)`, `render --ipsae`): the same idea for the
+partner the score above cannot take, and a rule of its own (Dunbrack 2026, bioRxiv
+[10.64898/2026.11.02.763449](https://doi.org/10.64898/2026.11.02.763449)). The model is aligned on one residue of
+the protein and **every heavy atom** of the ligand is scored as 1 / (1 + (PAE / d0)²); the value is the largest such
+mean over the protein's residues. Three things differ from the score between two chains: it is **one direction**,
+the protein's, and the reverse is neither reported nor compared (a ligand of a few atoms is a poor frame, and the
+larger of the two directions is what ipTM takes); there is **no cut-off**, so the whole ligand is scored; and
+**d0 is fixed at 2 Å**, where the other takes it from how many residues are below the cut-off. Its author chose
+2 Å on twenty complexes as the value that separated accurate from inaccurate models best. Every protein residue
+enters as a frame by its alpha carbon, so a water, an ion and a nucleotide are none; where a model has several
+protein chains they are pooled, which gives the best frame in any of them. A ligand that the model takes as a
+residue of a polymer is refused, with the score of an interface named instead. The reference program
+(`DunbrackLab/IPSAE2` 0.1.13, MIT, installed outside this repository) gives the same number to the six decimals it
+prints, on the prediction in the repository (`tests/test_ipsae.py`).
+
+| the ligand of a prediction | ligand ipTM, as the model states it | ipSAE of the ligand | aligned on | d0 |
+|---|---|---|---|---|
+| imatinib in c-Kit, Boltz-2 sample 0 (`kit_imatinib_boltz2`) | 0.99 | 0.93 | Ile669 of 313 residues | 2 Å |
+
+That prediction is a good one (imatinib lands 0.45 Å from the crystal), so the two numbers agree about it; what
+the table shows is the compression its author argues about, not a disagreement. Across the five samples of that
+prediction ipTM stays at 0.990 to 0.991 while ipSAE spreads over 0.927 to 0.939, because ipTM's d0 there is 6.5 Å,
+set by the 313 residues of the protein and not by the 37 atoms of the ligand. The preprint is not peer-reviewed and
+IPSAE2 is an alpha release whose numbers have moved between versions (the minimum d0 of the protein path went from
+1 to 2 Å in 0.1.13); its author writes that the parameterisation and the thresholds may depend on the system and
+the program, and that ions, pairs of ligands and nucleic acids are not yet systematically validated. bindview
+pins what it tests against, prints the score beside ipTM rather than in its place, and attaches **no threshold**:
+the ones published (0.5 for AlphaFold 3, 0.8 for Boltz-2) are per program.
+
 | open interface (plain table) | contacts | PAE of the contacts | pairs tagged, bold | ipSAE |
 |---|---|---|---|---|
 | `afdb_fah`, two domains of one chain | 13 | 1 Å | 0, 0 of 12 | 0.89 / 0.92 |
@@ -661,24 +761,26 @@ c-Kit (`kit_imatinib`).
 
 | figure | WebP (default) | PNG | `theme="auto"` | CPU |
 |---|---|---|---|---|
-| `Interface.book()` | 216 KB | 877 KB | 222 KB | 2.4 s |
+| `Interface.book()` | 216 KB | 877 KB | 222 KB | 2.1 s |
 | `Interface.book(surfaces=False)` | 52 KB | | | 1.2 s |
-| `Diagram.book()` | 167 KB | 316 KB | 173 KB | 3.7 s |
-| `Diagram.pocket()` | 217 KB | 469 KB | 239 KB | 2.8 s |
-| `Diagram.sticks()` | 173 KB, no pictures | | 195 KB | 0.1 s |
+| `Diagram.book()` | 168 KB | 317 KB | 173 KB | 3.5 s |
+| `Diagram.pocket()` | 218 KB | 469 KB | 240 KB | 3.3 s |
+| `Diagram.sticks()` | 173 KB, no pictures | | 196 KB | 0.8 s |
+| `Diagram.sticks(backdrop=True)` | 195 KB | 211 KB | 217 KB | 1.3 s |
 
-**`resolution=`**, the pixels of a picture for each unit of the figure, on the same systems (WebP; CPU time of one
-run each):
+**`resolution=`**, the pixels of a picture for each unit of the figure, on the same systems (WebP; at 1 as above, at
+2 and 3 the CPU time of one run each):
 
 | figure | `resolution=1` | `2` | `3` |
 |---|---|---|---|
-| `Interface.book()` | 216 KB, 2.2 s | 320 KB, 17 s | 440 KB, 67 s |
-| `Diagram.book()` | 150 KB, 3.4 s | 280 KB, 18 s | 410 KB, 64 s |
-| `Diagram.pocket()` | 200 KB, 2.6 s | 290 KB, 21 s | 420 KB, 87 s |
-| `Diagram.sticks(backdrop=True)` | 170 KB, 0.6 s | 200 KB, 4.2 s | 240 KB, 17 s |
+| `Interface.book()` | 216 KB, 2.1 s | 323 KB, 16 s | 441 KB, 62 s |
+| `Diagram.book()` | 168 KB, 3.5 s | 298 KB, 18 s | 428 KB, 62 s |
+| `Diagram.pocket()` | 218 KB, 3.3 s | 315 KB, 22 s | 438 KB, 88 s |
+| `Diagram.sticks(backdrop=True)` | 195 KB, 1.3 s | 225 KB, 5.9 s | 262 KB, 23 s |
 
-* **How the CPU time was measured:** the lowest of several runs on one core of an Apple-silicon laptop, for a diagram
-  or interface drawn for the first time. On a busy machine the same figure took up to five times as long.
+* **How the CPU time was measured:** the lowest of three runs (one at `resolution=2` and `3`) on one core of an
+  Apple-silicon laptop, each of a diagram or interface made anew, so that the time of `pocket()` and `sticks()`
+  includes drawing their diagram. On a busy machine the same figure took up to five times as long.
 
 **What each view shows of the ligand's contact area**, per test system:
 
@@ -697,16 +799,32 @@ run each):
 * **The plane of an interface's book:**
   * An atom is at the interface within 4.5 Å of the partner, and two residues touch within 4.0 Å.
   * A plane is laid through the atoms at the interface; the longer axis of the interface on that plane is the spine.
+  * The plane leaves out the direction in which the interface is thinnest, mostly the one from partner to partner.
+    Where the interface is about as thick in the two directions across the spine (the larger spread at most 1.1
+    times the smaller, as standard deviations), that direction says nothing, and the plane faces the partner
+    instead: a peptide in the groove of an MHC is held from below and from both sides (`mhc_kras_g12d`, PDB 7OW6).
   * Each participant is turned a quarter turn about the spine, the two in opposite directions, so both faces look at
     the reader.
   * Two residues that touch then lie at the same height, mirrored left to right.
 * **Regions:**
   * The touching pairs are grouped by where they lie on the plane: k-means on the middles of the pairs, with one
-    region for about 6 residues of each participant.
+    region for about 6 residues of each participant, and from 2 to 6 regions.
   * A residue belongs to the region that holds most of its pairs.
   * Regions are numbered down the spine, I at the top, and alike in every panel.
-* **Area** (`colour="area"`) is the share of a residue's accessible surface that the partner covers. It is computed
-  by Shrake–Rupley on heavy atoms (probe 1.4 Å, 96 points an atom).
+* **Area** (`colour="area"`) is the accessible surface of a residue that the partner covers, in Å², not a share of
+  it. It is computed by Shrake–Rupley on heavy atoms (probe 1.4 Å, 96 points an atom). The colours run from 0 to
+  the largest such area at the interface rounded up to 20 Å², at most 120 Å² ("or more" in the key).
+* **PAE and ipSAE** (`colour="pae"`, `colour="ipsae"`, of an interface given `pae=`):
+  * A residue's PAE is the mean over its contacts of each contact's PAE, the smaller of the pair's two directions,
+    as a line carries it. The colours run from 0 to 15 Å; more is drawn as 15 Å.
+  * A residue's ipSAE is its term of ipSAE: the partner scored with the model aligned on this residue, the mean of
+    `1 / (1 + (PAE / d0)**2)` over the partner's residues with a PAE below the cut-off, from 0 to 1. The cut-off is
+    the interface's `ipsae=` (10 Å without one), named in the key. ipSAE of a side is the largest term of its
+    residues, `data["book"]["ipsae"]` in the order of the participants (the interface's own figure writes the
+    spine's first).
+  * Of several draws (`pae=` a list), each number is the median over the draws of that one quantity: the PAE of a
+    contact, the term of a residue, the score of a side. Not the largest, which grows with the number of draws
+    whatever the model knows.
 * **Kinds of your own** (`Interface.book(colour={residue: kind})`):
   * A residue is named as `residues=` names one: `"B:743"`, `"B:Arg743"`, `"Arg743"` or `743`. A name that is two or
     more residues of the two participants is refused, with the chain to add; a name that is none is said in
@@ -718,6 +836,15 @@ run each):
   * The colouring is an argument of the one figure and is not kept: the interface, its surfaces and its regions are
     made once per `Interface`, and each figure is drawn from them in the time of a figure of a named colour (the table
     above).
+* **Panels** (`panels=`): some of the letters `"abcd"`, each once, drawn in that order whatever the order given. Each
+  panel keeps the scale and the letter it has among the four; a panel alone has no letter. The key says what those
+  panels hold, and the figure is as wide as they are. In a ligand's book the frame in panel b that marks what c and
+  d show is drawn only with c or d, and names those of the two that are drawn; `frame_label=` gives its words
+  (`"c, d"`), or `None` for the frame alone. With `surfaces=False` an interface's book is panel d alone.
+* **Headings** that would run past their panel say less, as much as fits: panel b of a ligand's book without
+  `": a quarter turn each"`, panel c of an interface's without that and then without the second name. In panel c
+  the partner's name comes first, then what lies on the face, the first participant's name last. A heading that
+  fits is as it was.
 * **A ligand's book is cut or not**, decided by what can be seen, with no threshold. The protein is cut along the
   ligand's own plane where the two halves show more than a look across the uncut protein (*cut* against *across*
   above). `cut=` overrides the rule.
@@ -750,6 +877,29 @@ run each):
   probe that smooths the surface is rolled at the finer size, which is most of the time: rolled at the usual size
   and interpolated it took a sixth of the time, but left streaks and broken creases that show when the figure is
   printed at that size.
+* **What a figure returns**, in `result.data` (`--json` on the command line):
+  * `data["book"]` of `Interface.book()`: `names` (the two participants); `at_the_interface` and `named`, the
+    residues of each; `area`, the Å² the two cover of each other; `pairs`, the contacts and touches between
+    residues, which `kinds` counts by kind (`"near"`: a touch without a contact); `lines`, those drawn as lines;
+    `regions` and `between_regions`; `colours`, what this book can be coloured by; `ipsae`, `ipsae_cutoff` and
+    `pae_draws`, of a model given its PAE (`pae_draws` is how many draws, or null for one, not the column of the
+    same name in a table of contacts); `models`, always 0 (nothing fills it); `surfaces`. Where asked for: `panels`, `absent`
+    and `categories` (for each kind, the residues at the interface of each participant).
+  * `data["book"]` of `Diagram.book()`: `names`; `pocket`, the residues at the pocket; `named`, those that make a
+    contact, `named_in_c` of them in panel c; `contacts` and `kinds`; `free`, the share of the ligand's surface the
+    protein leaves open; `seen_across` and `seen_cut` (*across* and *cut* above); `cut`; `drawn` and `of`, the
+    residues of the protein in the pictures and in all; `said`, the sentence under the figure. Where asked for:
+    `panels` and `absent`.
+  * `data["pocket"]`: `names`, `pocket`, `named`, `free`, `open_side` (whether it has one), `seen_open_side`,
+    `seen_across`, `seen_cut`, `kinds`, `said`, and of the diagram over it `style` and `diagram`, its status.
+  * `data["sticks"]`: `names`; `residues`, those drawn, `with_a_line` of them a contact with a direction; `kinds`;
+    `pose` (`"diagram"`, fitted to it, or `"plane"`) and `fit` (Å); `lean` (degrees, back and to the side);
+    `hidden` and `hidden_without_lean`; `units_per_angstrom`; `plddt`; `in_front`; `waters`; `camera`: `across`,
+    `up` and `towards_the_reader`, unit vectors in the model's coordinates, and `centre` (Å); `drawn`, the
+    residues by name; `contacts`, each with `kind`, `residue`, `protein_atoms`, `ligand_atoms` and `distance`;
+    `said`, `style` and `diagram`.
+  * `absent`, of either book: `from` (`absent_label`), `contact_residues`, `absent` and `present` (those that make
+    a contact), `said`.
 * **On a page:**
   * No `id` and no script.
   * `data-residue-number` on every residue.
@@ -832,7 +982,9 @@ through another residue. With the plain distance table in place of PLIP's, all f
 * **Fragments** for the twenty amino acids and eight nucleotides only; anything else is drawn as its name.
 * **Bond orders are not guessed:** without a SMILES and without hydrogens only the connectivity is drawn.
 * **Bases are not protonated** for display; only acids are ionised.
-* **No trajectory is read.** Occupancy arrives as data; frames written out as files can be an `Ensemble`.
+* **No trajectory file is read.** A `Trajectory` takes the frames as coordinates from the caller's own reader, whole
+  and in ångström, and reads no format but `.npy`. Occupancy counted elsewhere arrives as data; frames written out
+  as files can be an `Ensemble`.
 * **An interface** is drawn around one chain; a spine of several chains and more than three participants are
   refused. It has no buried surface. Atoms beside boxes stand in a column only. A participant has one level of
   detail; a single residue cannot be given one by hand.
@@ -865,6 +1017,7 @@ python -m pytest tests/test_golden.py --update-golden   # store the figures agai
 mypy                                              # the type check, configured in pyproject.toml
 python scripts/fetch_structures.py                # what is on disk against the lists and checksums
 python scripts/fetch_structures.py --download     # fetch what is missing from the RCSB PDB
+python scripts/compare_detection.py               # the plain distance table against PLIP's tables
 ```
 
 PLIP is optional: a test that runs it is skipped where it is not installed. A test that reads a fetched structure is
@@ -873,7 +1026,9 @@ into `testdata/astex/`, `testdata/waters/manifest.json`, and the `fetch` of each
 `testdata/ensemble/*/manifest.json`), fetches only with `--download` (`--only astex|waters|ensemble` for one set),
 and puts a file in place only where it is whole and has the checksum that `testdata/structures.sha256` records
 (`--revised` takes one whose checksum differs, `--record` writes the checksums of what is on disk).
-`scripts/build_api.py` writes [api.md](api.md) from the docstrings.
+`scripts/build_api.py` writes [api.md](api.md) from the docstrings. `scripts/compare_detection.py` measures the
+plain distance table against the tables PLIP wrote for the same models, and needs PLIP for none of it
+(`--record` writes `tests/data/detection-gap.json` again, `--check` exits 1 where the numbers have moved).
 
 **The test systems.** Every committed system is a folder of `testdata/` with its model and a `meta.json` that says
 what it is, where it is from and under which terms; the single cases also have PLIP's `interactions.tsv`.

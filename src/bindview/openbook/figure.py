@@ -122,7 +122,7 @@ NAME_HALF = 3.3                                           # half the width of a 
 COLOURS = ("area", "class", "region", "contacts")          # for any complex
 
 
-MODEL_COLOURS = ("plddt", "pae", "ipsae", "ensemble")      # for a model that says so much of itself
+MODEL_COLOURS = ("plddt", "pae", "ipsae")      # for a model that says so much of itself
 
 
 NAMES = ("contacts", "touching", "all")
@@ -410,7 +410,7 @@ def blend(stops, f: float) -> np.ndarray:
 
 def colours_of(cx: book.Complex) -> "tuple[str, ...]":
     """What this complex can be coloured by."""
-    have = (("plddt", cx.plddt), ("pae", cx.pae), ("ipsae", cx.ipsae), ("ensemble", cx.shared))
+    have = (("plddt", cx.plddt), ("pae", cx.pae), ("ipsae", cx.ipsae))
     return COLOURS + tuple(n for n, values in have if values) + tuple(cx.given)
 
 
@@ -421,9 +421,8 @@ def metric_of(cx: book.Complex, colour: "str | Categories", light: Palette = LIG
     the part of the interface a residue belongs to, the same colour on both partners, so that what
     lies on what is seen. ``"contacts"``: how many residues of the partner it touches. For a model
     that says so much of itself: ``"plddt"`` (AlphaFold's four bands in their usual colours),
-    ``"pae"`` (the mean predicted aligned error to the residues it touches), ``"ipsae"`` (its term of
-    ipSAE; of several draws of the model both are the median over them, which the key says), and
-    ``"ensemble"`` (in how many of several models it is at the interface). And any name of
+    ``"pae"`` (the mean predicted aligned error to the residues it touches), and ``"ipsae"`` (its term of
+    ipSAE; of several draws of the model both are the median over them, which the key says). And any name of
     ``cx.given``: numbers from outside. Or kinds from outside, :class:`Categories`. ``light`` is the palette the kinds
     of residue are coloured from: the light one of a colour scheme, since the pictures are light in every theme.
     """
@@ -451,8 +450,7 @@ def metric_of(cx: book.Complex, colour: "str | Categories", light: Palette = LIG
                                             str(most)))
     missing = {"plddt": (cx.plddt, "a model that states its pLDDT, and this structure states none"),
                "pae": (cx.pae, "a model loaded with its matrix of predicted aligned errors (pae=...)"),
-               "ipsae": (cx.ipsae, "a model loaded with its matrix of predicted aligned errors (pae=...)"),
-               "ensemble": (cx.shared, "a complex that was given other models of itself (book.ensemble)")}
+               "ipsae": (cx.ipsae, "a model loaded with its matrix of predicted aligned errors (pae=...)")}
     if colour in missing and not missing[colour][0]:
         raise ValueError(f"colour={colour!r} is for {missing[colour][1]}")
     if colour == "plddt":
@@ -469,13 +467,6 @@ def metric_of(cx: book.Complex, colour: "str | Categories", light: Palette = LIG
                       lambda x, y: ramp_key(x, y, SURE, "sure", f"its term of ipSAE (PAE below {cx.ipsae_cutoff:g} Å"
                                             f"{over_draws}): the partner scored, the model aligned on this residue",
                                             "0", "1"))
-    if colour == "ensemble":
-        n = cx.models
-        return Metric(colour, lambda r: blend(SURE, (cx.shared[r.index] * n - 1.0) / max(1.0, n - 1.0))
-                      if r.index in cx.shared else None,
-                      lambda x, y: swatch_key(x, y, cx.shared_says or f"at the interface in how many of the {n} models",
-                                              [(str(k), as_hex(blend(SURE, (k - 1.0) / max(1.0, n - 1.0))))
-                                               for k in range(1, n + 1)]))
     if colour in cx.given:
         says, values = cx.given[colour]
         lo, hi = min(values.values()), max(values.values())
@@ -1575,7 +1566,7 @@ def facts_of(cx: book.Complex, names: str, kinds) -> dict:
         "ipsae": [round(v, 3) for v in cx.ipsae_both] if cx.ipsae_both else None,
         "ipsae_cutoff": cx.ipsae_cutoff if cx.ipsae_both else None,
         "pae_draws": cx.pae_draws or None,
-        "models": cx.models,
+        "models": 0,                                         # (always: kept for what reads it, see docs/reference.md)
     }
 
 

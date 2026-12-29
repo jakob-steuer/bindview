@@ -2,11 +2,11 @@
 
 Written by `python scripts/build_api.py` from the library itself. In Python: `bindview.options()`, `help(bindview.Diagram)`. How things are done: the [manual](manual.md).
 
-[What goes in](#what-goes-in) · [Options of render](#options-of-render) · [A ligand in its pocket](#a-ligand-in-its-pocket) · [Contacts](#contacts) · [Structures](#structures) · [The layout](#the-layout) · [Several models, several ligands](#several-models-several-ligands) · [Chains](#chains) · [Confidence and colours](#confidence-and-colours) · [Errors](#errors) · [Functions of modules](#functions-of-modules)
+[What goes in](#what-goes-in) · [Options of render](#options-of-render) · [A ligand in its pocket](#a-ligand-in-its-pocket) · [Contacts](#contacts) · [Structures](#structures) · [The layout](#the-layout) · [Several models, several ligands](#several-models-several-ligands) · [A trajectory](#a-trajectory) · [Chains](#chains) · [Confidence and colours](#confidence-and-colours) · [Errors](#errors) · [Functions of modules](#functions-of-modules)
 
 ## What goes in
 
-`Diagram.from_structure(structure, ligand, smiles=None, interactions=None, *, name=None, ionize_acids=True, plddt='auto', model_confidence='auto', trusted=None, flag=None, ensemble=None, ligand_as='auto', detail=None, covalent=False, pae=None, ions=False)`
+`Diagram.from_structure(structure, ligand, smiles=None, interactions=None, *, name=None, ionize_acids=True, plddt='auto', model_confidence='auto', trusted=None, flag=None, ensemble=None, ligand_as='auto', detail=None, covalent=False, pae=None, ipsae=False, ions=False)`
 
 | | |
 |---|---|
@@ -22,6 +22,7 @@ Written by `python scripts/build_api.py` from the library itself. In Python: `bi
 | `detail` | How much of a residue is drawn where it is drawn with atoms: `"box"` (no atoms: its name), `"backbone"`, `"sidechain"` or `"atoms"`. One level for both sides, or a mapping with one for the `"ligand"` (where it is drawn as a chain) and one for the `"protein"`. Only a residue that makes a directional contact is drawn with atoms: the part that makes the contact, and what the level adds to it. `None` (default) asks for no level: a residue of a ligand drawn as a chain is its box, and a residue of the protein is drawn as the style draws it. Not `ligand_as`, which says how the ligand is read. |
 | `covalent` | Look for covalent bonds between the ligand and a residue, as the file declares them and by distance, and draw them (`bindview.covalent`). Off unless asked for; a row of the kind `"covalent"` in `interactions` is drawn either way. |
 | `pae` | The model's matrix of predicted aligned errors (`bindview.pae`), as an `bindview.interface.Interface` takes it: AlphaFold 3's `confidences.json`, Boltz's `pae_*.npz`, or several. Each contact then has the PAE between its residue and the atoms of the ligand that make it (of a ligand that is a chain, the residue of it), drawn as a glow behind its line (`render(pae_colors=...)`). |
+| `ipsae` | Work out ipSAE of the ligand from `pae`: how well the model places *the ligand as a whole* against the protein, from 0 to 1 (`bindview.pae.ligand_ipsae`). Off unless asked for, and it needs `pae=`. It is a rule of its own, not the score of two protein chains with a ligand put in, and not ipTM: one direction, every heavy atom of the ligand, no PAE cut-off, d0 fixed at 2 Å. The figure has it under the title and says what it is; bindview gives no threshold for it. |
 | `ions` | Draw an ion that the model has between the ligand and the protein as the bridge it is, with the atoms of either that hold it (`bindview.ions`). Off unless asked for; where the model has none, none is predicted. |
 
 ## Options of render
@@ -105,9 +106,11 @@ Written by `python scripts/build_api.py` from the library itself. In Python: `bi
 
 A ligand, its named atoms, and the interactions resolved onto them.
 
+`Diagram(ligand, interactions, *, structure=None, ligand_key=None, name=None, source='supplied', warnings=(), confidence=None, ensemble=None, ligand_as='auto', detail=None)`
+
 | | |
 |---|---|
-| `Diagram.from_structure(structure, ligand, smiles=None, interactions=None, *, name=None, ionize_acids=True, plddt='auto', model_confidence='auto', trusted=None, flag=None, ensemble=None, ligand_as='auto', detail=None, covalent=False, pae=None, ions=False)` | Build a diagram from a structure file. |
+| `Diagram.from_structure(structure, ligand, smiles=None, interactions=None, *, name=None, ionize_acids=True, plddt='auto', model_confidence='auto', trusted=None, flag=None, ensemble=None, ligand_as='auto', detail=None, covalent=False, pae=None, ipsae=False, ions=False)` | Build a diagram from a structure file. |
 | `.n_interactions` | How many contacts the diagram has. |
 | `.fingerprint(name=None)` | The per-(residue, interaction type) fingerprint of this complex (see `bindview.fingerprint`). |
 | `.unresolved` | The contacts that could not be attached to the ligand: they are not drawn, and the result says so. |
@@ -249,6 +252,8 @@ Fields: `view`, `bond_length`, `nodes`, `contacts`, `groups`, `origin`, `size`, 
 
 Several models of one complex, each built as a `bindview.diagram.Diagram`.
 
+`Ensemble(diagrams, names=None, *, member=None, ensemble=None)`
+
 | | |
 |---|---|
 | `Ensemble.from_structures(models, ligand, smiles=None, interactions=None, *, names=None, member=None, ensemble=None, **options)` | Build an ensemble from model files and one contact table for each. |
@@ -295,6 +300,8 @@ Fields: `chain`, `residue_number`, `insertion_code`, `residue_name`, `models`, `
 ### `Comparison`
 
 Two or more ligands of one pocket, each built as a `bindview.diagram.Diagram`.
+
+`Comparison(diagrams, names=None, *, min_fraction=0.6, min_atoms=6)`
 
 | | |
 |---|---|
@@ -357,11 +364,64 @@ Fields: `fingerprints`.
 | `.to_csv(path=None, form='long', counts=False)` | `form="long"`: one row per (ligand, set bit), lossless. `form="wide"`: one row per ligand and one column per bit of the union, holding 1/0 (or record counts). |
 | `FingerprintTable.from_csv(source)` | Read either CSV form back (text or a path). The wide form carries presence (or counts) only; distances, confidence and atoms are in the long form. |
 
+## A trajectory
+
+### `Trajectory`
+
+The frames of one complex as tables: which frame makes which contact, and where the ligand lies.
+
+`Trajectory(topology, frames, ligand, smiles=None, *, partners=None, step_ns=None, times=None, stride=1, near=12.0, name=None, ordered=True)`
+
+| | |
+|---|---|
+| `.coordinates(frame)` | The coordinates of one frame, `(atoms, 3)` in angstrom. |
+| `.structure(frame)` | One frame as a structure. |
+| `.n` | How many frames there are. |
+| `.n_runs` | How many trajectories were read as one. |
+| `.label(k, kind=True)` | What a contact is called in a figure: `Asp189 salt bridge`; of a chain, `Phe19 · Leu54 H-bond`. |
+| `.states(states)` | States for this trajectory from what was given: a `States`, a file (`States.read`), or a label for every frame. |
+| `.shown(least=0.1, states=None)` | The contacts of a figure, in its order: those made in `least` of the frames or more, or by half the frames of a state that holds `least` of them; the chain that is contacted most first, then along it. |
+| `.typical(frames=None)` | The frame to draw for some frames: it makes the contacts that most of them make and not the others. |
+| `.rmsf(frames=None)` | How much each heavy atom of the ligand moves in its pocket over some frames: its spread about its mean place (angstrom), in the order of `ligand_names`. |
+| `.poses(within=2.0, least=0.02, *, free=True, most=12, sample=3000)` | The poses the ligand comes back to, as states: a first look where no states are given. |
+| `.diagram(frames=None, *, states=None, frame=None, least=0.1, **options)` | The library's diagram of some of the frames, to render as any diagram is. |
+| `.render(view='movement', theme='light', *, metrics=None, **options)` | Draw one of the figures of a trajectory: the library's diagram of one frame with something beside it. |
+| `.render_svg(path=None, view='movement', theme='light', **options)` | `render`, and the figure written to `path` where one is given. |
+
+### `States`
+
+Which state every frame is in.
+
+Fields: `of_frame`, `names`.
+
+| | |
+|---|---|
+| `.n` | How many states there are. |
+| `.share` | Of each state, the share of the frames that are in it. |
+| `.unassigned` | The share of the frames that are in no state. |
+| `.mask(state)` | The frames of one state, by its index or its name. |
+| `States.from_labels(labels, names=None)` | States from one label for every frame, as a clustering gives them. |
+| `States.read(path, frames=None)` | States from a file: which frame is in which state. |
+| `.write(path)` | The states as a file that `read` reads: a line for every frame, with its number and its state. |
+
+### `TrajectoryContact`
+
+One contact of a trajectory: what it is, and in what share of the frames it is made.
+
+Fields: `kind`, `chain`, `number`, `icode`, `resname`, `ligand_sets`, `partner_sets`, `own`, `share`, `key`.
+
+| | |
+|---|---|
+| `.residue_id` | Its residue: chain, number and insertion code. |
+| `.as_dict()` | The contact as plain data. |
+
 ## Chains
 
 ### `Interface`
 
 The contacts between two (or three) polymer participants as one figure.
+
+`Interface(structure, participants, contacts=None, *, spine=None, site=None, radius=8.0, max_residues=30, name=None, order='auto', pae=None, layout='column', detail=None, ipsae=False, model_confidence='auto')`
 
 | | |
 |---|---|
@@ -404,6 +464,8 @@ Read a table written by `dump_interface_contacts` (or by hand, with those column
 ### `BasePairs`
 
 Two chains of RNA or DNA and the base pairs between them, as their secondary structures facing each other (see the module's words).
+
+`BasePairs(structure, chains, pairs, *, stacks=None, contacts=(), source=None, ligand=None, ligand_contacts=None, ligand_name=None, ligand_smiles=None)`
 
 | | |
 |---|---|
@@ -585,7 +647,7 @@ Models given as one ensemble are not models of one complex: another ligand, or a
 
 ## Functions of modules
 
-### `bindview.distance_table.ligand_contacts(structure, ligand, smiles=None, ionize_acids=True)`
+### `bindview.distance_table.ligand_contacts(structure, ligand, smiles=None, ionize_acids=True, *, geometry=False)`
 
 The table for a ligand that is one residue; rows in a fixed order, ready for bindview.
 

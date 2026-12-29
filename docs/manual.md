@@ -46,7 +46,7 @@ function and option is listed in [api.md](api.md); the rules and limits are in [
 | `interactions="distances"`: nothing else to install | `interactions=None`: PLIP |
 |---|---|
 | <picture><source media="(prefers-color-scheme: dark)" srcset="images/start.dark.svg"><img src="images/start.light.svg" alt="contacts from distances"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="images/start_plip.dark.svg"><img src="images/start_plip.light.svg" alt="contacts from PLIP"></picture> |
-| hydrogen bonds, stacking, π–cation and hydrophobic contacts | the same, with angles, salt bridges and bridging waters |
+| hydrogen bonds, salt bridges, stacking, π–cation, halogen bonds, metals and hydrophobic contacts | the same, with the angles of hydrogen bonds and bridging waters |
 
 ### Tables of contacts
 
@@ -104,7 +104,10 @@ For a ligand in RNA or DNA, tell PLIP that the nucleic acid is the receptor:
 
 `interactions="distances"` (`--distances-only`) finds contacts from the positions of the heavy atoms and needs nothing
 else. It is simpler than PLIP: no hydrogens are added, so hydrogen bonds have no angle and waters do not bridge
-([reference.md](reference.md) has the criteria). `bindview.distance_table` makes the same tables to keep or edit:
+([reference.md](reference.md) has the criteria). A basic amine of the ligand (a nitrogen bonded to carbons only,
+not an amide's) counts as protonated, as a residue in its standard state does: it can donate a hydrogen bond and
+be the cation of a salt bridge, though it is drawn as the SMILES writes it. `bindview.distance_table` makes the same
+tables to keep or edit:
 
 ```python
 from bindview.distance_table import as_tsv, ligand_contacts
@@ -113,7 +116,17 @@ plain = Diagram.from_structure("testdata/kit_imatinib/model.cif.gz", "STI", meta
 print(sorted({c.type.value for c in plain.interactions}))     # hbond, hydrophobic, pi_cation, pi_stacking
 kit = read_structure("testdata/kit_imatinib/model.cif.gz")
 Path("imatinib.plain.tsv").write_text(as_tsv(ligand_contacts(kit, "STI", meta["smiles"])))
+with_angles = ligand_contacts(kit, "STI", meta["smiles"], geometry=True)      # 4.1 A and the angles
 ```
+
+`geometry=True` asks the two sharper rules. A hydrogen bond is then judged by the angles as well as by the
+distance and reaches 4.1 Å instead of 3.5: no hydrogen is placed even then, the test being whether the heavy atoms
+leave room for one to point from the donor at the acceptor. A hydrophobic contact then needs a carbon with nothing
+but carbon and hydrogen bonded to it, where the plain table bars only a carbon bonded to N or O and so counts the
+ones beside a methionine's sulfur. On the thirteen cases of the repository the two together find every hydrogen
+bond PLIP finds, drop 23 of the 29 hydrophobic contacts that were the table's alone, keep every contact the two
+tables shared, and lift the agreement from 63 % to 78 % ([reference.md](reference.md) has the numbers). No other
+kind of contact moves, and it is off by default, so nothing drawn before it is drawn differently.
 
 ```bash
 bindview render testdata/kit_imatinib/model.cif.gz --ligand STI --smiles-from meta.json --distances-only -o plain.svg
@@ -215,6 +228,20 @@ two = Interface(model, ["N-terminal domain=N", "catalytic domain=C"], interface_
 two.book(colour="pae")                                        # or "ipsae", or "plddt"
 ```
 
+ipTM is what the model says of its own interface, and for a prediction of one protein and one ligand it is the
+ligand's. `Diagram.from_structure(..., pae=..., ipsae=True)` (`bindview render --ipsae`) works out **ipSAE of the
+ligand** beside it, from 0 to 1: the model is aligned on one residue of the protein and every heavy atom of the
+ligand is scored by the predicted aligned error between the two. It stands under the title as `ligand ipSAE`, in
+`result.confidence["ligand_ipsae"]`, and the figure says in a footnote what it is. It is a rule of its own
+(Dunbrack 2026), not the score between two protein chains with a ligand put in: one direction, no PAE cut-off, and
+d0 fixed at 2 Å, where the length of the whole system would otherwise set it. bindview attaches no threshold to it.
+
+```python
+boltz = Diagram.from_structure("model.cif", "B:STI:1", interactions="distances",
+                               pae="pae_model_0.npz", ipsae=True)
+print(boltz.render().confidence["ligand_ipsae"]["value"])      # 0.927
+```
+
 `colour="ipsae"` and `colour="plddt"` colour the same figure by ipSAE or pLDDT. [Interfaces](#interfaces-pae-and-ipsae)
 writes the PAE on each contact and scores the whole interface with ipSAE; [Opened like a
 book](#opened-like-a-book-and-in-three-dimensions) explains the four panels.
@@ -222,8 +249,9 @@ book](#opened-like-a-book-and-in-three-dimensions) explains the four panels.
 | confidence | read from |
 |---|---|
 | pLDDT | the file, only where it declares it (as AlphaFold's mmCIF does); or values you give: `plddt="bfactor"`, `Confidence.from_values` |
-| ipTM, pTM | AlphaFold 3's `summary_confidences.json` beside the model, or `model_confidence=` |
+| ipTM, pTM | AlphaFold 3's `summary_confidences.json` or `<job>_summary_confidences.json` beside the model; AlphaFold Server's numbered `<job>_summary_confidences_<n>.json` with `model_confidence=` (only the report pairs it by its number) |
 | PAE | `pae=`: a file of AlphaFold 3, Boltz or the AlphaFold database |
+| ipSAE | computed, where it is asked for: `Interface(..., ipsae=True)` between chains, `Diagram.from_structure(..., ipsae=True)` for a ligand |
 | your own verdict | `trusted=False` or `flag="grade C"`: a banner across the figure |
 
 ```python
@@ -249,7 +277,8 @@ print(shown.render(plddt_colors="bonds").confidence["contacts_by_band"])
 like a book: the same interface, coloured four ways above, and by pLDDT, PAE or ipSAE in
 [Confidence of a prediction](#confidence-of-a-prediction). `render()` draws the residues of one side as a column of boxes with their partners around them,
 and writes the PAE on each contact from 5 Å, in bold from 10 Å. `ipsae=True` adds ipSAE, a score for the interface as
-a whole, in both directions.
+a whole, in both directions, with a PAE cut-off of 10 Å; `ipsae=15.0` takes another, and so does
+`book(colour="ipsae")` of the same interface: its key names the cut-off, and `data["book"]["ipsae_cutoff"]` holds it.
 
 ```python
 from bindview import Interface
@@ -266,11 +295,13 @@ fab = read_structure("testdata/fab_lysozyme/model.cif.gz")    # the antibody HyH
 Path("hel.tsv").write_text(dump_interface_contacts(interface_contacts(fab, ["H", "L"], ["C"])))   # for the command
 ```
 
-`bindview interface` takes such a table with `--contacts`, or runs PLIP without one; `--pae` and `--ipsae` work as in
-Python:
+`bindview interface` takes such a table with `--contacts`, makes the plain table itself with `--distances-only`
+(between neighbouring participants, as `interface_contacts()` does), or runs PLIP without either. `--pae` and
+`--ipsae` work as in Python, `--ipsae 15` with a cut-off of 15 Å, and `--absent` as for `bindview render`:
 
 ```bash
 bindview interface testdata/fab_lysozyme/model.cif.gz --between H+L C --contacts hel.tsv -o hel.svg
+bindview interface testdata/fab_lysozyme/model.cif.gz --between H+L C --distances-only -o hel.svg
 ```
 
 A chain can also be named by its UniProt accession, where the mmCIF file records it (PDB entries and AlphaFold
@@ -285,8 +316,9 @@ Interface(hb, [alpha, beta], interface_contacts(hb, [alpha], [beta])).render_svg
 
 A PAE file can be AlphaFold 3's `confidences.json`, Boltz's `pae_*.npz` or the AlphaFold database's file. Several
 draws of one model (`--pae` repeated, or a list) give the median for each contact, and an open book of them is
-coloured by that median too: `colour="pae"` and `colour="ipsae"` then say of a residue what the median draw says,
-and the key names how many draws they are of.
+coloured by medians too: each number of `colour="pae"` and `colour="ipsae"` is the median over the draws, taken for
+each quantity on its own (the error of a pair of residues, a residue's term of ipSAE, the score of each side), not
+the numbers of one draw. The key names how many draws they are of, and `data["book"]["pae_draws"]` holds it.
 
 ### Isoforms and variants
 
@@ -311,7 +343,7 @@ hel.book(colour=kinds, categories={"kept": "#8fb9d9", "changed": "#e3a63b", "los
 
 Name residues with their chain where both partners have the number. One `Interface` can draw a book for each of many
 isoforms; `surfaces=False` draws the flat map alone, and `result.data["book"]["categories"]` counts the residues of
-each kind.
+each kind at the interface, for each participant (`{"kept": [6, 0], ...}`).
 
 **In a pocket**, `absent=` takes the residues the other protein lacks, by number or name (`"Leu799"`, `"A:799"`).
 Those that touch the ligand are marked, and a sentence under the figure counts them; `absent_style="faint"` greys
@@ -389,7 +421,8 @@ The second command also draws the ligand between the nucleotides it touches.
 
 `Comparison` draws ligands of one pocket against the same residues, which stay in place from panel to panel, so any
 difference between panels is a difference between ligands. Two ligands show what differs, more show what they share.
-Where the ligands share a scaffold (a common part covering at least 60 % of the smallest one), they are aligned on it.
+Where the ligands share a scaffold (a common part covering at least 60 % of the smallest one), they are aligned on it;
+`Comparison(..., min_fraction=0.5)` (`bindview compare --min-fraction 0.5`) asks for less.
 
 ```python
 from bindview import Comparison
@@ -444,9 +477,10 @@ Ensemble.from_structures(read_models(f"{nmr}/pocket.pdb.gz"), "MTX", bundle["smi
                          ensemble="21 models of an NMR bundle").consensus().render_svg("nmr.svg")
 ```
 
-bindview does not read trajectories yet. Count the contacts over the frames yourself, give each row its share of the
-frames (`occupancy`), and say what it is a share of with `ensemble="1,000 frames"` (`--ensemble`). A sketch in
-`prototype/md_occupancy`, not part of the package, does the counting for a riboswitch:
+For the frames of a simulation there is `Trajectory`, [below](#many-frames-a-trajectory): it counts the contacts
+itself. A table that was counted elsewhere is drawn as any other: give each row its share of the frames (`occupancy`),
+and say what it is a share of with `ensemble="1,000 frames"` (`--ensemble`). A sketch in `prototype/md_occupancy`, not
+part of the package, does such counting for a riboswitch:
 
 ```python
 import sys
@@ -458,6 +492,98 @@ md = occupancy.load("testdata/md/riboswitch_bisguanidine/simulation_1.json")
 frames = md.state("all")
 Diagram.from_structure(frames.frame, "BGD", md.smiles, frames.records, ensemble=frames.of).render_svg("md.svg")
 ```
+
+### Many frames: a trajectory
+
+`Trajectory` is for more frames than can be compared one by one. It finds the contacts of every frame once, keeps
+them as tables (`traj.made`, `traj.distance`, `traj.contacts`), and draws from those. The samples above will do as
+frames:
+
+```python
+from bindview import States, Trajectory
+
+traj = Trajectory(samples[0], samples, "AP5", AP5A, ordered=False)       # samples follow each other in no order
+traj.render_svg("movement.svg", "movement")       # each contact with its share of the frames; how far each atom moves
+traj.render_svg("states.svg", "states", states=traj.poses(within=3.0))
+```
+
+**Where the frames come from.** bindview reads no trajectory file. Give the coordinates as your own reader has them:
+in ångström, the atoms of the topology in its order. The lines from here on are for files of your own. With
+MDAnalysis the trajectory itself is handed over, and a frame is read when it is needed:
+
+```python
+import MDAnalysis as mda
+
+u = mda.Universe("system.pdb", "run.xtc")
+traj = Trajectory("system.pdb", u.trajectory, "LIG", smiles, step_ns=0.1, stride=10)
+
+part = u.select_atoms("protein or resname LIG")                  # or some of the atoms: without the water
+part.write("part.pdb")                                           # the topology: these atoms, in this order
+frames = u.trajectory.timeseries(atomgroup=part, step=10)        # an array of (frames, atoms, 3)
+traj = Trajectory("part.pdb", frames, "LIG", smiles, step_ns=1.0)
+```
+
+mdtraj counts in nanometres, and bindview refuses those:
+
+```python
+import mdtraj as md
+
+t = md.load("run.xtc", top="system.pdb", stride=10)
+traj = Trajectory("system.pdb", t.xyz * 10, "LIG", smiles, step_ns=1.0)
+```
+
+| | |
+|---|---|
+| `frames` | an array of `(frames, atoms, 3)`, a `.npy` file of one, a reader with a length that gives one frame at a time, a list of those for several runs of one system, or structures of the same atoms |
+| `step_ns` | the time between two frames as they are given, in ns (or `times`, one for each frame); left out, the frames are numbered. Say it yourself: the times written in a trajectory file are often wrong |
+| `stride` | take every so many frames: finding the contacts takes about 6 ms a frame for a small ligand and 16 ms for a peptide |
+| `partners` | for a ligand that is a chain, `Trajectory(top, frames, "B", partners=["A"])`: its contacts are counted residue by residue |
+| `ordered=False` | for samples without an order in time, such as the models of an NMR entry or the draws of a generative model: the figures say models in place of frames, and `rows`, `played` and `network` are refused |
+
+**Frames must be whole.** A molecule that the periodic box cuts makes contacts that are not there. Put the molecules
+together before: with GROMACS `gmx trjconv -pbc mol -center`, with cpptraj `autoimage`, or in mdtraj, naming the
+molecules:
+
+```python
+protein, peptide = set(t.topology.chain(0).atoms), set(t.topology.chain(1).atoms)
+t = t.image_molecules(anchor_molecules=[protein], other_molecules=[peptide])
+```
+
+**States are yours to define.** Which frame is in which state comes from your own analysis: a file, or a label for
+every frame. A frame without a state is in none and is drawn as "other". With a `stride`, the states may be those of
+every frame as it was read. `traj.poses()` is a first look where you have none: the poses the ligand comes back to.
+A view that needs states and is given none takes those, and says so in `result.warnings`.
+
+```python
+states = States.read("states.csv")                # frame,state on each line; or one state on each line; or a .npy file
+states = States.from_labels(labels)               # the labels of a clustering, one for each frame
+states.write("states.csv")
+```
+
+**The figures.** Each is the diagram of one frame with something beside it, in one SVG file that answers the pointer
+with a style sheet and no script: pointing shows, a click keeps.
+
+| view | shows | needs |
+|---|---|---|
+| `"movement"` | each contact with the share of the frames that make it, and a halo on each atom of the ligand as wide as the atom moves in its pocket | |
+| `"rows"` | a row for each contact: when it is made | frames in order |
+| `"states"` | every line as strong as the share of the frames that make its contact, of all frames or of the state pointed at | states |
+| `"played"` | the diagram played through the trajectory | frames in order |
+| `"network"` | the states as discs and the changes between them as arrows | states, frames in order |
+| `"surface"` | where the frames lie over two axes, as a free energy; with `ordered=False` only how the models are spread, without kT | states |
+
+```python
+traj.render_svg("rows.svg", "rows", states=states, bins=200)
+traj.render_svg("print.svg", "states", states=states, interactive=False)        # for print: a diagram for each state
+traj.render_svg("surface.svg", "surface", states=states, x=rmsd, y=distance, labels=("RMSD (Å)", "distance (Å)"))
+```
+
+Without `x` and `y` the axes of the surface are the two first principal components of the contacts' distances. That
+is where the frames differ most, which need not be where your states lie apart: `result.data["apart"]` says how far
+they do. A surface can look like more than it is, so a line under it, and `result.warnings`, says where it is: too few
+frames for its cells (`cells=` takes fewer), states these axes do not tell apart, and states that no single trajectory
+links. How deep those lie against each other says how the runs were started, not which is more stable. The numbers of every figure are in `result.data`. Each view takes the options of every figure (`title`,
+`caption`, `legend`, `colors`, the theme) and a few of its own: `help(Trajectory.render)`.
 
 ## In three dimensions
 
@@ -493,13 +619,36 @@ Interface(fab, ["H+L", "C"], interface_contacts(fab, ["H", "L"], ["C"])).book(co
 Pointing at a residue in one panel lights it up in the others; `interactive=False` turns that off. `theme=` and
 `colors=` work as for `render()`. The surface pictures and the 3D view stay light unless you also pass
 `pictures="dark"`, as the dark versions on this page do (not with `theme="auto"`). A figure with pictures takes a few
-seconds and 150 to 250 KB; `surfaces=False` draws the flat map alone, without pictures. `panels=` keeps some of
-the four panels of a book, each as it is in the whole, with a key of what they hold.
+seconds and 150 to 250 KB, its pictures stored as WebP; `surfaces="png"` stores them as PNG, two to four times the
+size. `Interface.book(surfaces=False)` draws the flat map alone, without pictures (panel d; `panels=` can then be
+`"d"` only); the figures of a ligand always have their pictures. `panels=` keeps some of the four panels of a book,
+each as it is in the whole, with a key of what they hold; `data["book"]["panels"]` says which, and is there only
+where fewer than four are drawn. `Interface.book(show_chain="always")` names every residue with its chain and
+`"never"` none, as `render()` does; by default (`"auto"`) a residue carries its chain where its participant has
+several.
+
+`sticks()` turns the ligand as the diagram has it. `lean=` leans its plane: by default a few degrees where that
+uncovers what lies in front of or behind it, `lean=0` not at all, or two angles in degrees (back, to the side).
+`kinds=["hbond", "saltbridge"]` keeps those kinds of contact and the residues that make them (`metal`, `saltbridge`,
+`pi_cation`, `hbond`, `water_bridge`, `halogen`, `pi_stacking`, `hydrophobic`), and `backdrop=True` draws the
+protein behind the middle of the ligand under the sticks, cut and pale.
 
 The pictures have one pixel for each unit of the figure: about 120 to the inch when a figure fills a page 17 cm
 wide. Text and lines are drawn as lines and stay sharp at any size. For a figure printed large, `resolution=2` or
 `3` gives the pictures two or three times the pixels each way and changes nothing else; a book then takes about
 20 seconds or a minute and 300 or 450 KB.
+
+On the command line, `bindview book`, `bindview pocket` and `bindview sticks` draw the same figures. A book is of a
+ligand with `--ligand` and of an interface with `--between`, its contacts found as `render` and `interface` find
+them. Each keyword is a flag of the same name (`panels="cd"` is `--panels cd`, `frame_label=None` is
+`--no-frame-label`, `interactive=False` is `--no-interactive`), and `--json` prints what the figure holds, the
+camera of `sticks` too. Colours of your own, `colour={residue: kind}`, are for Python only.
+
+```bash
+bindview book testdata/kit_imatinib/model.cif.gz --ligand STI --smiles-from meta.json --resolution 3 -o book.svg
+bindview book testdata/fab_lysozyme/model.cif.gz --between H+L C --distances-only --colour region -o hel_book.svg
+bindview sticks testdata/kit_imatinib/model.cif.gz --ligand STI --smiles-from meta.json --backdrop --json -o sticks.svg
+```
 
 ## The look
 
@@ -607,15 +756,19 @@ bindview report testdata/interface_pae/afdb_tectb/model.cif.gz --domain N=A:28-1
 bindview report testdata/u1a_rna/model.cif.gz --look
 ```
 
-`--smiles STI=...` gives a ligand's SMILES, `--look` only lists what it finds, and `--each` draws every complex in a
+The page opens with its title, `Exploratory report: <input>`, and says what was found; then come the figures, each
+under its code, and what was found and not drawn, with why. `--smiles STI=...` gives a ligand's SMILES, `--look`
+only lists what it finds, and `--each` draws every complex in a
 folder, with an index page and a CSV. From Python: `bindview.report.survey(path)`, then `.draw()` and `.html()`.
 
 ### The command line
 
-`bindview render` draws a ligand in its pocket, `interface` two chains, `basepairs` two strands, `compare` ligands of
-one pocket, `fingerprint` writes contacts as CSV, and `report` surveys a file. Most Python options are flags
+`bindview render` draws a ligand in its pocket, `interface` two chains, `book`, `pocket` and `sticks` the figures in
+[three dimensions](#opened-like-a-book-and-in-three-dimensions), `basepairs` two strands, `compare` ligands of one
+pocket, `fingerprint` writes contacts as CSV, and `report` surveys a file. Most Python options are flags
 (`solvent_sites=True` is `--solvent-sites`); `bindview COMMAND --help` lists them. `--json` prints the status, warnings
-and notes. The exit status is 0 when a figure was written, 3 when it would not be legible at that size, 2 on an error.
+and notes. The exit status is 0 when a figure was written, 3 when it would not be legible at that size (never so for
+a figure in three dimensions), 2 on an error.
 
 ### Reproducing a figure
 
@@ -636,7 +789,7 @@ bindview render testdata/kit_imatinib/model.cif.gz --ligand STI --smiles-from me
 ```
 
 A layout belongs to one diagram, style and set of options. Note `bindview.__version__` and `rdkit.__version__` with
-any figure you will want to draw again.
+any figure you will want to draw again; `pip install bindview==0.5.0`, say, installs that version again.
 
 ## Statuses and what to do
 

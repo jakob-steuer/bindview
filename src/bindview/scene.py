@@ -9,6 +9,7 @@ by tests -- "nothing overlaps" is checked on the scene, not on pixels.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field, replace
 from typing import Sequence
 
@@ -94,7 +95,8 @@ class Span:
 
 @dataclass(frozen=True)
 class Text:
-    """Text anchored at ``(x, y)`` where ``y`` is the *baseline*."""
+    """Text anchored at ``(x, y)`` where ``y`` is the *baseline*; ``turn`` turns it about that point, in degrees
+    clockwise (-90: it reads upwards, as the name of a vertical axis does)."""
 
     x: float
     y: float
@@ -105,6 +107,7 @@ class Text:
     bold: bool = False
     italic: bool = False
     opacity: float = 1.0
+    turn: float = 0.0
 
     @classmethod
     def plain(cls, x: float, y: float, text: str, size: float, fill: str, anchor: str = "middle",
@@ -194,7 +197,12 @@ def text_box(t: Text) -> tuple[float, float, float, float]:
         x0 = t.x - width
     else:
         x0 = t.x
-    return (x0, t.y - up, x0 + width, t.y + down)
+    box = (x0, t.y - up, x0 + width, t.y + down)
+    if not t.turn:
+        return box
+    c, s_ = math.cos(math.radians(t.turn)), math.sin(math.radians(t.turn))
+    at = [(t.x + c * (x - t.x) - s_ * (y - t.y), t.y + s_ * (x - t.x) + c * (y - t.y)) for x in box[::2] for y in box[1::2]]
+    return (min(p[0] for p in at), min(p[1] for p in at), max(p[0] for p in at), max(p[1] for p in at))
 
 
 def item_bounds(it: "Item") -> tuple[float, float, float, float] | None:

@@ -179,6 +179,16 @@ def test_a_model_s_own_confidence_colours_it():
         assert itf.book(colour).status == "ok"
 
 
+def test_a_book_names_no_colour_it_cannot_take():
+    """A model with its PAE has every colour the book knows, and what it does not know is refused with the list."""
+    from bindview.openbook.figure import COLOURS, MODEL_COLOURS
+
+    itf = conftest.pae_case("afdb_tectb", fresh=True)
+    assert itf.book().data["book"]["colours"] == [*COLOURS, *MODEL_COLOURS]
+    with pytest.raises(BindviewError, match="colour='ensemble' is not one of 'area'"):
+        itf.book("ensemble")
+
+
 def names_under_the_pictures(svg: str) -> "tuple[float, list[tuple[float, str]]]":
     """The panels a and b of a book, which it holds as a figure of their own: their width, and the names under
     their pictures, each with its middle."""

@@ -30,6 +30,7 @@ PARTS = (
     ("The layout", ("Graph",)),
     ("Several models, several ligands", ("Ensemble", "EnsembleContact", "ResidueShare", "Comparison", "Difference", "Fingerprint",
                                          "FingerprintTable")),
+    ("A trajectory", ("Trajectory", "States", "TrajectoryContact")),
     ("Chains", ("Interface", "Participant", "InterfaceContact", "load_interface_contacts", "BasePairs", "BasePair", "BaseStack",
                 "read_mmcif_pairs", "read_fr3d_pairs", "read_fr3d_stacks", "read_rnapolis_pairs", "read_rnapolis_stacks",
                 "pairs_from_dot_bracket", "pairs_from_contacts", "pairs_within_from_table", "Peptide", "perceive_peptide")),
@@ -86,6 +87,8 @@ def of_class(name: str, cls) -> list[str]:
     if dataclasses.is_dataclass(cls):
         fields = [f for f in dataclasses.fields(cls) if not f.name.startswith("_")]
         out += ["Fields: " + ", ".join(f"`{f.name}`" for f in fields) + ".", ""]
+    elif "__init__" in vars(cls):                            # (how one is made, with its keywords)
+        out += [f"`{call(name, vars(cls)['__init__'])}`", ""]
     rows = []
     for key, member in vars(cls).items():
         if key.startswith("_"):

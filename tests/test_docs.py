@@ -21,10 +21,11 @@ import pytest
 
 from conftest import ROOT, on_golden_platform
 import bindview
-from bindview import Comparison, Diagram, Ensemble, Graph, Interface
+from bindview import Comparison, Diagram, Ensemble, Graph, Interface, Trajectory
 from bindview.cli import build_parser
 from bindview.options import GROUPS, options
 from bindview.styles.base import RenderOptions
+from bindview.trajectory_views import OPTIONS as OF_A_TRAJECTORY
 
 sys.path.insert(0, str(ROOT / "scripts"))
 
@@ -114,11 +115,16 @@ def keywords(function) -> set[str]:
 
 
 RENDER = {f.name for f in dataclasses.fields(RenderOptions)} | keywords(Diagram.render)
+#: What the figures of a trajectory take beside those.
+FRAMES = {name for group in OF_A_TRAJECTORY.values() for name in group}
 #: What a call on these pages may be given, by the name it is called by.
 TAKES = {
     "from_structure": keywords(Diagram.from_structure) | keywords(Ensemble.from_structures),
-    "render": RENDER | {"view", "pair", "min_ligands", "thumbnails"}, "render_svg": RENDER | {"path", "view", "pair", "min_ligands"},
-    "consensus": keywords(Ensemble.consensus), "diagram": keywords(Ensemble.diagram), "arrange": keywords(Diagram.arrange) | RENDER,
+    "render": RENDER | FRAMES | {"view", "pair", "min_ligands", "thumbnails"},
+    "render_svg": RENDER | FRAMES | {"path", "view", "pair", "min_ligands"},
+    "consensus": keywords(Ensemble.consensus), "diagram": keywords(Ensemble.diagram) | keywords(Trajectory.diagram),
+    "arrange": keywords(Diagram.arrange) | RENDER,
+    "Trajectory": keywords(Trajectory.__init__), "poses": keywords(Trajectory.poses),
     "Comparison": keywords(Comparison.__init__), "Interface": keywords(Interface.__init__),
     "move": keywords(Graph.move), "rotate": keywords(Graph.rotate), "flip": keywords(Graph.flip),
     "book": keywords(Diagram.book) | keywords(Interface.book), "pocket": keywords(Diagram.pocket),

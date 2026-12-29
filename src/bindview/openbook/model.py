@@ -91,9 +91,6 @@ class Complex:
     ipsae_both: "tuple[float, float] | None" = None               # the score itself, first on second and back
     ipsae_cutoff: "float | None" = None                           # ångström: the PAE below which a pair counts
     pae_draws: int = 0                                            # how many draws those three are the median of, if several
-    shared: "dict[int, float]" = field(default_factory=dict)      # share of the models of an ensemble it is at the interface in
-    models: int = 0                                               # how many models that ensemble has
-    shared_says: str = ""                                         # what that share is of, where it is not models
     #: Numbers from outside, by name: ``(what the key says, {index of a residue: value})``.
     given: "dict[str, tuple[str, dict[int, float]]]" = field(default_factory=dict)
     #: The name of every atom, as its file has it (``CA``, ``OE1``): what tells a side chain from the backbone.

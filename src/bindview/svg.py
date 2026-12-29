@@ -198,6 +198,8 @@ def _item(it: Item, res: _Resolver, out: list[str], indent: str, live: "Hooks | 
         attrs.append(_text_fill(it.fill, res))
         if it.opacity < 1.0:
             attrs.append(f'opacity="{fmt(it.opacity)}"')
+        if it.turn:
+            attrs.append(f'transform="rotate({fmt(it.turn)} {fmt(it.x)} {fmt(it.y)})"')
         body = "".join(_span(s, res) for s in it.spans)
         out.append(f"{indent}<text {' '.join(attrs)}>{body}</text>")
     else:  # pragma: no cover - exhaustive over Item

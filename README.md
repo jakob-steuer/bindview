@@ -28,6 +28,7 @@
 
 ```bash
 pip install bindview
+pip install -U bindview  # to upgrade
 ```
 
 Needs Python 3.12 or newer, on macOS or Linux; RDKit and NumPy come with it. Detecting contacts with
@@ -57,16 +58,15 @@ bindview render 1T46.cif.gz --ligand STI --distances-only -o imatinib.svg \
     --smiles "Cc1ccc(cc1Nc2nccc(n2)c3cccnc3)NC(=O)c4ccc(cc4)CN5CCN(CC5)C"
 ```
 
-**[Getting started](docs/getting-started.md)** continues from here in five short steps, each with its picture. To see
-what a file of your own holds, run `bindview report model.cif -o report.html`: it draws every figure it can, each
-with the code that draws it.
+**[Getting started](docs/getting-started.md)** continues from here in five short steps, each with its picture. For a
+file of your own, `bindview report model.cif -o report.html` draws every figure it can, each with its code.
 
 ## Figures
 
 Each picture is drawn by the code under it, run from the root of a clone of this repository
-(`git clone https://github.com/jakob-steuer/bindview`), without the text around the figure (`bare=True`). Click a
-picture to open it; most then respond to the pointer. `case()` loads a folder of [`testdata`](testdata): a PDB entry,
-its ligand's SMILES and the contacts PLIP found.
+(`git clone https://github.com/jakob-steuer/bindview`), without the text around it (`bare=True`; dark:
+`theme="dark", pictures="dark"`). Click one to open it; most respond to the pointer. `case()` loads a folder of
+[`testdata`](testdata): a PDB entry, its ligand's SMILES and the contacts PLIP found.
 
 <!-- runs -->
 ```python
@@ -142,7 +142,7 @@ case("ca2_celecoxib", ions=True).render()                    # 1OQ5
 <!-- draws: opened enclosed -->
 ```python
 kit.book()                         # Interface.book() opens two proteins the same way
-case("ar_r1881").pocket()          # Diagram.sticks(): the contacts as sticks, under the diagram
+case("ar_r1881").pocket()          # Diagram.sticks() draws the contacts as sticks instead
 ```
 
 ### Several ligands

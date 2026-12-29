@@ -2,6 +2,64 @@
 
 ## Unreleased
 
+### Added
+
+- Water bridges were measured for the plain table and left out of it: a rule on the heavy atoms finds all 9 of
+  PLIP's and 18 more of its own, and no setting of its three numbers beats having no rule at all
+  ([reference.md](docs/reference.md) has them). Nothing changes; the limit is now a measured one.
+
+- `ligand_contacts(..., geometry=True)`: the two rules that separate the plain table from PLIP, asked for
+  together. **A hydrogen bond** is judged by the angles as well as by the distance, and reaches 4.1 Å instead
+  of 3.5 Å. No hydrogen is placed: the acceptor must lie 70° or more from every
+  bond of the donor and the donor as far from every bond of the acceptor, so that a hydrogen could point from
+  the one at the other, with bonds taken as the heavy atoms within 1.75 Å in a residue and 1.65 Å across one. A
+  ligand without a SMILES is judged too. Measured on the thirteen cases: it finds all 8 hydrogen bonds PLIP has
+  and the distance alone misses, loses none of the 32 both tables agree on, and the rows only the table has go
+  from 10 to 13. **A hydrophobic contact** needs a carbon with nothing but carbon and hydrogen bonded to it,
+  which is PLIP's rule, where the plain table bars only a carbon bonded to N or O and so counts the carbons
+  beside a methionine's or a cysteine's sulfur: of the 29 hydrophobic contacts that were the table's alone, 23
+  go, all 62 the two tables shared stay, and barring the sulfur alone would leave 8 instead of 6. Together the
+  two lift the agreement with PLIP from 63 % to 78 %, and nothing the two tables agreed on is lost on the way.
+  The angles and the rule were chosen on those numbers. Off by default, no other kind of contact moves with it,
+  and every figure drawn so far is drawn the same. `contact_table` and `interface_contacts` do not take it yet:
+  the repository holds no table of PLIP's for an interface to choose anything against.
+
+- `scripts/compare_detection.py` and `tests/test_detection_gap.py`: what the plain distance table finds, measured
+  against the tables PLIP wrote for the same thirteen models and held in `tests/data/detection-gap.json`. 106 of
+  167 contacts (a kind on a residue) are in both tables, 63 %; the script prints the table of
+  [reference.md](docs/reference.md), `--check` exits 1 where a number has moved. It runs PLIP not at all. Nothing
+  bindview draws changes: this is a measurement, and the first step of deciding whether the plain table should
+  judge geometry rather than distance alone.
+
+- **ipSAE of a ligand** (`Diagram.from_structure(..., pae=..., ipsae=True)`, `bindview render --ipsae`): how well a
+  co-folding model places the ligand as a whole against the protein, from 0 to 1, beside the ipTM the model states.
+  It is the rule its author defines for a ligand (Dunbrack 2026, bioRxiv 10.64898/2026.11.02.763449), not the score
+  between two protein chains with a ligand put in: the model is aligned on one residue of the protein, every heavy
+  atom of the ligand is scored, there is no PAE cut-off, and d0 is fixed at 2 Å. One direction only. The number
+  stands under the title as `ligand ipSAE`, in `result.confidence["ligand_ipsae"]` and on the figure as
+  `data-ligand-ipsae`; a footnote says what it is. Off by default, and no figure changes without it. bindview
+  attaches no threshold: the published ones are per program. Checked against the reference program
+  (`DunbrackLab/IPSAE2` 0.1.13, MIT) on the prediction in the repository, to the six decimals it prints.
+- `testdata/kit_imatinib_boltz2/boltz/pae_input_model_0.npz`: the PAE matrix of that sample, rounded to 0.01 Å
+  (218 KB instead of 435 KB), so a ligand's PAE and its ipSAE have a real prediction to be tested on.
+
+- `Trajectory`: many frames of one complex, a simulation or more samples than an `Ensemble` can compare one by one. It finds the contacts of every frame once, keeps them as tables (`made`, `distance`, `contacts`, where the ligand lies in its pocket), and draws six figures from them with the diagram of one frame: `traj.render("movement")`, `"rows"`, `"states"`, `"played"`, `"network"` and `"surface"`. Each is one SVG that answers the pointer with a style sheet and no script; `interactive=False` is the figure for print. Which frame is in which state comes from outside (`States.read`, `States.from_labels`); `traj.poses()` is a first look where there are none. bindview reads no trajectory file: the frames come as an array, a `.npy` file, or a reader that gives one frame at a time (an MDAnalysis trajectory as it is), and the manual has the lines for MDAnalysis and mdtraj ("Many frames: a trajectory"). Samples without an order in time (`ordered=False`) are called models in the figures, as an `Ensemble` calls them, and their surface gives no energy in kT. A surface with too few frames for its cells, with states its axes do not tell apart, or with states no trajectory links says so under the figure and in `result.warnings`. Nothing that existed changes.
+- Removed: the name `"ensemble"` from the colours of the open book in `bindview.openbook.figure`. Nothing in the package ever gave it its numbers, so `book(colour="ensemble")` was always refused; it still is, now with the list of the colours there are. `data["book"]["models"]` stays, and is 0 as it always was. An interface is coloured by a count of your own with `colour={residue: kind}` and `categories=`.
+- `bindview book`, `bindview pocket` and `bindview sticks`: the figures in three dimensions from the command line, where they had been Python only (`Diagram.book()`, `Interface.book()`, `Diagram.pocket()`, `Diagram.sticks()`). A book is of a ligand with `--ligand` and of an interface with `--between`; the contacts are found as `bindview render` and `bindview interface` find them. Each keyword is a flag of the same name and default (`--colour`, `--panels`, `--frame-label` or `--no-frame-label`, `--resolution`, `--pictures`, `--surfaces`, `--show-chain`, `--absent`, `--lean`, `--kinds`, `--backdrop`, and so on; `--no-interactive`, since a book answers the pointer by default), and the file is the figure the Python call draws. An option of the other kind of book (`--frame-label` with `--between`) is refused, not ignored. Colours of your own, `colour={residue: kind}`, stay Python only. `--json` prints what the figure holds.
+- `bindview interface --distances-only`: the plain table of the heavy atoms between neighbouring participants, as `bindview.distance_table.interface_contacts()` gives it, so that an interface is drawn from the command line without PLIP, as every interface of the README is drawn in Python. `--absent`, `--absent-label` and `--absent-style` on `bindview interface`, as on `bindview render`. No figure changes.
+- `bindview report --help` names the book it draws under each figure, and `--one-view` says that it leaves it out. `bindview interface --ipsae` without `--pae` says so in the words of the command line ("give it with --pae"), where it said "hand it in with pae=".
+- Docs, after a review of what 0.1.1 to 0.5.0 introduced, against the code:
+  - The manual: the plain distance table finds salt bridges, halogen bonds and metal contacts too, which its table of the two sources left out (and so did the first steps); `surfaces=False` is for `Interface.book()` alone, the figures of a ligand always having pictures; a book of several draws is coloured by a median of each number, not by a median draw; AlphaFold Server's numbered `<job>_summary_confidences_<n>.json` is paired by the report only, and given to the library with `model_confidence=`; a basic amine of a ligand counts as protonated; the report's picture shows its page as it is now.
+  - The reference: `colour="area"` is the area a partner covers in Å², not a share; the table of `resolution=` is measured again, its rows of a ligand having given other sizes than the table above it, and both tables say how their times were taken; 7 hydrogen bonds are the plain table's alone, not 5, two of them from imatinib's protonated amine; and such an amine keeps the arrow of its hydrogen bond, which the rule of a donor without a hydrogen had seemed to take away.
+  - The API page gives how each class is made, with its keywords (`Interface(..., ipsae=False, model_confidence='auto')`, `Comparison(..., min_fraction=0.6)`).
+  - The README: the line of `pocket()` names `Diagram.sticks()` as the other figure, not as itself; the dark pictures are drawn with `pictures="dark"`, which the README now says. The notebooks: imatinib in 1T46 is `A:STI:3`; what is downloaded; a click and the Tab key hold a residue in a diagram, while an open book answers the pointer alone; the command that draws a saved layout again takes the SMILES.
+- Docs, what was missing: the manual names `show_chain=` on `Interface.book()`, a cut-off of ipSAE of your own (`ipsae=15.0`) and the book that takes it, `surfaces="png"`, `lean=`, `kinds=` and `backdrop=` of `sticks()`, `min_fraction=` (`--min-fraction`) and how the report's page reads. The reference gives what each figure in three dimensions returns in `result.data`, and the rules of a book it lacked: the plane that faces the partner, the colours of PAE and ipSAE, `panels=` and `frame_label=`, the headings that say less, and 2 to 6 regions. `bindview interface --help` says what `--exposure` and `--lining` act on there: the column.
+- The README says how to upgrade (`pip install -U bindview`), the manual how to install a given version again. The two notebooks install with `--upgrade`, so that one opened where an older bindview is installed runs on the newest.
+- A note on 0.5.0: `data["book"]["panels"]` is there only where `panels=` keeps fewer than the four panels; a book of all four has no such key.
+- A note on 0.2.0: WebP is about a quarter of the size of PNG in `Interface.book()`, about half in `Diagram.book()` and `Diagram.pocket()` (`docs/reference.md` has the sizes).
+
+## 0.5.0 - 2026-12-14
+
 - `Interface.book(colour="pae")` and `colour="ipsae"` of a model given with several draws of itself (`pae=` a list, `--pae` repeated): the book refused such a model, since only one matrix reached it, although the figure of the same interface writes the median of the draws on every line. Each of its numbers is now the median over the draws, each of one quantity: the error of a pair of residues, the term of ipSAE of a residue, and the score of each side, which is the score the interface's own figure gives and `data["book"]["ipsae"]` holds. The key says how many draws ("…, median of 20 draws"), and `data["book"]["pae_draws"]` holds it. A book of one matrix is what it was, down to the words of its key. In `bindview report`, the book under an interface of several draws was refused with that message where the page asks for the colours of the PAE; it is now drawn.
 - Fixed: the open book of an interface lays its plane across the direction in which the interface is thinnest. A peptide in the groove of an MHC can be held about as far from both sides as from below, and the book then took the direction across the groove as often as the one from below: the KRAS G12D peptide on HLA-A*11:01 (PDB 7OW6) was opened on a plane through the groove, seen from the side, with the peptide behind a helix. Where the interface is about as thick in the two directions (the one within a tenth of the other), the plane now faces the partner. No figure of the docs and no stored figure changes; 7OW6 is now a test case (`mhc_kras_g12d`).
 - Fixed: the open book coloured by ipSAE (`Interface.book(colour="ipsae")`) took the PAE cut-off of 10 Å whatever the interface was asked for; with `ipsae=15.0` it gave other numbers than the interface's own figure. It now takes the cut-off of the interface's `ipsae=` (10 Å without one), names it in its key ("its term of ipSAE (PAE below 10 Å): …") and gives it in `data["book"]["ipsae_cutoff"]`, beside the score. The README's picture of ipSAE on an opened interface gains those words in its key, whose other two entries move right to make room.

@@ -12,7 +12,13 @@ in 2004, long before the end of Boltz-2's training data, so the model has most l
 * `input.yaml`: the input. The protein is entity 1 of 1T46 exactly as the RCSB serves it (313 residues, sha256 of
   the one-letter string `4e4e940c8a211296ab15b0b0d09c8342515094ef230d19cdecb15aedc9eb42a0`). The ligand is the
   chemical component STI, so its 37 atoms keep their names from the CCD.
-* Not in the repository: the alignment (15,018 sequences), the PAE and PDE matrices, and Boltz's processed inputs.
+* `boltz/pae_input_model_0.npz`: the matrix of predicted aligned errors of sample 0, the one figure of a ligand's
+  PAE and of its ipSAE in the tests. Boltz writes it as 350 by 350 float32 (350 tokens: 313 residues of the protein
+  and the 37 heavy atoms of imatinib, each its own token), 435 KB; **the values here are rounded to 0.01 Å**, which
+  halves the file to 218 KB and moves the ipSAE of the ligand by 0.0002 (0.92719 against 0.92701 unrounded). Nothing
+  bindview draws from it shows a hundredth of an ångström: a contact's tag is a whole one.
+* Not in the repository: the alignment (15,018 sequences), the other four PAE matrices, every PDE matrix, and
+  Boltz's processed inputs.
 
 ## How it was made
 
