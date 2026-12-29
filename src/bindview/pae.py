@@ -134,6 +134,12 @@ def tokens_of(structure: "Structure") -> tuple[tuple[str, ...], tuple[int, ...]]
     return chains, numbers
 
 
+def _centre(places: Sequence[tuple[float, float, float]]) -> tuple[float, float, float]:
+    """The middle of these places, as three plain floats: what numpy hands back is of its own float type."""
+    mid = np.mean(places, axis=0)
+    return float(mid[0]), float(mid[1]), float(mid[2])
+
+
 def _tokens(structure: "Structure"
             ) -> tuple[tuple[str, ...], tuple[int, ...], tuple[str, ...], np.ndarray, tuple[str, ...]]:
     """:func:`tokens_of`, and with every token the name of its residue, a place for it (its CA, or
@@ -148,7 +154,7 @@ def _tokens(structure: "Structure"
         name = structure.residue_name(key)
         n = 1 if name in ONE_TOKEN else len(atoms)
         ca = [a.xyz for a in atoms if a.name == "CA"]
-        place = ca[0] if ca else tuple(np.mean([a.xyz for a in atoms], axis=0)) if atoms else (0.0, 0.0, 0.0)
+        place = ca[0] if ca else _centre([a.xyz for a in atoms]) if atoms else (0.0, 0.0, 0.0)
         chains.extend([key.chain] * n)
         numbers.extend([key.number] * n)
         names.extend([name] * n)
@@ -247,7 +253,7 @@ def _named_places(structure: "Structure", keys: Sequence[ResidueKey]) -> tuple[t
         atoms = [a for a in structure.residue_atoms(k) if a.element not in ("H", "D")]
         ca = [a.xyz for a in atoms if a.name == "CA"]
         names.append(structure.residue_name(k))
-        places.append(ca[0] if ca else tuple(np.mean([a.xyz for a in atoms], axis=0)))
+        places.append(ca[0] if ca else _centre([a.xyz for a in atoms]))
     return tuple(names), np.array(places, dtype=float).reshape(-1, 3)
 
 
@@ -468,7 +474,7 @@ class Pae:
             ca = [a.xyz for a in atoms if a.name == "CA"]
             if atoms:
                 where[(key.chain, key.number)] = (structure.residue_name(key),
-                                                  ca[0] if ca else tuple(np.mean([a.xyz for a in atoms], axis=0)))
+                                                  ca[0] if ca else _centre([a.xyz for a in atoms]))
         try:
             found = [where[(c, n)] for c, n in zip(self.chains, self.numbers)]
         except KeyError:
